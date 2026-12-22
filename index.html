@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inner Harvest</title>
+<link rel="icon" href="art/ui/icon_title.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="scale-root">
+<div id="game">
+
+  <!-- Top bar -->
+  <div id="menu-bar">
+    <button id="game-logo" data-act="help" title="Handbook">
+      <svg id="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 C5 9 10 5 20 4 C20 14 15 19 5 19 Z M5 19 L14 10"/></svg><span id="logo-text">IH</span>
+    </button>
+    <div id="game-title-bar">
+      <span id="location-name"></span>
+      <span id="location-subtitle"></span>
+    </div>
+    <div id="menu-right">
+      <span id="menu-rank"></span><span id="menu-sep"> · </span><button id="menu-case" data-act="menu" title="Cases"></button>
+    </div>
+    <div id="level-select"></div>
+  </div>
+
+  <div id="content">
+
+    <!-- Left: where you are -->
+    <div id="left-col">
+      <div id="location-banner"></div>
+      <div id="scene-wrap">
+        <canvas id="scene-stars" width="240" height="280"></canvas>
+        <img id="scene-img" alt="">
+        <img id="scene-img-b" alt="">
+        <div id="scene-glow"></div>
+        <canvas id="scene-particles" width="480" height="560"></canvas>
+        <div id="scene-flash"></div>
+        <div id="scene-hint" data-act="hide-hint"></div>
+      </div>
+    </div>
+
+    <!-- Right: what you read and do -->
+    <div id="right-col">
+      <div id="speaker-bar"></div>
+      <div id="info-area"></div>
+      <div id="action-area">
+        <div id="action-grid"></div>
+        <button id="diagnose-btn" data-act="diagnose"></button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Title screen -->
+  <div id="title-screen" class="overlay">
+    <canvas id="title-backdrop" class="backdrop" width="960" height="640" aria-hidden="true"></canvas>
+    <img id="title-icon" src="art/ui/icon_title.png" alt="">
+    <div id="title-logo">
+      <span class="word">Inner</span>
+      <span class="word">Harvest</span>
+    </div>
+    <div class="title-input-wrap">
+      <label class="title-label" for="name-input">Enter your name</label>
+      <input id="name-input" type="text" maxlength="20" autocomplete="off">
+    </div>
+    <button id="begin-btn" class="retro-btn accent" data-act="start">Begin</button>
+  </div>
+
+  <!-- Filled in by the engine -->
+  <div id="victory-screen" class="overlay hidden"></div>
+  <div id="resume-prompt" class="overlay hidden"></div>
+
+  <!-- Handbook, opened from the logo in the top bar -->
+  <div id="help-overlay" class="help-hidden">
+    <div id="help-panel">
+      <div id="help-header">
+        <div id="help-title">HANDBOOK</div>
+        <button id="help-close" data-act="help-close">[ X ] CLOSE</button>
+      </div>
+      <div id="help-tabs">
+        <button class="help-tab active" data-act="help-tab" data-arg="how">HOW TO PLAY</button>
+        <button class="help-tab" data-act="help-tab" data-arg="ranks">RANKS</button>
+      </div>
+      <div id="help-content">
+        <div class="help-tab-panel active" data-panel="how">
+          <h3>YOUR SOURCES</h3>
+          <p>Each place offers a few ways to learn. Go back to any of them as often as you like.</p>
+          <div class="hb-source-grid">
+            <div class="hb-source"><div class="hb-source-label"><b>TALK</b>Ask questions. How you ask can change someone's mood.</div></div>
+            <div class="hb-source"><div class="hb-source-label"><b>EXAMINE</b>Look at the plant and its parts up close.</div></div>
+            <div class="hb-source"><div class="hb-source-label"><b>READ</b>Check readings and logs.</div></div>
+            <div class="hb-source"><div class="hb-source-label"><b>HINT</b>Once per case, call for a hint from your Field Notes.</div></div>
+          </div>
+          <h3>GETTING AROUND</h3>
+          <p>Use the <b>location bar</b> above the scene to move. A locked place is waiting on something you haven't found. Click it to see what it needs.</p>
+          <h3>THE DIAGNOSIS</h3>
+          <p>Every clue is saved in your <b>Field Notes</b>. When you have enough, choose what is wrong with the plant. A wrong answer costs points, but you can try again.</p>
+        </div>
+        <div class="help-tab-panel" data-panel="ranks">
+          <h3>RANKS</h3>
+          <p>Solve cases to move up.</p>
+          <div class="hb-rank-ladder" id="hb-rank-ladder"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tutorial tips -->
+  <div id="teach-layer" class="teach-hidden">
+    <div id="teach-block"></div>
+    <div id="teach-spotlight"></div>
+    <div id="teach-card">
+      <div class="teach-note" id="teach-note"></div>
+      <div class="teach-footer"><button id="teach-got" data-act="teach-got">Got it ✓</button></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script src="data/cases.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/engine.js"></script>
+</body>
+</html>
