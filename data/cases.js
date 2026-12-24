@@ -95,11 +95,11 @@ const IH_DATA = {
   //              arrive     cutscene played the first time you get there
   //              leaveGuard { source, unlessFlag, requires? }  plays before you may leave
   //   sources:   { type, who | speaker, label, tool?, signal?, temper?, startMood?, requires?, bye?, revisit?, nodes }
-  //              type is conversation, examination, terminal or archive
+  //              type is conversation, examination, terminal, archive or tape (an old recording)
   //              tool puts it in the tool tray instead of the button grid
   //              signal shows leaf symbols before the first line (the suit translator)
   //   nodes:     { text, options? | follow? | next? | exitLabel?, revealsClue?, givesTool?, setsFlag?, moodShift?,
-  //                bonusInsight?, locksSource?, fx?, glow?, signal?, scene?, move?, scale?, auto?, type?, teach? }
+  //                bonusInsight?, locksSource?, fx?, glow?, signal?, scene?, move?, scale?, auto?, glitch?, type?, teach? }
   //              text is a string, or a list of [who, line] pairs; who '' is a stage direction
   //              options: { label, goto, requires? }; goto '__exit__' ends the talk
   //              follow: options offered first, ahead of the start node's options
@@ -108,6 +108,7 @@ const IH_DATA = {
   //              a node with no options, next or exitLabel offers the start node's options again
   //              fx: { color, label } plays over the scene
   //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
+  //              glitch: once typed, the text breaks up and this many characters of static follow it
   //              auto: go to `next` by itself after this many milliseconds
   // The effect settings are described in js/effects.js, the requires rules in js/engine.js.
   cases: [
@@ -132,8 +133,8 @@ const IH_DATA = {
           speaker: 'Orientation tape', portrait: 'Tape',
           nodes: {
             start: {
-              scene: { label: 'Training screen', note: 'Old orientation tape', color: '#23324a' }, type: 'terminal',
-              text: 'WELCOME TO THE CELLULAR INVESTIGATION BUREAU.\n\nWe are not a government bureau. We just liked the word.\n\nToday you will be made very small. This is completely',
+              scene: { label: 'Training screen', note: 'Old orientation tape', color: '#23324a' }, type: 'tape', glitch: 40,
+              text: 'WELCOME TO THE CELLULAR INVESTIGATION BUREAU.\n\nWe are not a government bureau. We just liked the word.\n\nToday you will be made very small. This is completely— completely— complete',
               next: 'form',
             },
             form: {

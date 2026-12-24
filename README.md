@@ -19,7 +19,7 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `css/style.css` | Layout and looks. The color palette is at the top. |
 | `index.html` | Page layout and handbook text |
 | `art/` | Icons and badges. New scenes should be 240×266, and portraits 96×96 frames. |
-| `fonts/` | Press Start 2P and VT323, both under the SIL Open Font License |
+| `fonts/` | Press Start 2P, VT323 and Workbench (the orientation tape), all under the SIL Open Font License |
 
 ## Adding art
 

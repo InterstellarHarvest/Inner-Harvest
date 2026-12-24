@@ -335,13 +335,31 @@
     return list.map(l => ({ who: l[0], text: fillName(l[1]) }));
   }
 
+  // Broken-tape text, after the glitch SSS and HHH use on place names when you travel.
+  const JUNK = '#@%?!~^<>{}|*', STATIC = '▓█▒░▄▀■' + JUNK;
+  const junkChar = set => set[Math.floor(Math.random() * set.length)];
+  // Now and then a letter turns to junk; `from` is the first letter that may break.
+  const breakUp = (chars, chance, from) => chars.map((ch, i) => i >= from && /\S/.test(ch) && Math.random() < chance ? junkChar(JUNK) : ch);
+  // Keeps the finished text flickering, with a tail of static, until the panel moves on.
+  function startGlitch(target, text, tail) {
+    const p = target.lastElementChild, chars = Array.from(text), gen = renderGen;
+    const draw = () => {
+      p.innerHTML = escHtml(breakUp(chars, 0.03, 0).join('')) + '<span class="tape-static" aria-hidden="true">' +
+        Array.from({ length: tail }, () => '<i>' + escHtml(junkChar(STATIC)) + '</i>').join('') + '</span>';
+    };
+    draw();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = setInterval(() => { if (gen === renderGen) draw(); else clearInterval(timer); }, 110);
+  }
+
   function typeLines(target, lines, startAt, glow, onLine, onDone) {
     stopTypewriter();
     const letters = lines.map(l => Array.from(l.text)), total = letters.reduce((n, l) => n + l.length, 0);
     const named = new Set(lines.map(l => l.who).filter(Boolean)).size > 1;
+    const tape = target.classList.contains('tape-text');
     const lineHtml = (i, n) => {
-      const who = lines[i].who;
-      let body = escHtml(letters[i].slice(0, n).join(''));
+      const who = lines[i].who, said = letters[i].slice(0, n);
+      let body = escHtml((tape && !typedAll ? breakUp(said, 0.12, n - 8) : said).join(''));
       if (glow) body = body.replace(new RegExp('\\b' + glow + '\\b'), '<span class="glow-word">$&</span>');
       return '<p' + (who ? '' : ' class="scene-line"') + '>' + (named && who ? '<b class="line-name">' + escHtml(castName(who)) + ':</b> ' : '') + body;
     };
@@ -546,7 +564,7 @@
     const options = nodeOptions(src, node).filter(o => meetsRequirements(o.requires));
     const after = (clue ? '<div class="clue-extract"><div class="clue-extract-label">Clue Card</div>' + escHtml(clue.text) + '</div>' : '') +
       optionsHtml(options, id => id !== '__exit__' && explored(src, id));
-    renderInfo('<div class="dialogue-text ' + ((node.type || src.type) === 'terminal' ? 'terminal-text' : 'info-body') + '" id="dialogue-text"></div>' +
+    renderInfo('<div class="dialogue-text ' + ({ terminal: 'terminal-text', tape: 'terminal-text tape-text' }[node.type || src.type] || 'info-body') + '" id="dialogue-text"></div>' +
       '<div id="dialogue-after" hidden>' + after + '</div>');
     updateActionButtons();
     if (node.fx) showTestEffect(node.fx);
@@ -554,6 +572,7 @@
     const target = $('dialogue-text'), gen = renderGen;
     const done = () => {
       stopTalkAnim();
+      if (node.glitch) startGlitch(target, lines[lines.length - 1].text, node.glitch);
       $('dialogue-after').hidden = false;
       focusFirstOption();
       STATE.caseState.textProgress[pathKey] = -1;
