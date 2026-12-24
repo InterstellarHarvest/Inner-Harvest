@@ -526,8 +526,10 @@
   function explored(src, nodeId, path) {
     const node = src.nodes[nodeId], been = path || [];
     if (!node || been.includes(nodeId)) return true;
+    // In a cutscene the listed choices sit side by side or lead onward; they aren't under this one.
+    const under = node.follow || (src.type !== 'cutscene' && node.options) || [];
     return STATE.caseState.nodesVisited[src.id].includes(nodeId) &&
-      (node.follow || node.options || []).every(o => !meetsRequirements(o.requires) || explored(src, o.goto, been.concat(nodeId)));
+      under.every(o => !meetsRequirements(o.requires) || explored(src, o.goto, been.concat(nodeId)));
   }
 
   function nodeOptions(src, node) {
