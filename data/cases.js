@@ -94,12 +94,14 @@ const IH_DATA = {
   //              deeper     { to, x, y, label }                x and y are percent of the scene
   //              arrive     cutscene played the first time you get there
   //              leaveGuard { source, unlessFlag, requires? }  plays before you may leave
-  //   sources:   { type, who | speaker, label, tool?, signal?, temper?, startMood?, requires?, bye?, revisit?, nodes }
+  //   sources:   { type, who | speaker, label, tool?, signal?, temper?, startMood?, requires?, bye?, nodes }
   //              type is conversation, examination, terminal, archive or tape (an old recording)
   //              tool puts it in the tool tray instead of the button grid
   //              signal shows leaf symbols before the first line (the suit translator)
+  //              nodes begin at `start`. On a return visit a character opens with `again`, or with
+  //              `done` once every question on offer has been heard to the end
   //   nodes:     { text, options? | follow? | next? | exitLabel?, revealsClue?, givesTool?, setsFlag?, moodShift?,
-  //                bonusInsight?, locksSource?, fx?, glow?, signal?, scene?, move?, scale?, auto?, glitch?, type?, teach? }
+  //                bonusInsight?, locksSource?, fx?, glow?, signal?, scene?, move?, scale?, auto?, glitch?, countsAs?, type?, teach? }
   //              text is a string, or a list of [who, line] pairs; who '' is a stage direction
   //              options: { label, goto, requires? }; goto '__exit__' ends the talk
   //              follow: options offered first, ahead of the start node's options
@@ -109,6 +111,7 @@ const IH_DATA = {
   //              fx: { color, label } plays over the scene
   //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
   //              glitch: once typed, the text breaks up and this many characters of static follow it
+  //              countsAs: 'source.step' marks another step as heard too, so it isn't offered as new
   //              auto: go to `next` by itself after this many milliseconds
   // The effect settings are described in js/effects.js, the requires rules in js/engine.js.
   cases: [
@@ -214,7 +217,7 @@ const IH_DATA = {
           who: 'root_cell',
           nodes: {
             start: {
-              signal: true, glow: 'We', setsFlag: 'heard_we',
+              signal: true, glow: 'We', setsFlag: 'heard_we', countsAs: 'root_cell.long',
               text: [['root_cell', 'It’s been like this since the fourth can. We remember the fourth can.'],
                      ['you', 'Dot? It’s one cell. It just said “we.”'],
                      ['dot', 'It does that.'],
@@ -288,6 +291,8 @@ const IH_DATA = {
             len: {
               type: 'conversation', who: 'len', label: 'Talk to Len', temper: 'patient',
               nodes: {
+                again: { text: 'Any news? I’ve been watching him. He hasn’t moved.' },
+                done:  { text: 'That’s all I’ve got, doctor. I’ll just stand here and worry.' },
                 start: {
                   text: 'You’re the new doctor! Please help him. I do everything I can. I water him every Monday, and when he droops I give him a little extra.',
                   options: [
@@ -304,6 +309,8 @@ const IH_DATA = {
             halloway: {
               type: 'conversation', who: 'halloway', label: 'Talk to Halloway', temper: 'patient',
               nodes: {
+                again: { text: 'Back already? Splendid. Ask me anything.' },
+                done:  { text: 'That’s everything I know about plants. It’s quite a lot, considering.' },
                 start: {
                   text: 'Dr. {name}! Welcome to the finest plant interior agency on Earth. There may be only one. We’ve stopped checking.',
                   options: [
@@ -330,6 +337,8 @@ const IH_DATA = {
             root_cell: {
               type: 'conversation', who: 'root_cell', label: 'Talk to a root cell', signal: true, temper: 'patient',
               nodes: {
+                again: { text: 'Oh. You again. Forgive me if I don’t wave.' },
+                done:  { text: 'That’s all I have the breath for. Sorry.' },
                 start: {
                   text: 'Oh. A visitor. Sorry. I’d get up, but I haven’t the strength.',
                   options: [
@@ -371,6 +380,8 @@ const IH_DATA = {
             leaf_cell: {
               type: 'conversation', who: 'leaf_cell', label: 'Talk to a leaf cell', signal: true, temper: 'patient',
               nodes: {
+                again: { text: 'Was that rain? No. It’s you.' },
+                done:  { text: 'I’ve told you everything. Do send some water, if you find any.' },
                 start: {
                   text: 'Is it raining? Please say it’s raining.',
                   options: [
@@ -551,6 +562,8 @@ const IH_DATA = {
             ines: {
               type: 'conversation', who: 'ines', label: 'Talk to Ines', temper: 'prickly',
               nodes: {
+                again: { text: 'Well? Have you found something, or is it more questions?' },
+                done:  { text: 'That’s all I can tell you. The rest is up to the plant.' },
                 start: {
                   text: 'If you’re going to say I water too much, there’s a line. My neighbor’s at the front of it.',
                   options: [
@@ -585,6 +598,8 @@ const IH_DATA = {
             stem_cell: {
               type: 'conversation', who: 'stem_cell', label: 'Talk to a stem cell', signal: true, temper: 'patient',
               nodes: {
+                again: { text: 'Still here? Mind the pipe.' },
+                done:  { text: 'I’ve nothing else for you just now. I’ve a pipe to mind.' },
                 start: {
                   text: 'Mind the pipe. It’s not at its best. I’m not at my best.',
                   options: [
@@ -681,6 +696,8 @@ const IH_DATA = {
             rhizo: {
               type: 'conversation', who: 'rhizo', label: 'Talk to Rhizo', signal: true, temper: 'prickly',
               nodes: {
+                again: { text: 'You again, small one. I am still trading.' },
+                done:  { text: 'You have had all my answers. Go gently. That is manners too.' },
                 start: {
                   text: 'Slowly, small one. I am old, and I am in the middle of a trade.',
                   options: [
@@ -721,6 +738,8 @@ const IH_DATA = {
             garda: {
               type: 'conversation', who: 'garda', label: 'Talk to Garda', signal: true, temper: 'patient',
               nodes: {
+                again: { text: 'Back again? Pore’s still closed.' },
+                done:  { text: 'That’s my full statement. Move along.' },
                 start: {
                   text: 'Pore’s closed. No water in, no water out. I don’t make the rules. I am the rules.',
                   options: [

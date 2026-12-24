@@ -474,12 +474,26 @@
       cs.tools.push(node.givesTool);
       showHint('New tool', '<b>' + escHtml(META.tools[node.givesTool].name) + '</b> is yours. It shows up wherever it works.');
     }
+    if (node.countsAs) {
+      const [s, n] = node.countsAs.split('.');
+      if (!cs.nodesVisited[s].includes(n)) cs.nodesVisited[s].push(n);
+    }
     if (node.locksSource !== undefined) st.locked = node.locksSource;
     if (node.setsFlag) setFlag(node.setsFlag);
     saveState();
   }
 
   const sourceDone = src => src.clueIds.length > 0 && src.clueIds.every(id => STATE.caseState.cluesFound.includes(id));
+
+  // Where a talk opens: someone who shut you out stays `locked`, and someone you have met
+  // greets you with `again`, or `done` when there is nothing new to ask.
+  function openingNode(src) {
+    const n = src.nodes;
+    if (n.locked && STATE.caseState.sourceStates[src.id].locked) return 'locked';
+    if (!STATE.caseState.nodesVisited[src.id].includes('start')) return 'start';
+    if (n.done && n.start.options.every(o => !meetsRequirements(o.requires) || explored(src, o.goto))) return 'done';
+    return n.again ? 'again' : 'start';
+  }
 
   function enterSource(key) {
     if (!canAct()) return;
@@ -489,11 +503,8 @@
     hideHint();
     cutsceneDone = null;
     setScreen('DIALOGUE');
-    // A source that shut you out opens on its "locked" step; one with nothing left to
-    // give can open on a "revisit" step instead of repeating its introduction.
-    const start = STATE.caseState.sourceStates[key].locked && src.nodes.locked ? 'locked'
-      : src.revisit && sourceDone(src) ? src.revisit : 'start';
-    renderNode(key, start);
+    activeSource = key;                 // mood rules look at the current speaker
+    renderNode(key, openingNode(src));
   }
 
   // Play a source with everything else out of reach; onDone runs when it ends.
@@ -512,10 +523,11 @@
   }
 
   // A choice is used up once everything it leads to has been heard, not just its first reply.
-  function explored(src, nodeId) {
-    const node = src.nodes[nodeId];
-    return !node || (STATE.caseState.nodesVisited[src.id].includes(nodeId) &&
-      (node.follow || []).every(o => !meetsRequirements(o.requires) || explored(src, o.goto)));
+  function explored(src, nodeId, path) {
+    const node = src.nodes[nodeId], been = path || [];
+    if (!node || been.includes(nodeId)) return true;
+    return STATE.caseState.nodesVisited[src.id].includes(nodeId) &&
+      (node.follow || node.options || []).every(o => !meetsRequirements(o.requires) || explored(src, o.goto, been.concat(nodeId)));
   }
 
   function nodeOptions(src, node) {
