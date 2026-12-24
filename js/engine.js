@@ -575,7 +575,7 @@
     const clue = node.revealsClue && CASE.clueById[node.revealsClue];
     const options = nodeOptions(src, node).filter(o => meetsRequirements(o.requires));
     const after = (clue ? '<div class="clue-extract"><div class="clue-extract-label">Clue Card</div>' + escHtml(clue.text) + '</div>' : '') +
-      optionsHtml(options, id => id !== '__exit__' && explored(src, id));
+      optionsHtml(options, id => STATE.caseState.nodesVisited[src.id].includes(id) && (explored(src, id) ? 'all' : 'part'));
     renderInfo('<div class="dialogue-text ' + ({ terminal: 'terminal-text', tape: 'terminal-text tape-text' }[node.type || src.type] || 'info-body') + '" id="dialogue-text"></div>' +
       '<div id="dialogue-after" hidden>' + after + '</div>');
     updateActionButtons();
@@ -602,10 +602,12 @@
     else speak();
   }
 
+  // Choices already picked are dimmed; one with a follow-up still unheard says so.
   function optionsHtml(options, asked) {
+    const state = o => asked && asked(o.goto);
     return '<div class="dialogue-options">' + options.map(o =>
-      '<button class="dialogue-option' + (asked && asked(o.goto) ? ' asked' : '') + '" data-act="' + (o.goto === '__exit__' ? 'end-talk' : 'goto') +
-      '" data-arg="' + escHtml(o.goto) + '">' + escHtml(o.label) + '</button>'
+      '<button class="dialogue-option' + (state(o) ? ' asked' : '') + '" data-act="' + (o.goto === '__exit__' ? 'end-talk' : 'goto') +
+      '" data-arg="' + escHtml(o.goto) + '">' + escHtml(o.label) + (state(o) === 'part' ? ' <span class="more-here">(more here)</span>' : '') + '</button>'
     ).join('') + '</div>';
   }
 

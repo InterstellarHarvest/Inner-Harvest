@@ -1263,7 +1263,9 @@ body {
   65% { transform: translateX(4px); text-shadow: -4px 0 rgba(255,70,110,0.6), 4px 0 rgba(60,200,255,0.6); }
   68% { transform: none; text-shadow: none; }
 }
-.dialogue-option.asked { color: #7b8798; }
+.dialogue-option.asked { color: #7b8798; background: none; }
+.dialogue-option.asked::before { color: #4a5a6c; }
+.more-here { color: var(--accent); }
 .vine { fill: var(--accent); height: 34px; margin: 0 2px; vertical-align: middle; animation: fadeIn 0.3s ease-out; }
 .vine-row { min-height: 72px; }
 .field-note-extra { display: block; color: var(--accent); }
