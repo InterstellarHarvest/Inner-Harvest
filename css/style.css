@@ -1265,7 +1265,6 @@ body {
 }
 .dialogue-option.asked { color: #7b8798; background: none; }
 .dialogue-option.asked::before { color: #4a5a6c; }
-.more-here { color: var(--accent); }
 .vine { fill: var(--accent); height: 34px; margin: 0 2px; vertical-align: middle; animation: fadeIn 0.3s ease-out; }
 .vine-row { min-height: 72px; }
 .field-note-extra { display: block; color: var(--accent); }
