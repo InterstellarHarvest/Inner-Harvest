@@ -339,12 +339,13 @@
   const JUNK = '#@%?!~^<>{}|*', STATIC = '▓█▒░▄▀■' + JUNK;
   const junkChar = set => set[Math.floor(Math.random() * set.length)];
   // Now and then a letter turns to junk; `from` is the first letter that may break.
-  const breakUp = (chars, chance, from) => chars.map((ch, i) => i >= from && /\S/.test(ch) && Math.random() < chance ? junkChar(JUNK) : ch);
+  const breakUp = (chars, chance, from) => chars.map((ch, i) => i >= from && /\S/.test(ch) && Math.random() < chance(i) ? junkChar(JUNK) : ch);
   // Keeps the finished text flickering, with a tail of static, until the panel moves on.
-  function startGlitch(target, text, tail) {
+  // Letters before `from` never change, and the damage gets worse toward the end.
+  function startGlitch(target, text, tail, from) {
     const p = target.lastElementChild, chars = Array.from(text), gen = renderGen;
     const draw = () => {
-      p.innerHTML = escHtml(breakUp(chars, 0.03, 0).join('')) + '<span class="tape-static" aria-hidden="true">' +
+      p.innerHTML = escHtml(breakUp(chars, i => 0.12 * (i - from) / (chars.length - from), from).join('')) + '<span class="tape-static" aria-hidden="true">' +
         Array.from({ length: tail }, () => '<i>' + escHtml(junkChar(STATIC)) + '</i>').join('') + '</span>';
     };
     draw();
@@ -352,14 +353,14 @@
     const timer = setInterval(() => { if (gen === renderGen) draw(); else clearInterval(timer); }, 110);
   }
 
-  function typeLines(target, lines, startAt, glow, onLine, onDone) {
+  function typeLines(target, lines, startAt, glow, onLine, onDone, breakFrom = 0) {
     stopTypewriter();
     const letters = lines.map(l => Array.from(l.text)), total = letters.reduce((n, l) => n + l.length, 0);
     const named = new Set(lines.map(l => l.who).filter(Boolean)).size > 1;
     const tape = target.classList.contains('tape-text');
     const lineHtml = (i, n) => {
       const who = lines[i].who, said = letters[i].slice(0, n);
-      let body = escHtml((tape && !typedAll ? breakUp(said, 0.12, n - 8) : said).join(''));
+      let body = escHtml((tape && !typedAll ? breakUp(said, () => 0.12, Math.max(n - 8, breakFrom)) : said).join(''));
       if (glow) body = body.replace(new RegExp('\\b' + glow + '\\b'), '<span class="glow-word">$&</span>');
       return '<p' + (who ? '' : ' class="scene-line"') + '>' + (named && who ? '<b class="line-name">' + escHtml(castName(who)) + ':</b> ' : '') + body;
     };
@@ -584,9 +585,12 @@
     if (node.fx) showTestEffect(node.fx);
 
     const target = $('dialogue-text'), gen = renderGen;
+    // A broken tape stays word-perfect up to the end of the `steady` phrase.
+    const last = lines[lines.length - 1].text;
+    const breakFrom = node.steady ? Array.from(last.slice(0, last.indexOf(node.steady) + node.steady.length)).length : 0;
     const done = () => {
       stopTalkAnim();
-      if (node.glitch) startGlitch(target, lines[lines.length - 1].text, node.glitch);
+      if (node.glitch) startGlitch(target, last, node.glitch, breakFrom);
       $('dialogue-after').hidden = false;
       focusFirstOption();
       STATE.caseState.textProgress[pathKey] = -1;
@@ -598,7 +602,7 @@
     const speak = () => typeLines(target, lines, read, node.glow, who => {
       if (who) showSpeaker(who, src, key);
       if (who && !typedAll) startTalkAnim(ownerOf(who, src)); else stopTalkAnim();
-    }, done);
+    }, done, breakFrom);
     const signal = node.signal || (src.signal && nodeId === 'start');
     if (signal && read !== -1 && !read) typeSignal(target, lines[0].text, signal === 'slow', speak);
     else speak();

@@ -101,7 +101,7 @@ const IH_DATA = {
   //              nodes begin at `start`. On a return visit a character opens with `again`, or with
   //              `done` once every question on offer has been heard to the end
   //   nodes:     { text, options? | follow? | next? | exitLabel?, revealsClue?, givesTool?, setsFlag?, moodShift?,
-  //                bonusInsight?, locksSource?, fx?, glow?, signal?, scene?, move?, scale?, auto?, glitch?, countsAs?, type?, teach? }
+  //                bonusInsight?, locksSource?, fx?, glow?, signal?, scene?, move?, scale?, auto?, glitch?, steady?, countsAs?, type?, teach? }
   //              text is a string, or a list of [who, line] pairs; who '' is a stage direction
   //              options: { label, goto, requires? }; goto '__exit__' ends the talk
   //              follow: options offered first, ahead of the start node's options
@@ -116,6 +116,7 @@ const IH_DATA = {
   //              fx: { color, label } plays over the scene
   //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
   //              glitch: once typed, the text breaks up and this many characters of static follow it
+  //              steady: letters up to the end of this phrase never change; the damage grows after it
   //              countsAs: 'source.step' marks another step as heard too, so it isn't offered as new
   //              auto: go to `next` by itself after this many milliseconds
   // The effect settings are described in js/effects.js, the requires rules in js/engine.js.
@@ -141,7 +142,7 @@ const IH_DATA = {
           speaker: 'Orientation tape', portrait: 'Tape',
           nodes: {
             start: {
-              scene: { label: 'Training screen', note: 'Old orientation tape', color: '#23324a' }, type: 'tape', glitch: 40,
+              scene: { label: 'Training screen', note: 'Old orientation tape', color: '#23324a' }, type: 'tape', glitch: 40, steady: 'We just liked the word.',
               text: 'WELCOME TO THE CELLULAR INVESTIGATION BUREAU.\n\nWe are not a government bureau. We just liked the word.\n\nToday you will be made very small. This is completely— completely— complete',
               next: 'form',
             },
