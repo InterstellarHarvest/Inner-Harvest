@@ -173,9 +173,9 @@ window.IH_FX = (function () {
     c.fillStyle = '#d9cf96'; c.fillRect(0, 0, W, H);
     c.fillStyle = '#a89c62'; c.fillRect(0, H - 3, W, 3);
     const near = Math.round(level), u = UNITS.find(v => near > v[0] - 0.02), n = Math.round(Math.pow(10, near) / u[3]);
-    const label = n + ' ' + u[2] + (n > 1 ? 's' : ''), boxed = stripCvs.dataset.label === 'box';
+    const label = n + ' ' + u[2] + (n > 1 ? 's' : '');
     c.font = '34px VT323, monospace';
-    const room = W - (boxed ? 284 : c.measureText(label).width + 40) - 50;   // numbers stop before the label
+    const room = W - c.measureText(label).width - 90;   // numbers stop before the label
     c.fillStyle = '#23291f'; c.textAlign = 'center';
     for (let k = Math.floor(level) - 2; k <= Math.ceil(level) + 1; k++) {
       const gap = Math.pow(10, k) / perPx, unit = UNITS.find(u => k > u[0] - 0.02);
@@ -191,14 +191,9 @@ window.IH_FX = (function () {
       }
     }
     c.font = '34px VT323, monospace';
-    if (boxed) {
-      c.fillStyle = '#12302b'; c.fillRect(W - 284, 0, 284, H);
-      c.fillStyle = '#7ff0cd'; c.fillText(label, W - 142, 34);
-    } else {
-      c.textAlign = 'right';
-      c.fillStyle = c.strokeStyle = '#0b5a47'; c.lineWidth = 1;
-      c.fillText(label, W - 16, 41); c.strokeText(label, W - 16, 41);
-    }
+    c.textAlign = 'right';
+    c.fillStyle = c.strokeStyle = '#0b5a47'; c.lineWidth = 1;
+    c.fillText(label, W - 16, 41); c.strokeText(label, W - 16, 41);
     stripCvs.setAttribute('aria-label', 'Scale: ' + label);
   }
   function scaleTo(level, ms) {
