@@ -619,6 +619,8 @@
   // ── The scene: hotspots, tools and the path ─────────────────────
   // Where to zoom when you shrink from this location.
   const spotOf = loc => loc.enter || loc.deeper || {};
+  // Whether the way in from here is open yet. A closed one is dimmed, and a click says why.
+  const wayOpen = loc => meetsRequirements(loc.enter ? loc.enter.requires : locationById(loc.deeper.to).requires);
 
   function updateScene() {
     if (!CASE) return;
@@ -629,7 +631,7 @@
     mapBtn.classList.toggle('off', !!loc.outside || !canAct());
     mapBtn.textContent = screen === 'MAP' ? 'Close map' : 'Map';
     const spot = loc.enter || loc.deeper;
-    $('scene-spots').innerHTML = live && spot ? '<button class="scene-spot" data-act="' + (loc.enter ? 'enter' : 'location') + '" data-arg="' + escHtml(spot.to) +
+    $('scene-spots').innerHTML = live && spot ? '<button class="scene-spot' + (wayOpen(loc) ? '' : ' not-yet') + '" data-act="' + (loc.enter ? 'enter' : 'location') + '" data-arg="' + escHtml(spot.to) +
       '" style="left:' + spot.x + '%;top:' + spot.y + '%"><span>' + escHtml(spot.label) + '</span></button>' : '';
     $('tool-tray').innerHTML = live ? toolTray(loc) : '';
   }
@@ -640,12 +642,14 @@
   const testDone = s => s.clueIds.length ? sourceDone(s) : visited(s);
   const testsLeft = () => CASE.tests - Object.values(CASE.sources).filter(s => s.tool && sourceDone(s)).length;
 
+  const outOfTests = s => CASE.tests && s.clueIds.length > 0 && !testDone(s) && testsLeft() <= 0;
+
   function toolTray(loc) {
     const list = toolSources(loc);
     if (!list.length) return '';
     return list.map(s => {
       const owned = STATE.caseState.tools.includes(s.tool);
-      return '<button class="tool-btn' + (owned ? '' : ' missing') + '" data-act="tool" data-arg="' + escHtml(s.id) + '">' +
+      return '<button class="tool-btn' + (owned && !outOfTests(s) ? '' : ' not-yet') + '" data-act="tool" data-arg="' + escHtml(s.id) + '">' +
         escHtml(META.tools[s.tool].name) + (testDone(s) ? '<span class="check">✓</span>' : '') + '</button>';
     }).join('') + (CASE.tests ? '<span class="tests-left">Tests ' + testsLeft() + ' left</span>' : '');
   }
@@ -653,7 +657,7 @@
     if (!canAct()) return;
     const src = CASE.sources[key], tool = META.tools[src.tool];
     if (!STATE.caseState.tools.includes(src.tool)) { showHint(escHtml(tool.name), escHtml(tool.locked)); return; }
-    if (CASE.tests && src.clueIds.length && !testDone(src) && testsLeft() <= 0) { showHint('No tests left', 'You have used all your tests for this case.'); return; }
+    if (outOfTests(src)) { showHint('No tests left', 'You have used all your tests for this case.'); return; }
     enterSource(key);
   }
   // Until there is art for each test, the scene gets a color wash and a line saying what happens.
@@ -668,17 +672,17 @@
   // ── Action buttons ──────────────────────────────────────────────
   function updateActionButtons() {
     const cs = STATE.caseState, loc = currentLocation();
-    const extra = (act, arg, icon, label) => '<button class="action-btn" data-act="' + act + '" data-arg="' + escHtml(arg) + '"><span>' + icon + '</span> ' + escHtml(label) + '</button>';
+    const extra = (act, arg, icon, label, open = true) => '<button class="action-btn' + (open ? '' : ' not-yet') + '" data-act="' + act + '" data-arg="' + escHtml(arg) + '"><span>' + icon + '</span> ' + escHtml(label) + '</button>';
     actionGrid.innerHTML = Object.values(CASE.sources).filter(s => s.locationId === loc.id && !s.tool && meetsRequirements(s.requires)).map(s => {
       const status = sourceDone(s) ? 'found' : cs.sourceStates[s.id].locked ? 'locked' : visited(s) ? 'visited' : '';
       const mark = status === 'found' ? '<span class="check">✓</span>' : status === 'visited' ? '<span class="check visited-icon">•</span>' : '';
       return '<button class="action-btn ' + status + '" data-act="source" data-arg="' + escHtml(s.id) + '">' + iconHtml(s) + ' ' + escHtml(s.label) + mark + '</button>';
     }).join('') +
-      (loc.enter ? extra('enter', loc.enter.to, '▼', loc.enter.button) : '') +
-      (loc.deeper ? extra('location', loc.deeper.to, '▼', loc.deeper.button) : '') +
+      (loc.enter ? extra('enter', loc.enter.to, '▼', loc.enter.button, wayOpen(loc)) : '') +
+      (loc.deeper ? extra('location', loc.deeper.to, '▼', loc.deeper.button, wayOpen(loc)) : '') +
       (loc.parent ? extra('location', loc.parent, '▲', 'Back out') : '');
     drawSheets(actionGrid);
-    diagnoseBtn.classList.toggle('pulse', allRequiredFound());
+    diagnoseBtn.classList.toggle('ready', allRequiredFound());
   }
 
   let hintTimer = null;

@@ -634,8 +634,8 @@ body {
 }
 #diagnose-btn {
   background: linear-gradient(180deg, var(--panel) 0%, var(--panel-dark) 100%);
-  border: 3px outset var(--info);
-  color: var(--info);
+  border: 3px outset #444;
+  color: #d1d5db;
   font-family: 'VT323', monospace;
   font-size: 22px;
   letter-spacing: 2px;
@@ -643,7 +643,6 @@ body {
   cursor: pointer;
   padding: 10px;
   width: 100%;
-  text-shadow: 0 0 6px rgba(var(--info-rgb),0.4);
   transition: all 0.1s;
 }
 #diagnose-btn:hover {
@@ -653,12 +652,16 @@ body {
   border-style: inset;
   transform: translate(1px, 1px);
 }
-#diagnose-btn.pulse {
+/* Every needed clue is found: it turns gold, the color of things to do next. */
+#diagnose-btn.ready {
+  color: #f3c969;
+  border-color: #f3c969;
+  text-shadow: 0 0 6px rgba(243,201,105,0.4);
   animation: diagnose-pulse 2s ease-in-out infinite;
 }
 @keyframes diagnose-pulse {
-  0%, 100% { box-shadow: 0 0 4px rgba(var(--info-rgb),0.3); }
-  50%       { box-shadow: 0 0 14px rgba(var(--info-rgb),0.6), 0 0 24px rgba(var(--info-rgb),0.3); }
+  0%, 100% { box-shadow: 0 0 4px rgba(243,201,105,0.3); }
+  50%       { box-shadow: 0 0 14px rgba(243,201,105,0.6), 0 0 24px rgba(243,201,105,0.3); }
 }
 
 /* ── Retro button (reusable) ── */
@@ -1135,7 +1138,10 @@ body {
 .info-body .explanation-title { font-family: 'Press Start 2P', cursive; font-size: 9px; letter-spacing: 1px; line-height: 1.6; color: var(--info); margin-top: 14px; }
 .hint-note { border-left: 3px solid var(--info-dim); background: rgba(var(--info-rgb),0.06); }
 .hint-note b { color: var(--info); font-weight: normal; }
-#diagnose-btn.ready { color: var(--accent); border-color: var(--accent); text-shadow: 0 0 6px rgba(var(--accent-rgb),0.4); }
+/* Not available yet: dimmed, but a click still says why. */
+.action-btn.not-yet { color: #7b8798; border: 3px solid #2b3a40; background: none; }
+.scene-spot.not-yet { border-color: #8a8468; background: rgba(8,20,22,0.35); animation: none; }
+.scene-spot.not-yet span { color: #a8a184; }
 .backdrop { position: absolute; inset: 0; pointer-events: none; }
 .overlay > :not(.backdrop) { position: relative; z-index: 1; }
 .victory-best { font-size: 20px; color: #6a7a8a; z-index: 1; }
@@ -1153,7 +1159,7 @@ body {
 /* ── Keyboard and motion ── */
 :focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  #game.shake, .fade-in, #diagnose-btn.pulse, #teach-spotlight, .translating-label .dot { animation: none; }
+  #game.shake, .fade-in, #diagnose-btn.ready, #teach-spotlight, .translating-label .dot { animation: none; }
 }
 
 /* ── Map button, path and scale strip ── */
@@ -1194,7 +1200,7 @@ body {
   color: var(--accent-light); background: var(--accent-bg-lit); border: 2px outset var(--accent);
 }
 .tool-btn:hover { background: #1f4a41; }
-.tool-btn.missing { color: #8ba79f; background: none; border: 2px dashed #5b7a72; }
+.tool-btn.not-yet { color: #8ba79f; background: none; border: 2px dashed #5b7a72; }
 .tool-btn .check { color: #4ade80; margin-left: 6px; }
 .tests-left { flex: 0 0 62px; align-self: center; text-align: center; font-size: 18px; line-height: 1; color: #f3c969; }
 #scene-test { position: absolute; inset: 0; z-index: 15; display: none; pointer-events: none; }
