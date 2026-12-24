@@ -107,6 +107,11 @@ const IH_DATA = {
   //              follow: options offered first, ahead of the start node's options
   //              CLUE DEPTH: put a clue at least two choices in, so asking once is not enough.
   //              For a test, picking the tool is the first choice and where to aim is the second.
+  //              BUTTON WORDS: `next` shows a "Continue" button unless exitLabel gives it better words.
+  //                Someone just spoke to you: answer them in your own words ('And you are?').
+  //                You are about to do something: say what ('Walk up to the machine.').
+  //                Nobody is waiting on you (a tape, time passing, a scene you only watch): Continue.
+  //                A reply must fit the next line, and must not sound like a choice that changes things.
   //              a node with no options, next or exitLabel offers the start node's options again
   //              fx: { color, label } plays over the scene
   //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
@@ -152,7 +157,7 @@ const IH_DATA = {
             },
             ring:    { text: [['dot', 'Nobody knows. We’ve been photocopying that one for nine years.']], options: [{ label: 'What happened to the last trainee?', goto: 'trainee' }, { label: 'Sign it.', goto: 'sign' }] },
             trainee: { text: [['dot', 'Fine now.']], options: [{ label: 'What’s under the coffee ring?', goto: 'ring' }, { label: 'Sign it.', goto: 'sign' }] },
-            sign:    { text: [['dot', 'Good. Most people read it first. Slows everything down.']], next: 'dot' },
+            sign:    { text: [['dot', 'Good. Most people read it first. Slows everything down.']], next: 'dot', exitLabel: 'And you are?' },
             dot:     { text: [['dot', 'I’m Dot. I run the machine. You go in, I stay out here and keep an eye on you. Usually the left one. Your first patient’s in the lobby.']], exitLabel: 'Go to the lobby.' },
           },
         },
@@ -164,7 +169,7 @@ const IH_DATA = {
               text: [['', 'The machine fills an old dock. Two memos are taped to it.'],
                      ['', '“We don’t know why the translator works. Please stop asking the moss.”'],
                      ['', '“Side effects may include a mild rash and referring to yourself as ‘we.’ We are looking into it.”']],
-              next: 'pallet',
+              next: 'pallet', exitLabel: 'Walk up to the machine.',
             },
             pallet: {
               text: [['dot', 'Stand on the pallet. Between the crates. Elbows in.']],
@@ -175,9 +180,9 @@ const IH_DATA = {
                 { label: 'Elbows in.', goto: 'drop' },
               ],
             },
-            people: { text: [['dot', 'There’s “Cabbage, large.” You’ll be fine.']], next: 'pallet_again' },
-            long:   { text: [['dot', 'A few hours. So don’t move in.']], next: 'pallet_again' },
-            moss:   { text: [['dot', 'There’s moss in most things, if you wait.']], next: 'pallet_again' },
+            people: { text: [['dot', 'There’s “Cabbage, large.” You’ll be fine.']], next: 'pallet_again', exitLabel: 'Cabbage. Right.' },
+            long:   { text: [['dot', 'A few hours. So don’t move in.']], next: 'pallet_again', exitLabel: 'I wasn’t planning to.' },
+            moss:   { text: [['dot', 'There’s moss in most things, if you wait.']], next: 'pallet_again', exitLabel: 'I’ll stop asking.' },
             pallet_again: {
               text: [['dot', 'Ready?']],
               options: [
@@ -193,7 +198,7 @@ const IH_DATA = {
                      ['dot', 'There you are. Hold on to something.'],
                      ['', 'You look around. It’s a drop of water.'],
                      ['dot', 'There’s nothing to hold on to.']],
-              next: 'dropper',
+              next: 'dropper', exitLabel: 'Hold on to nothing.',
             },
             dropper: {
               scene: { label: 'Eyedropper', note: 'Hanging over the soil in the pot', color: '#2c6a62' }, move: 'wobble',
@@ -236,7 +241,7 @@ const IH_DATA = {
                      ['', 'Len and the Director look at each other.'],
                      ['len', 'You water him?'],
                      ['halloway', 'I water him beautifully.']],
-              next: 'sign',
+              next: 'sign', exitLabel: 'That’s the trouble.',
             },
             sign: {
               scene: { label: 'The lobby, one can left', note: 'Taped-up sign: ONE PERSON. WHEN DRY. NOT YOU, DIRECTOR.', color: '#4b5747' },
@@ -497,12 +502,12 @@ const IH_DATA = {
                 { label: 'The old soil carried it. Now you know.', goto: 'soil', requires: { clueFound: 'old_soil' } },
               ],
             },
-            not_you: { text: [['ines', 'I’m telling my neighbor. I’m telling him twice.']], next: 'save' },
-            soil:    { text: [['ines', '...That’s fair. New soil. I’ll sell more carnations.']], next: 'save' },
+            not_you: { text: [['ines', 'I’m telling my neighbor. I’m telling him twice.']], next: 'save', exitLabel: 'About this plant...' },
+            soil:    { text: [['ines', '...That’s fair. New soil. I’ll sell more carnations.']], next: 'save', exitLabel: 'About this plant...' },
             save: {
               text: [['ines', 'Can you save it?'],
                      ['you', 'Not this one. Once the fungus is in the pipes, there’s no cure. But you can save the other forty.']],
-              next: 'list',
+              next: 'list', exitLabel: 'Write Ines a list.',
             },
             list: {
               scene: { label: 'Checklist', note: 'Take out the sick plant and its soil. Clean the pot and tools. Fresh soil, and a resistant variety', color: '#3b4a55' },
@@ -525,8 +530,8 @@ const IH_DATA = {
               text: 'The van, at dusk. A form on a clipboard: ANYTHING UNUSUAL? A very small box.',
               options: [{ label: 'Leave it blank.', goto: 'blank' }, { label: 'Write “It said hello.”', goto: 'hello' }],
             },
-            blank: { text: [['dot', 'You missed a box. I’ll put the hello in. The form does ask.']], next: 'drawer' },
-            hello: { text: [['dot', 'Good. Most people leave that box empty. I’ll file it with the others.']], next: 'drawer' },
+            blank: { text: [['dot', 'You missed a box. I’ll put the hello in. The form does ask.']], next: 'drawer', exitLabel: 'Good night, Dot.' },
+            hello: { text: [['dot', 'Good. Most people leave that box empty. I’ll file it with the others.']], next: 'drawer', exitLabel: 'Good night, Dot.' },
             drawer: {
               scene: { label: 'Dot’s drawer', note: 'ODD THINGS, MISC. Years of paper slips, in date order', color: '#4f4534' },
               text: 'Back at the Bureau, after you’ve gone. Dot opens a drawer labeled ODD THINGS, MISC. It’s full of paper slips, years of them, in date order. She adds one more, closes the drawer, and goes to put the kettle on.',
