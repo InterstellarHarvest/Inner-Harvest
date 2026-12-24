@@ -1,23 +1,30 @@
 // Inner Harvest cases and game-wide settings. No logic in here.
 //
-// ALL WORDING, NAMES AND ART BELOW ARE PLACEHOLDERS. They exist so the engine
-// can be played from start to finish while the real story and cases are written.
+// Story text follows the script draft for the prologue and Case 1.
+// ALL ART IS PLACEHOLDER. A scene written as { label, note, color } is drawn by the
+// engine as a labeled box. To use real art, replace it with a path such as
+// 'art/scene/lobby.png' (240x258 pixels). A character with no `sprites` gets a labeled
+// portrait box; give them sprites: { sheet: 'art/npc/len.png' } once a sheet exists.
 
-// ── Portrait sheets ──
-// Frame positions for each sheet in art/npc, kept here so the game also works when
-// index.html is opened straight from a folder. Same layout as the frame lists in HHH:
-// the talking frames in order, then the resting portrait LAST.
-const sheetRow = count => Array.from({ length: count }, (_, i) => ({ frame: { x: i * 96, y: 0, w: 96, h: 96 } }));
-const IH_FRAMES = {
-  'art/npc/placeholder_caretaker.png': sheetRow(5),
-  'art/npc/placeholder_leaf_cell.png': sheetRow(5),
-  'art/npc/placeholder_handler.png':   sheetRow(5),
+// Frame positions for portrait sheets in art/npc, by path: the talking frames in order,
+// then the resting portrait LAST. Each frame is { frame: { x, y, w, h } }.
+const IH_FRAMES = {};
+
+// Placeholder plant blueprint, 476x556. Shapes are SVG paths, shared by both cases.
+const PLANT = {
+  soil: 'M0 362H476',
+  leaf: ['M250 150C300 80 390 90 405 130C380 185 300 190 250 150Z', 'M240 205C190 130 100 140 80 185C110 240 195 245 240 205Z'],
+  stem: ['M236 95H254L258 360H232Z'],
+  root: ['M232 362H258C262 420 330 440 340 500C300 470 272 450 262 520H240C236 450 190 470 140 505C150 440 230 420 232 362Z'],
 };
+const MAP_LEAF = { paths: PLANT.leaf, label: [18, 70], line: '150,175 58,78', pin: [160, 186] };
+const MAP_STEM = { paths: PLANT.stem, label: [330, 268], line: '256,258 324,262', pin: [245, 300] };
+const MAP_ROOT = { paths: PLANT.root, label: [18, 410], line: '196,455 72,412', pin: [246, 430] };
 
 const IH_DATA = {
   meta: {
     accent: '#35c9a0',                     // travel flash; the rest of the palette is in css/style.css
-    defaultPlayerName: 'Agent',
+    defaultPlayerName: 'Avon',             // {name} in any text becomes the player's name
     badgeSheet: 'art/ui/placeholder_badges.png',   // one row of square badges, lowest rank first
     ranks: [
       { name: 'Rank One',   color: '#8a9c96' },
@@ -36,181 +43,690 @@ const IH_DATA = {
       stoic:        { annoyAt: 4, lockAt: null },
       curious:      { annoyAt: 3, lockAt: null },
     },
-    // The voice behind the one-use hint call.
-    handler: {
-      name: 'Handler', role: 'Remote support', callLabel: 'Call for a hint', icon: '📡',
-      sprites: { sheet: 'art/npc/placeholder_handler.png' },
+    // The voice behind the one-use hint call, the diagnosis board and the "?" cards.
+    handler: { who: 'dot', callLabel: 'Call Dot for a hint', icon: '📡' },
+    // Test tools. Where each one works is set per location (see `tool` under sources).
+    tools: {
+      sniffer: { name: 'Gas sniffer', locked: 'You don\u2019t have this one yet.' },
+      dye:     { name: 'Dye',         locked: 'It would work here, but you don\u2019t have any. Someone who grows flowers might.' },
+      stain:   { name: 'Stain',       locked: 'Dot hasn\u2019t handed this one over yet.' },
     },
     // Tips shown the first time each thing matters.
     teaches: {
       start:     { target: '#action-grid', note: 'Everything you can look into here is a button.' },
-      firstClue: { target: '#speaker-bar .back-link', note: 'Each clue is saved in your <b>Field Notes</b>. Open them here anytime.' },
-      hintCall:  { target: '.comms-btn', note: 'Stuck? You can <b>call for a hint</b> once per case.' },
+      firstClue: { target: '#speaker-bar .back-link', note: 'Each clue card is saved in your <b>Field Notes</b>. Open them here anytime.' },
+      hintCall:  { target: '.comms-btn', note: 'Stuck? You can <b>call Dot for a hint</b> once per case.' },
+      map:       { target: '#map-btn', note: 'You\u2019re inside. Open the <b>map</b> to see the whole plant, pick a place and travel there.' },
+      tools:     { target: '#tool-tray', note: 'Your <b>test tools</b> sit under the scene. Each place shows only the ones that make sense there.' },
+      board:     { target: '#board-slots', note: '<b>Drag</b> clue cards into the gaps, or tap a card and then tap a gap. A <b>?</b> is a clue you haven\u2019t found.' },
     },
-    ending: { title: 'All Cases Closed' },
+    ending: { title: 'End of the test build' },
+  },
+
+  // Everyone who speaks. `portrait` is the label on their placeholder box.
+  cast: {
+    you:       { name: 'Dr. {name}', role: 'You' },
+    dot:       { name: 'Dot', role: 'Your operator' },
+    halloway:  { name: 'Director Halloway', role: 'Runs the Bureau', portrait: 'Halloway' },
+    len:       { name: 'Len', role: 'Front desk' },
+    ines:      { name: 'Ines Marlow', role: 'Tomato grower', portrait: 'Ines' },
+    root_cell: { name: 'Root cell', role: 'Gerald\u2019s roots' },
+    leaf_cell: { name: 'Leaf cell', role: 'Gerald\u2019s leaves' },
+    stem_cell: { name: 'Stem cell', role: 'Tomato stem' },
+    garda:     { name: 'Garda', role: 'Leaf pore guard cell' },
+    rhizo:     { name: 'Rhizo', role: 'Friendly root fungus' },
+    translator:{ name: 'Translator', role: 'No speaker found' },
   },
 
   // ── Cases, in play order ──
-  //   clues:     { id, text, bonus? }   bonus clues are never needed for the diagnosis
-  //   locations: { id, label, scene, sources, requires?, lockHint?, anchorPoint?, subtitle?,
-  //                sceneHealed?, livingBg?, ambientFx?, starWindow? }
-  //              anchorPoint marks the one place the diagnosis can be made (leave out for anywhere)
-  //   sources:   { type, speaker, label, temper?, startMood?, icon | sprites, revisit?, nodes }
+  //   clues:     { id, text, bonus?, nudge?, extra?: { requires, text } }
+  //              clues without `bonus` are needed for the diagnosis and show as "?" on the
+  //              board until found; nudge is what Dot says when that "?" is clicked
+  //   intro, ending, epilogue: names of cutscenes: before the case, after the right
+  //              diagnosis, and after the "what you learned" screen
+  //   cutscenes: { name: { speaker, nodes } }   the same nodes as sources, below
+  //   locations: { id, label, scene, scale, info, sources, map?, parent?, subtitle?, requires?, lockHint?,
+  //                outside?, enter?, deeper?, arrive?, leaveGuard?, livingBg?, ambientFx?, starWindow? }
+  //              scale      size shown on the strip, as a power of ten in meters (-2 = 1 centimeter)
+  //              parent     makes it a sub-area, listed under its parent on the map once visited
+  //              outside    the normal-size scene; the map button does not work there
+  //              enter      { to, x, y, label, requires?, warn?, cutscene? }  how you get inside
+  //              deeper     { to, x, y, label }                x and y are percent of the scene
+  //              arrive     cutscene played the first time you get there
+  //              leaveGuard { source, unlessFlag, requires? }  plays before you may leave
+  //   sources:   { type, who | speaker, label, tool?, signal?, temper?, startMood?, requires?, bye?, revisit?, nodes }
   //              type is conversation, examination, terminal or archive
-  //   nodes:     { text, options? | exitLabel?, revealsClue?, signalText?, moodShift?, locksSource?,
-  //                setsFlag?, bonusInsight?, type?, teach? }
-  //              options: { label, goto, requires? }, and goto '__exit__' returns to Field Notes
+  //              tool puts it in the tool tray instead of the button grid
+  //              signal shows leaf symbols before the first line (the suit translator)
+  //   nodes:     { text, options? | next? | exitLabel?, revealsClue?, givesTool?, setsFlag?, moodShift?,
+  //                bonusInsight?, locksSource?, refund?, fx?, glow?, signal?, scene?, move?, scale?, auto?, type?, teach? }
+  //              text is a string, or a list of [who, line] pairs; who '' is a stage direction
+  //              options: { label, goto, requires? }; goto '__exit__' ends the talk
+  //              a node with no options, next or exitLabel offers the start node's options again
+  //              refund: this test did not use one up     fx: { color, label } plays over the scene
+  //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
+  //              auto: go to `next` by itself after this many milliseconds
   // The effect settings are described in js/effects.js, the requires rules in js/engine.js.
   cases: [
+    // ════════════════════════════════════════════════════════════════
     {
-      id: 'placeholder',
-      name: 'Placeholder Case',
-      briefing: 'PLACEHOLDER BRIEFING. A potted plant is wilting and nobody knows why.\n\nTalk to the caretaker, look inside the plant, and work out the cause.',
-      ranksUp: true,
-      resolve: { label: 'Diagnose the Plant' },
+      id: 'prologue',
+      tag: 'Prologue',
+      name: 'The Office Plant',
+      ranksUp: false,
+      intro: 'orientation', ending: 'ending', epilogue: 'phone',
       clues: [
-        { id: 'watered_daily', text: 'The caretaker waters the plant every day, even when the soil is still wet.' },
-        { id: 'leaf_thirsty',  text: 'The leaf cells are limp. Almost no water is reaching them.' },
-        { id: 'soil_no_air',   text: 'The soil around the roots is full of water and has almost no oxygen.' },
-        { id: 'roots_brown',   text: 'The root tips are brown and soft. They have stopped taking up water.' },
-        { id: 'no_drain_hole', text: 'The pot has no drain hole, so extra water has nowhere to go.', bonus: true },
+        { id: 'droop',      text: 'Gerald’s leaves droop, and the lower ones are yellow.', nudge: 'You haven’t looked at the patient. Start there.' },
+        { id: 'cans',       text: 'Four different people water Gerald. Each has their own can.', nudge: 'Everyone in that lobby is very proud of something. Look behind the pot.' },
+        { id: 'roots_weak', text: 'Without air, the root cells are too weak to take up water.', nudge: 'Somebody in the roots would like a word.' },
+        { id: 'no_oxygen',  text: 'Water fills the gaps in the soil. There is almost no oxygen left.', nudge: 'You’ve got a sniffer. Sniff something. Down by the roots.' },
+        { id: 'leaf_limp',  text: 'The leaf cells are limp. Hardly any water reaches them.', nudge: 'You’ve got a map. Try upstairs.' },
+        { id: 'dim',        text: 'The lobby is dim. Gerald gets light from one lamp.', bonus: true,
+          extra: { requires: { nodeVisited: 'leaf_cell.light' }, text: 'Gerald was healthy in this light for years.' } },
       ],
+      cutscenes: {
+        orientation: {
+          speaker: 'Orientation tape', portrait: 'Tape',
+          nodes: {
+            start: {
+              scene: { label: 'Training screen', note: 'Old orientation tape', color: '#23324a' }, type: 'terminal',
+              text: 'WELCOME TO THE CELLULAR INVESTIGATION BUREAU.\n\nWe are not a government bureau. We just liked the word.\n\nToday you will be made very small. This is completely',
+              next: 'form',
+            },
+            form: {
+              scene: { label: 'Safety form', note: 'Blue screen: TAPE ENDS. A form slides in, with a coffee ring over the middle', color: '#1d3f8a' },
+              text: [['', 'TAPE ENDS. A safety form slides in, with a coffee ring over the middle.'],
+                     ['', '“I understand that while shrunk I must never, under any circumstances, (coffee ring). Sign here.”']],
+              options: [
+                { label: 'What’s under the coffee ring?', goto: 'ring' },
+                { label: 'What happened to the last trainee?', goto: 'trainee' },
+                { label: 'Sign it.', goto: 'sign' },
+              ],
+            },
+            ring:    { text: [['dot', 'Nobody knows. We’ve been photocopying that one for nine years.']], options: [{ label: 'What happened to the last trainee?', goto: 'trainee' }, { label: 'Sign it.', goto: 'sign' }] },
+            trainee: { text: [['dot', 'Fine now.']], options: [{ label: 'What’s under the coffee ring?', goto: 'ring' }, { label: 'Sign it.', goto: 'sign' }] },
+            sign:    { text: [['dot', 'Good. Most people read it first. Slows everything down.']], next: 'dot' },
+            dot:     { text: [['dot', 'I’m Dot. I run the machine. You go in, I stay out here and keep an eye on you. Usually the left one. Your first patient’s in the lobby.']], exitLabel: 'Go to the lobby.' },
+          },
+        },
+        dock: {
+          speaker: 'Loading dock',
+          nodes: {
+            start: {
+              scene: { label: 'Loading dock', note: 'The shrinking machine. Stenciled on the side: PRODUCE ONLY', color: '#4a4034' },
+              text: [['', 'The machine fills an old dock. Two memos are taped to it.'],
+                     ['', '“We don’t know why the translator works. Please stop asking the moss.”'],
+                     ['', '“Side effects may include a mild rash and referring to yourself as ‘we.’ We are looking into it.”']],
+              next: 'pallet',
+            },
+            pallet: {
+              text: [['dot', 'Stand on the pallet. Between the crates. Elbows in.']],
+              options: [
+                { label: 'Is there a setting for people?', goto: 'people' },
+                { label: 'How long does it last?', goto: 'long' },
+                { label: 'There’s moss in this translator?', goto: 'moss' },
+                { label: 'Elbows in.', goto: 'drop' },
+              ],
+            },
+            people: { text: [['dot', 'There’s “Cabbage, large.” You’ll be fine.']], next: 'pallet_again' },
+            long:   { text: [['dot', 'A few hours. So don’t move in.']], next: 'pallet_again' },
+            moss:   { text: [['dot', 'There’s moss in most things, if you wait.']], next: 'pallet_again' },
+            pallet_again: {
+              text: [['dot', 'Ready?']],
+              options: [
+                { label: 'Is there a setting for people?', goto: 'people' },
+                { label: 'How long does it last?', goto: 'long' },
+                { label: 'There’s moss in this translator?', goto: 'moss' },
+                { label: 'Elbows in.', goto: 'drop' },
+              ],
+            },
+            drop: {
+              scene: { label: 'Inside a water drop', note: 'A giant eye looks in', color: '#1f5f78' }, move: 'shrink', scale: -3,
+              text: [['', 'The lights dim across the building. You’re floating in a drop of water. A giant eye looks in.'],
+                     ['dot', 'There you are. Hold on to something.'],
+                     ['', 'You look around. It’s a drop of water.'],
+                     ['dot', 'There’s nothing to hold on to.']],
+              next: 'dropper',
+            },
+            dropper: {
+              scene: { label: 'Eyedropper', note: 'Hanging over the soil in Gerald’s pot', color: '#2c6a62' }, move: 'wobble',
+              text: 'The eyedropper lifts you up, carries you to the lobby, and lets go over Gerald’s soil. You sink past grains the size of houses.',
+              exitLabel: 'Sink.',
+            },
+          },
+        },
+        arrive_roots: {
+          speaker: 'Roots',
+          nodes: {
+            start: {
+              text: [['', 'You stop at a forest of pale threads. Fine root hairs stretch into the soil, and every gap between the grains is full of still water. Some root tips are brown.'],
+                     ['dot', 'You’re at the root hairs. That’s the drinking end. There’s a map on your left now, if you’d like to know where you are. I always do.'],
+                     ['dot', 'And that’s the Gas sniffer. Big button. Point it at a gap in the soil. It tells you what’s in the air, if there is any.']],
+              givesTool: 'sniffer', exitLabel: 'Look around.',
+            },
+          },
+        },
+        fourth_can: {
+          who: 'root_cell',
+          nodes: {
+            start: {
+              signal: true, glow: 'We', setsFlag: 'heard_we',
+              text: [['root_cell', 'It’s been like this since the fourth can. We remember the fourth can.'],
+                     ['you', 'Dot? It’s one cell. It just said “we.”'],
+                     ['dot', 'It does that.'],
+                     ['', 'A pen scratches. Dot is writing it down, with the time.']],
+              exitLabel: 'Carry on.',
+            },
+          },
+        },
+        ending: {
+          speaker: 'The lobby',
+          nodes: {
+            start: {
+              scene: { label: 'The lobby', note: 'You, normal size again, and damp', color: '#4b4757' }, move: 'grow', scale: -1,
+              text: [['', 'You ride a droplet off the edge of a leaf. You’re standing in the lobby, damp.'],
+                     ['you', 'Everyone’s been watering him. All four of you.'],
+                     ['', 'Len and the Director look at each other.'],
+                     ['len', 'You water him?'],
+                     ['halloway', 'I water him beautifully.']],
+              next: 'sign',
+            },
+            sign: {
+              scene: { label: 'The lobby, one can left', note: 'Taped-up sign: ONE PERSON. WHEN DRY. NOT YOU, DIRECTOR.', color: '#4b5747' },
+              text: [['', 'Three cans go in a cupboard. Dot tips out the saucer and tapes up a sign: ONE PERSON. WHEN DRY. NOT YOU, DIRECTOR.'],
+                     ['dot', 'He’s lost some roots. Give him a few weeks to grow new ones. You passed, by the way.']],
+              options: [
+                { label: 'Was there a chance I wouldn’t?', goto: 'chance' },
+                { label: 'Who else was applying?', goto: 'who' },
+              ],
+            },
+            chance: { text: [['dot', 'There was a chance you’d be a cabbage.']], exitLabel: 'What did we learn?' },
+            who:    { text: [['dot', 'Gerald.']], exitLabel: 'What did we learn?' },
+          },
+        },
+        phone: {
+          speaker: 'The phone',
+          nodes: {
+            start: {
+              scene: { label: 'Front desk phone', note: 'Ringing', color: '#5a3f3a' },
+              text: [['', 'The phone rings. Len answers it.'], ['len', 'Bureau, we grow tomatoes. Oh. You grow tomatoes.']],
+              exitLabel: 'Take the case.',
+            },
+          },
+        },
+      },
       locations: [
         {
-          id: 'greenhouse', label: 'Greenhouse', anchorPoint: true,
-          scene: 'art/scene/placeholder_greenhouse.png',
-          sceneHealed: 'art/scene/placeholder_greenhouse_healthy.png',
-          ambientFx: {
-            shaft: { color: '#cfe8dc', x: 25, y: 10, size: 70, opacity: 0.18 },
-            motes: { color: '#e6fff4', count: 14, speed: 9, drift: 6, size: 1.4, opacity: 0.5, twinkle: 0.6 },
+          id: 'lobby', label: 'Lobby', outside: true, scale: -1,
+          scene: { label: 'The lobby', note: 'No windows, one buzzing lamp. Gerald slumps in a big pot under his Employee of the Month plaques', color: '#3f3b4a' },
+          info: 'The plant at normal size, and the people who love him too much.',
+          map: { box: [330, 14, 130, 34] },
+          enter: {
+            to: 'root', x: 50, y: 66, label: 'Gerald: go inside', button: 'Shrink device', cutscene: 'dock',
+            requires: { nodeVisited: 'gerald.start' }, warn: 'Say hello to the patient first. It’s only polite.',
           },
           sources: {
-            caretaker: {
-              type: 'conversation', speaker: 'Caretaker', label: 'Talk to the Caretaker', temper: 'prickly',
-              sprites: { sheet: 'art/npc/placeholder_caretaker.png' }, revisit: 'again',
+            gerald: {
+              type: 'examination', speaker: 'Gerald', label: 'Look at Gerald',
               nodes: {
                 start: {
-                  text: "It looked fine last week. Now look at it. I don't understand, I take good care of this plant.",
-                  options: [
-                    { label: 'How do you look after it?', goto: 'care' },
-                    { label: 'You must have done something wrong.', goto: 'rude' },
-                  ],
+                  text: 'The leaves hang straight down. The lower and inner ones have gone yellow. The soil is dark and shiny.',
+                  revealsClue: 'droop',
+                  options: [{ label: 'Check the lamp.', goto: 'lamp' }, { label: 'Look behind the pot.', goto: 'pot' }],
                 },
-                rude: {
-                  text: 'Excuse me? I have kept plants for twenty years.',
-                  moodShift: -1,
-                  options: [
-                    { label: 'Sorry. How do you look after it?', goto: 'care' },
-                    { label: 'Leave.', goto: '__exit__' },
-                  ],
-                },
-                care: {
-                  text: 'I water it every single morning. The soil is usually still wet, but I like to be sure.\n\nIf you want to see inside, go ahead.',
-                  revealsClue: 'watered_daily', exitLabel: 'Thank you.',
-                },
-                again: {
-                  text: 'Any news about my plant?',
-                  options: [
-                    { label: 'The roots may have too much water.', goto: 'connect', requires: { clueFound: 'soil_no_air' } },
-                    { label: 'Not yet.', goto: '__exit__' },
-                  ],
-                },
-                connect: {
-                  text: 'Too much? I never thought a plant could have too much water.',
-                  bonusInsight: true, moodShift: 2, exitLabel: "I'll keep looking.",
-                },
+                lamp: { text: 'One lamp. No windows. It flickers when someone uses the microwave.', revealsClue: 'dim' },
+                pot:  { text: 'Four watering cans, lined up neatly. The labels say LEN, ACCOUNTING, NIGHT SHIFT and, in gold paint, DIRECTOR.', revealsClue: 'cans' },
               },
             },
-            pot: {
-              type: 'examination', speaker: 'The Plant', label: 'Examine the Plant',
-              sprites: { icon: 'art/ui/placeholder_plant.png' },
+            len: {
+              type: 'conversation', who: 'len', label: 'Talk to Len', temper: 'patient',
               nodes: {
                 start: {
-                  text: 'The leaves hang down, but the soil is dark and shiny with water.',
+                  text: 'You’re the new doctor! Please help him. I do everything I can. I water him every Monday, and when he droops I give him a little extra.',
                   options: [
-                    { label: 'Look under the pot.', goto: 'under' },
-                    { label: 'Step back.', goto: '__exit__' },
+                    { label: 'Does anyone else water him?', goto: 'anyone' },
+                    { label: 'Have you thought about watering him less?', goto: 'less' },
+                    { label: 'What does the Bureau do, exactly?', goto: 'bureau' },
                   ],
                 },
-                under: { text: 'The bottom of the pot is solid. There is no drain hole.', revealsClue: 'no_drain_hole', exitLabel: 'Step back.' },
+                anyone: { text: 'Here? No. If I didn’t remember, nobody would.' },
+                less:   { text: '(hurt) Less? He’s drooping. That’s how they ask.', moodShift: -1 },
+                bureau: { text: 'We go inside plants and ask them what’s wrong. If the phone rings and it’s the SAA, we grow tomatoes.' },
+              },
+            },
+            halloway: {
+              type: 'conversation', who: 'halloway', label: 'Talk to Halloway', temper: 'patient',
+              nodes: {
+                start: {
+                  text: 'Dr. {name}! Welcome to the finest plant interior agency on Earth. There may be only one. We’ve stopped checking.',
+                  options: [
+                    { label: 'What happened to Gerald?', goto: 'gerald' },
+                    { label: 'How does the shrinking machine work?', goto: 'machine' },
+                    { label: 'And the translator?', goto: 'translator' },
+                  ],
+                },
+                gerald:  { text: 'A mystery. I water him myself, every Wednesday. Leadership is about the small things.' },
+                machine: { text: [['halloway', 'Beautifully! We built it to mail cabbages. Shrink a truckload, post it in an envelope. Revolutionary.'],
+                                  ['dot', 'Then they grew back. In the envelopes.'],
+                                  ['halloway', 'We learned a great deal about envelopes.']] },
+                translator: { text: [['halloway', 'Our proudest invention.'], ['dot', 'We found it in a field.'], ['halloway', 'Our proudest finding.']] },
               },
             },
           },
         },
         {
-          id: 'leaf', label: 'Leaf', scene: 'art/scene/placeholder_leaf.png',
-          requires: { clueFound: 'watered_daily' }, lockHint: 'Talk to the caretaker before you go inside.',
-          livingBg: {
-            period: 5, bMin: 0, bMax: 0,
-            glow: { color: '#7fd6b4', x: 50, y: 50, size: 45, max: 0.28, phaseOffset: 0 },
-            shimmer: { color: '#bfeedd', count: 16, speed: 16, colX: 50, colW: 80, top: 5, bottom: 95, size: 1.6, max: 0.5, blur: 6, wobble: 7 },
+          id: 'root', label: 'Roots', scale: -4, arrive: 'arrive_roots', map: MAP_ROOT,
+          scene: { label: 'Gerald’s roots', note: 'Fine root hairs. Every gap in the soil is full of water. Some tips are brown', color: '#4a3527' },
+          info: 'Fine hairs pull water in from the soil. Roots are alive, so they need air as well.',
+          leaveGuard: { source: 'fourth_can', unlessFlag: 'heard_we', requires: { nodeVisited: 'root_cell.start' } },
+          sources: {
+            root_cell: {
+              type: 'conversation', who: 'root_cell', label: 'Talk to a root cell', signal: true, temper: 'patient',
+              nodes: {
+                start: {
+                  text: 'Oh. A visitor. Sorry. I’d get up, but I haven’t the strength.',
+                  options: [
+                    { label: 'What’s wrong?', goto: 'wrong' },
+                    { label: 'But you’re surrounded by water. Can’t you drink?', goto: 'drink' },
+                    { label: 'How long has it been like this?', goto: 'long' },
+                  ],
+                },
+                wrong: { text: 'I can’t breathe. I need air to make energy, and I need energy to work. The water never drains long enough for the air to come back.', revealsClue: 'roots_weak' },
+                drink: { text: 'Have you ever tried to drink while holding your breath for a month?', revealsClue: 'roots_weak' },
+                long: {
+                  text: [['root_cell', 'Since the fourth can. We remember the fourth can.'],
+                         ['you', 'Dot? It’s one cell. It just said “we.”'],
+                         ['dot', 'It does that.'],
+                         ['', 'A pen scratches. Dot is writing it down, with the time.']],
+                  glow: 'We', setsFlag: 'heard_we',
+                },
+              },
+            },
+            root_sniffer: {
+              type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer',
+              nodes: { start: { text: 'The sniffer blinks, puffs, and shows a nearly empty bar.', revealsClue: 'no_oxygen',
+                fx: { color: '#59c8e8', label: 'Oxygen bar: nearly empty' }, exitLabel: 'Put it away.' } },
+            },
           },
+        },
+        {
+          id: 'leaf', label: 'Leaf', scale: -5, map: MAP_LEAF,
+          scene: { label: 'Gerald’s leaf', note: 'Green cells sag against each other like old balloons', color: '#2c5a38' },
+          info: 'Leaves make the plant’s food from light. They stay firm only when enough water reaches them.',
           sources: {
             leaf_cell: {
-              type: 'conversation', speaker: 'Leaf Cell', label: 'Talk to a Leaf Cell', temper: 'stressed',
-              sprites: { sheet: 'art/npc/placeholder_leaf_cell.png' },
+              type: 'conversation', who: 'leaf_cell', label: 'Talk to a leaf cell', signal: true, temper: 'patient',
               nodes: {
-                // signalText types out first, then the suit translator fades it into text.
                 start: {
-                  signalText: '~ o ~ | ~ ~ o | o ~',
-                  text: 'Water? Did you bring water? We have been waiting for days.',
+                  text: 'Is it raining? Please say it’s raining.',
                   options: [
-                    { label: 'Is none coming up from the roots?', goto: 'thirsty' },
-                    { label: 'Leave.', goto: '__exit__' },
+                    { label: 'You’re thirsty?', goto: 'thirsty' },
+                    { label: 'Is it the light in here?', goto: 'light' },
+                    { label: 'There’s plenty of water in the soil.', goto: 'plenty' },
                   ],
                 },
-                thirsty: {
-                  signalText: 'o | ~ ~ | o o ~ |',
-                  text: 'Hardly a drop. We cannot stay firm without it, so the whole leaf is hanging down.',
-                  revealsClue: 'leaf_thirsty', exitLabel: "I'll find out why.",
+                thirsty: { text: 'I’m empty. I used to be round. Hardly any water comes up now.', revealsClue: 'leaf_limp' },
+                light:   { text: 'The lamp? It’s gloomy, but I’ve lived with it for years. Light was never the trouble.' },
+                plenty:  { text: 'Then somebody downstairs has stopped sending it.' },
+              },
+            },
+            leaf_sniffer: {
+              type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer',
+              nodes: { start: { text: [['', 'The bar fills right up. There is plenty of air in here.'], ['dot', 'Fine up there, then. Try the other end of him.']],
+                fx: { color: '#59c8e8', label: 'Oxygen bar: full' }, exitLabel: 'Put it away.' } },
+            },
+          },
+        },
+      ],
+      mapLabel: 'Plant map: Gerald', mapOutline: PLANT.stem, mapSoil: PLANT.soil,
+      hints: {
+        low:  'He looks thirsty. Go and see if the soil agrees.',
+        mid:  'Roots need more than water. Try the sniffer down there.',
+        full: 'Too much of something kind. Count the cans.',
+      },
+      chain: {
+        intro: 'Three gaps. What started it, what that did, and what we saw in the lobby. Put them in order and I’ll sound surprised.',
+        wrongOrder: 'All true. Now tell it from the beginning.',
+        slots: [
+          { label: 'What started it', accept: ['cans'], otherwise: 'That’s part of it, but it isn’t the start. What came before?',
+            wrong: { leaf_limp: 'Thirsty is how it ends. What happened first?', dim: 'Same lamp for years. Something else changed.' } },
+          { label: 'What that did', accept: ['no_oxygen', 'roots_weak'], otherwise: 'That doesn’t join the two ends up. What went wrong in the soil?',
+            wrong: { leaf_limp: 'That’s the thirst. What stopped the water coming up?', dim: 'Same lamp for years. Something else changed.' } },
+          { label: 'What we see', accept: ['droop'], otherwise: 'True, but what did we see from the lobby?',
+            wrong: { leaf_limp: 'True, but nobody in the lobby can see a leaf cell. What did you notice first?' } },
+        ],
+      },
+      explanation: {
+        title: 'Drowning in Kindness',
+        body: 'Roots need oxygen as well as water. When soil stays soaked, the air is pushed out and the fine roots are damaged. They can’t take up water, so the plant wilts while standing in it. That’s why a droopy plant isn’t always a thirsty one.',
+      },
+    },
+
+    // ════════════════════════════════════════════════════════════════
+    {
+      id: 'tomato',
+      tag: 'Case 1',
+      name: 'The Thirsty Tomato',
+      intro: 'van', ending: 'ending', epilogue: 'report',
+      tests: 3,
+      startTools: ['sniffer'],
+      clues: [
+        { id: 'one_sided', text: 'The tomato droops and turns yellow, mostly on one side.', nudge: 'Look at the plant. The whole plant. From out here.' },
+        { id: 'dye_stops', text: 'On the sick side, the Dye stops partway up the stem.', nudge: 'Follow the water. You’ll need something that shows up in it.' },
+        { id: 'oxygen_ok', text: 'The soil has plenty of oxygen. These roots can breathe.', nudge: 'You’ve seen a droopy plant before. Rule that one out first.' },
+        { id: 'stranger',  text: 'A strange fungus from the soil got in through the roots.', nudge: 'Somebody down in the roots keeps an eye on who comes and goes.' },
+        { id: 'blocked',   text: 'Fungus threads and the plant’s own plugs are blocking the water pipe.', nudge: 'Something’s stopping that water. Get into the pipe and light it up.' },
+        { id: 'waters',    text: 'Ines waters every morning. The soil is damp.', bonus: true },
+        { id: 'pores',     text: 'The leaf pores have closed to save water.', bonus: true },
+        { id: 'old_soil',  text: 'The soil was reused. Last year’s tomato wilted in it too.', bonus: true },
+        { id: 'plugs',     text: 'The plant plugged its own pipes to stop an invader.', bonus: true },
+      ],
+      cutscenes: {
+        van: {
+          speaker: 'The van',
+          nodes: {
+            start: {
+              scene: { label: 'The delivery van', note: 'CABBAGES BY POST is painted over, badly', color: '#50583c' },
+              text: [['', 'An old delivery van. On the side, CABBAGES BY POST is painted over, badly.'],
+                     ['dot', 'Tomato grower. One plant’s failing and she’s got forty more in the same greenhouse. The SAA told her six weeks.']],
+              options: [
+                { label: 'And us?', goto: 'us' },
+                { label: 'Are we allowed to compete with the SAA?', goto: 'saa' },
+              ],
+            },
+            us:  { text: [['dot', 'We told her twenty minutes. Nobody else has called.']], options: [{ label: 'Are we allowed to compete with the SAA?', goto: 'saa' }, { label: 'Go in.', goto: '__exit__' }] },
+            saa: { text: [['dot', 'We grow tomatoes, remember. Today it’s nearly true.']], options: [{ label: 'And what did we tell her?', goto: 'us' }, { label: 'Go in.', goto: '__exit__' }] },
+          },
+        },
+        dropper: {
+          speaker: 'Eyedropper',
+          nodes: {
+            start: {
+              scene: { label: 'Eyedropper', note: 'Hanging over the pruning cut', color: '#2c6a62' }, move: 'shrink', scale: -3,
+              text: [['', 'The lights dim. The dropper comes down.'], ['dot', 'Elbows in.']],
+              exitLabel: 'Slip into the cut.',
+            },
+          },
+        },
+        arrive_pipe: {
+          speaker: 'Water pipe',
+          nodes: {
+            start: {
+              text: [['', 'A huge tunnel with ringed walls. Pale threads cross it like cobwebs, with round amber plugs wedged between them.'],
+                     ['dot', 'I’ve put the Stain on your belt. It lights up fungus. And sleeves, so aim away.']],
+              givesTool: 'stain', exitLabel: 'Look around.',
+            },
+          },
+        },
+        ending: {
+          speaker: 'The greenhouse',
+          nodes: {
+            start: {
+              scene: { label: 'The greenhouse', note: 'Full size again, beside Ines and the sick tomato', color: '#4b5a3a' }, move: 'grow', scale: -1,
+              text: [['', 'You ride a droplet off a leaf on the healthy side and land in the greenhouse at full size.'],
+                     ['you', 'It wasn’t the watering. A fungus was living in the old soil. It got into the roots and blocked the pipes.'],
+                     ['ines', 'So it wasn’t me.']],
+              options: [
+                { label: 'It wasn’t the watering.', goto: 'not_you' },
+                { label: 'The old soil carried it. Now you know.', goto: 'soil', requires: { clueFound: 'old_soil' } },
+              ],
+            },
+            not_you: { text: [['ines', 'I’m telling my neighbor. I’m telling him twice.']], next: 'save' },
+            soil:    { text: [['ines', '...That’s fair. New soil. I’ll sell more carnations.']], next: 'save' },
+            save: {
+              text: [['ines', 'Can you save it?'],
+                     ['you', 'Not this one. Once the fungus is in the pipes, there’s no cure. But you can save the other forty.']],
+              next: 'list',
+            },
+            list: {
+              scene: { label: 'Checklist', note: 'Take out the sick plant and its soil. Clean the pot and tools. Fresh soil, and a resistant variety', color: '#3b4a55' },
+              type: 'terminal',
+              text: 'TO SAVE THE OTHER FORTY\n\n[ ] Take out the sick plant and its soil.\n[ ] Clean the pot and tools.\n[ ] Start again with fresh soil and a variety bred to resist this fungus.',
+              next: 'later',
+            },
+            later: {
+              scene: { label: 'A few weeks later', note: 'A young tomato in the same spot. Its label: RESISTANT. SO AM I. INES.', color: '#3f6b3d' },
+              text: 'A few weeks later, a young tomato stands in the same spot, with a label: RESISTANT. SO AM I. INES.',
+              exitLabel: 'What did we learn?',
+            },
+          },
+        },
+        report: {
+          speaker: 'The report',
+          nodes: {
+            start: {
+              scene: { label: 'The van, at dusk', note: 'A form on a clipboard: ANYTHING UNUSUAL? A very small box', color: '#4a3b52' },
+              text: 'The van, at dusk. A form on a clipboard: ANYTHING UNUSUAL? A very small box.',
+              options: [{ label: 'Leave it blank.', goto: 'blank' }, { label: 'Write “It said hello.”', goto: 'hello' }],
+            },
+            blank: { text: [['dot', 'You missed a box. I’ll put the hello in. The form does ask.']], next: 'drawer' },
+            hello: { text: [['dot', 'Good. Most people leave that box empty. I’ll file it with the others.']], next: 'drawer' },
+            drawer: {
+              scene: { label: 'Dot’s drawer', note: 'ODD THINGS, MISC. Years of paper slips, in date order', color: '#4f4534' },
+              text: 'Back at the Bureau, after you’ve gone. Dot opens a drawer labeled ODD THINGS, MISC. It’s full of paper slips, years of them, in date order. She adds one more, closes the drawer, and goes to put the kettle on.',
+              exitLabel: 'Continue',
+            },
+          },
+        },
+      },
+      locations: [
+        {
+          id: 'greenhouse', label: 'Greenhouse', outside: true, scale: -1,
+          scene: { label: 'The greenhouse', note: 'Rows of healthy tomatoes. In front, one droops in a clay pot: left side yellow, right side almost normal', color: '#46603f' },
+          info: 'The plant at normal size, with Ines and forty healthy tomatoes.',
+          map: { box: [330, 14, 130, 34] },
+          enter: {
+            to: 'stem', x: 50, y: 66, label: 'Tomato: go inside', button: 'Shrink device', cutscene: 'dropper',
+            requires: { nodeVisited: 'ines.start' }, warn: 'It’s her tomato. Ask first.',
+          },
+          sources: {
+            tomato: {
+              type: 'examination', speaker: 'The tomato', label: 'Look at the tomato',
+              nodes: {
+                start: {
+                  text: 'It droops in its clay pot. The left side is yellow and limp. The right side still looks almost normal. A side shoot has just been pruned.',
+                  revealsClue: 'one_sided',
+                  options: [{ label: 'Check the soil.', goto: 'soil' }, { label: 'Look at the cut.', goto: 'cut' }],
                 },
+                soil: { text: [['', 'Damp, dark, and crumbly. The pot has a drain hole.'], ['dot', 'Droopy. Yellow. Wet soil. Well, that was quick.']] },
+                cut:  { text: [['', 'A fresh, wet cut where the side shoot was.'], ['dot', 'That’s a front door.']] },
+              },
+            },
+            ines: {
+              type: 'conversation', who: 'ines', label: 'Talk to Ines', temper: 'prickly',
+              nodes: {
+                start: {
+                  text: 'If you’re going to say I water too much, there’s a line. My neighbor’s at the front of it.',
+                  options: [
+                    { label: 'How often do you water?', goto: 'often' },
+                    { label: 'You are watering too much.', goto: 'rude' },
+                    { label: 'Can I see where the water goes?', goto: 'dye', requires: { moodIsNot: 'annoyed' } },
+                    { label: 'Can I see where the water goes?', goto: 'refuse', requires: { not: { moodIsNot: 'annoyed' } } },
+                    { label: 'Is anything different about this plant?', goto: 'different' },
+                    { label: 'What grew in it last year?', goto: 'last_year', requires: { nodeVisited: 'ines.different' } },
+                  ],
+                },
+                often: { text: 'Every morning. Same as the other forty, and look at them.', revealsClue: 'waters' },
+                rude:  { text: 'You’ve been here one minute.', moodShift: -1 },
+                refuse: { text: 'You’re the expert. You tell me where it goes.', options: [{ label: 'Please. I’d like to be sure before I say anything else.', goto: 'dye' }, { label: 'Never mind.', goto: '__exit__' }] },
+                dye: {
+                  text: [['ines', 'Take my blue dye. I use it on white carnations. Stand them in it overnight and they come up blue. Pays the heating bill.'],
+                         ['', 'Dot shrinks a drop of it to match.']],
+                  givesTool: 'dye', moodShift: 1,
+                },
+                different: { text: 'Same seed, same water. The pot’s from last year, soil and all. Good soil costs money.' },
+                last_year: { text: 'A tomato. It... also did this. (pause) Oh, I don’t like that.', revealsClue: 'old_soil', bonusInsight: true },
               },
             },
           },
         },
         {
-          id: 'root', label: 'Root', scene: 'art/scene/placeholder_root.png',
-          requires: { clueFound: 'watered_daily' }, lockHint: 'Talk to the caretaker before you go inside.',
-          ambientFx: { water: { amplitude: 2, wavelength: 14, speed: 1.6, glintColor: '#cfeee4', glintSpeed: 1, glintOpacity: 0.12, mask: 'art/scene/placeholder_root.mask.png' } },
+          id: 'stem', label: 'Stem', scale: -4, map: MAP_STEM,
+          scene: { label: 'The stem', note: 'Round green cells, with wide water pipes between them. On the left side the pipes are dull and brown', color: '#35603a' },
+          info: 'Bundles of water pipes run up from the roots. Sugar comes down beside them.',
+          deeper: { to: 'pipe', x: 27, y: 54, label: 'Go deeper: water pipe', button: 'Go deeper' },
           sources: {
-            soil_probe: {
-              type: 'terminal', speaker: 'Soil Reading', label: 'Read the Soil',
-              sprites: { icon: 'art/ui/placeholder_probe.png' },
+            stem_cell: {
+              type: 'conversation', who: 'stem_cell', label: 'Talk to a stem cell', signal: true, temper: 'patient',
               nodes: {
-                start: { text: 'SOIL READING\n\nWATER    98%   very high\nOXYGEN    2%   very low\nSALT     normal', revealsClue: 'soil_no_air', exitLabel: 'Close the reading.' },
+                start: {
+                  text: 'Mind the pipe. It’s not at its best. I’m not at my best.',
+                  options: [
+                    { label: 'What’s happening to the water?', goto: 'water' },
+                    { label: 'Are you all right?', goto: 'busy', requires: { not: { clueFound: 'blocked' } } },
+                    { label: 'You were trying to stop it.', goto: 'wall', requires: { clueFound: 'blocked' } },
+                    { label: 'Did the roots drown?', goto: 'drown' },
+                  ],
+                },
+                water: { text: 'It used to roar past. Now it dribbles. Only on this side, mind you. The far side is smug about it.' },
+                busy:  { text: 'I’m busy. I’ve been pushing plugs into the pipe all week. Don’t ask me why. Go and look.' },
+                wall:  { text: 'Something was climbing. I tried to wall it in. I think I was too late, and now I’m in the way as well.', revealsClue: 'plugs', bonusInsight: true },
+                drown: { text: 'Not that I’ve heard. Ask downstairs.' },
               },
             },
-            root_tip: {
-              type: 'examination', speaker: 'Root Tip', label: 'Examine a Root Tip',
-              sprites: { icon: 'art/ui/placeholder_root.png' },
+            stem_dye: {
+              type: 'examination', tool: 'dye', speaker: 'Dye',
+              nodes: { start: {
+                text: [['', 'Blue rushes up the pipes on the right. On the left it climbs, slows, and stops.'],
+                       ['dot', 'Overwatered plants don’t do that. Go deeper. Use the dial on your suit. Gently. The last trainee was not gentle.']],
+                revealsClue: 'dye_stops', fx: { color: '#3b8cff', label: 'Dye: rises on the right, stops on the left' }, exitLabel: 'Put it away.' } },
+            },
+            stem_stain: {
+              type: 'examination', tool: 'stain', speaker: 'Stain',
+              nodes: { start: { text: [['', 'A faint purple glow, somewhere behind the pipe wall. Nothing clear from out here.'], ['dot', 'Get inside the pipe with it. That one’s on the house.']],
+                refund: true, fx: { color: '#b05cff', label: 'Stain: a faint glow inside the pipe' }, exitLabel: 'Put it away.' } },
+            },
+          },
+        },
+        {
+          id: 'pipe', parent: 'stem', label: 'Water pipe', scale: -5, arrive: 'arrive_pipe',
+          requires: { clueFound: 'dye_stops' }, lockHint: 'There are a lot of pipes. Find out where the water stops first, then I’ll let you near the dial.',
+          scene: { label: 'Inside the water pipe', note: 'Ringed walls. Pale threads like cobwebs, and round amber plugs', color: '#1d4d63' },
+          info: 'A water pipe is made of cells that died and left their walls behind. It carries water, but it has no voice.',
+          leaveGuard: { source: 'past', unlessFlag: 'heard_hello', requires: { clueFound: 'blocked' }, note: 'The translator’s light blinks. Something past the blockage.' },
+          sources: {
+            threads: {
+              type: 'examination', speaker: 'The threads', label: 'Examine the threads',
+              nodes: { start: { text: [['', 'The translator flickers.'], ['translator', '(chewing)'], ['dot', 'It’s not a talker, that one.']], exitLabel: 'Step back.' } },
+            },
+            past: {
+              type: 'examination', speaker: 'Past the blockage', label: 'Look past the blockage', requires: { clueFound: 'blocked' },
               nodes: {
-                start: { text: 'A healthy root tip is pale and firm. This one is brown, and it gives way when you touch it.', revealsClue: 'roots_brown', exitLabel: 'Step back.' },
+                start: {
+                  scene: { label: 'Empty pipe', note: 'Dark. No threads. No cells. The translator’s light is out', color: '#0b1a22' },
+                  text: [['', 'You squeeze between two plugs. Beyond them the pipe is empty and dark. No threads. No cells. The translator’s little light goes out.'],
+                         ['dot', 'Nothing alive up there. You’ll get no signal at all.']],
+                  next: 'hello', auto: 3000,
+                },
+                hello: {
+                  text: [['translator', 'Hello.']], signal: 'slow',
+                  options: [{ label: 'Dot? Who was that?', goto: 'who' }, { label: '...Hello?', goto: 'who' }],
+                },
+                who: {
+                  setsFlag: 'heard_hello',
+                  text: [['', 'There’s no answer. The light goes out again.'],
+                         ['dot', '(writing) No idea. “Hello.” Empty pipe, nobody home. Noted. It does come out with things. Shall we get on?']],
+                  exitLabel: 'Squeeze back.',
+                },
               },
             },
-            growth_log: {
-              type: 'archive', speaker: 'Growth Log', label: 'Read the Growth Log',
-              sprites: { icon: 'art/ui/placeholder_log.png' },
+            pipe_stain: {
+              type: 'examination', tool: 'stain', speaker: 'Stain',
+              nodes: { start: { text: 'The threads blaze purple, all the way down toward the roots. The round plugs stay amber.', revealsClue: 'blocked',
+                fx: { color: '#b05cff', label: 'Stain: threads glow purple, plugs stay amber' }, exitLabel: 'Put it away.' } },
+            },
+            pipe_dye: {
+              type: 'examination', tool: 'dye', speaker: 'Dye',
+              nodes: { start: { text: [['', 'The blue pools against the plugs and goes no further.'], ['dot', 'You knew that already. On the house.']],
+                refund: true, fx: { color: '#3b8cff', label: 'Dye: pools against the plugs' }, exitLabel: 'Put it away.' } },
+            },
+          },
+        },
+        {
+          id: 'root', label: 'Roots', scale: -4, map: MAP_ROOT,
+          scene: { label: 'The tomato’s roots', note: 'Loose soil with open gaps. A web of fine violet threads wraps the root, tidy as knitting', color: '#5a4530' },
+          info: 'Fine hairs pull water in from the soil, among countless microbes. Some of them are good company.',
+          sources: {
+            rhizo: {
+              type: 'conversation', who: 'rhizo', label: 'Talk to Rhizo', signal: true, temper: 'prickly',
               nodes: {
-                start: { text: 'New root growth stopped nine days ago. The leaves began to droop two days later.', exitLabel: 'Close the log.' },
+                start: {
+                  text: 'Slowly, small one. I am old, and I am in the middle of a trade.',
+                  options: [
+                    { label: 'What are you trading?', goto: 'trade' },
+                    { label: 'Are you what’s hurting this plant?', goto: 'accuse' },
+                    { label: 'Has anyone else come through here?', goto: 'stranger' },
+                  ],
+                },
+                trade:  { text: 'Minerals, for sugar. I give, the root gives. That is manners.' },
+                accuse: { text: 'I have fed this root since it was a hair. (The threads tighten.) Ask again, politely.', moodShift: -1 },
+                stranger: { text: 'A stranger. A fungus, but no cousin of mine. It was asleep in this soil before the root arrived. It slipped in where a new side root was breaking through, and it did not trade. It climbed.', revealsClue: 'stranger' },
               },
+            },
+            root_sniffer: {
+              type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer',
+              nodes: { start: { text: [['', 'The bar fills nearly to the top.'], ['dot', 'So it isn’t Gerald’s trouble. Pity. I’d written the report.']], revealsClue: 'oxygen_ok',
+                fx: { color: '#59c8e8', label: 'Oxygen bar: nearly full' }, exitLabel: 'Put it away.' } },
+            },
+            root_dye: {
+              type: 'examination', tool: 'dye', speaker: 'Dye',
+              nodes: { start: { text: [['', 'The blue slides into the root hairs and away upward. The roots are drinking.'], ['dot', 'So it gets in all right. Try higher up. On the house.']],
+                refund: true, fx: { color: '#3b8cff', label: 'Dye: goes in and up' }, exitLabel: 'Put it away.' } },
+            },
+          },
+        },
+        {
+          id: 'leaf', label: 'Leaf', scale: -5, map: MAP_LEAF,
+          scene: { label: 'Under the leaf', note: 'The pores are closed, one after another, like shutters on a street', color: '#2c5a38' },
+          info: 'Leaves make food from light. Tiny pores underneath let air in and water out.',
+          sources: {
+            garda: {
+              type: 'conversation', who: 'garda', label: 'Talk to Garda', signal: true, temper: 'patient',
+              nodes: {
+                start: {
+                  text: 'Pore’s closed. No water in, no water out. I don’t make the rules. I am the rules.',
+                  options: [
+                    { label: 'Why did you close it?', goto: 'why' },
+                    { label: 'Doesn’t the plant need air?', goto: 'air' },
+                    { label: 'Is it like this on the other side?', goto: 'other' },
+                  ],
+                },
+                why:   { text: 'Water leaves through me. When nothing’s coming up, I shut. Standard procedure.', revealsClue: 'pores' },
+                air:   { text: 'It does. No air, no sugar. So I’d like this fixed before lunch.' },
+                other: { text: 'The other side is open for business. I hear about it constantly.' },
+              },
+            },
+            leaf_sniffer: {
+              type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer',
+              nodes: { start: { text: [['', 'The bar settles in the middle. Nothing strange in the air.'], ['dot', 'That tells us it’s a leaf. On the house.']],
+                refund: true, fx: { color: '#59c8e8', label: 'Oxygen bar: ordinary' }, exitLabel: 'Put it away.' } },
             },
           },
         },
       ],
+      mapLabel: 'Plant map: tomato', mapSoil: PLANT.soil,
       hints: {
-        low:  'Start with the caretaker, then go inside and compare the top of the plant with the bottom.',
-        mid:  'The leaves are thirsty, but is the soil dry? Check around the roots.',
-        full: 'You have all you need. Ask yourself why roots sitting in water would stop drinking.',
+        low:  'You’ve seen a droopy plant before. Check whether it’s the same trouble before you say so.',
+        mid:  'One side’s fine and one side isn’t. Follow the water and see where it quits.',
+        full: 'Something climbed the pipe. Rhizo saw it come in. The Stain shows where it went.',
       },
-      diagnoses: [
-        { label: 'Too much water: the roots ran out of air and stopped drinking.', isCorrect: true },
-        { label: 'Too little water: the soil dried out and the roots had nothing to drink.', hint: 'The soil reading showed 98% water. The soil is not dry.' },
-        { label: 'Too much salt: it pulled water out of the roots and into the soil.', hint: 'The soil reading showed a normal amount of salt.' },
-      ],
+      chain: {
+        intro: 'Three gaps again. Careful. This one looks like something you’ve already solved.',
+        wrongOrder: 'All true. Now tell it from the beginning.',
+        slots: [
+          { label: 'What started it', accept: ['stranger'], otherwise: 'That’s true, but it isn’t the start. What came before?',
+            wrong: { waters: 'That was Gerald. What did the sniffer say about these roots?', blocked: 'Something had to get in there first. Ask the roots who came by.',
+                     old_soil: 'Close. The soil carried something in. What was it?', oxygen_ok: 'That’s good news. Good news didn’t start this.' } },
+          { label: 'What that did', accept: ['blocked'], otherwise: 'That doesn’t join the two ends up. What got between the roots and the leaves?',
+            wrong: { dye_stops: 'That’s where the water stops. What’s stopping it?', plugs: 'That’s half of it. What else is in that pipe?' } },
+          { label: 'What Ines sees', accept: ['one_sided'], otherwise: 'True, but Ines can’t see that from the greenhouse. What made her call us?',
+            wrong: { pores: 'True, but Ines can’t see a pore. What made her call us?' } },
+        ],
+      },
       explanation: {
-        title: 'Drowning in Water',
-        body: 'Roots need oxygen to stay alive. When every gap in the soil fills with water, the air is pushed out. The roots weaken and stop taking up water, so the leaves wilt even though the soil is soaked.',
-        funFact: 'Rice can grow in flooded fields because its stems and roots have air channels that carry oxygen down.',
+        title: 'Fusarium Wilt',
+        body: 'The fungus enters through the roots and grows in the pipes that carry water. The leaves wilt because water can’t reach them, even in damp soil. Wilting on one side is a strong clue. Plants can plug infected pipes to trap an invader, and resistant tomatoes do this well enough to protect themselves.',
+        funFact: 'This fungus can wait in the soil for up to ten years without a tomato.',
       },
     },
   ],

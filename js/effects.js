@@ -17,6 +17,43 @@ window.IH_FX = (function () {
   const hexToRgb = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255); };
   const lerp = (a, b, t) => a + (b - a) * t;
 
+  // ── Placeholder scenes ──────────────────────────────────────────
+  // A scene is a picture path, or { label, note, color } while there is no art for it yet.
+  // Those are drawn once as a labeled box and used like any other picture.
+  const VIEW_W = 480, VIEW_H = 516;         // the scene window, twice the 240x258 scene art
+  const drawn = {};
+  function sceneSrc(scene) {
+    if (!scene || typeof scene === 'string') return scene;
+    const key = scene.label + '|' + scene.note + '|' + scene.color;
+    if (drawn[key]) return drawn[key];
+    const cv = document.createElement('canvas'), c = cv.getContext('2d'), W = VIEW_W, H = VIEW_H;
+    cv.width = W * 2; cv.height = H * 2;
+    c.scale(2, 2);
+    c.fillStyle = scene.color; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(255,255,255,0.05)';
+    for (let y = 0; y < H; y += 24) for (let x = (y / 24 % 2) * 24; x < W; x += 48) c.fillRect(x, y, 24, 24);
+    c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 3; c.setLineDash([12, 9]);
+    c.strokeRect(14, 14, W - 28, H - 28);
+    c.textAlign = 'center';
+    const wrap = (text, font, width) => {
+      c.font = font;
+      return text.split(' ').reduce((lines, word) => {
+        const next = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + word : word;
+        if (c.measureText(next).width > width && lines[lines.length - 1]) lines.push(word); else lines[lines.length - 1] = next;
+        return lines;
+      }, ['']);
+    };
+    c.fillStyle = 'rgba(255,255,255,0.65)'; c.font = '18px VT323, monospace';
+    c.fillText('placeholder scene', W / 2, 50);
+    let y = 112;
+    c.fillStyle = '#ffffff';
+    wrap(scene.label, '20px "Press Start 2P", monospace', W - 90).forEach(l => { c.fillText(l, W / 2, y); y += 32; });
+    y += 4;
+    c.fillStyle = 'rgba(255,255,255,0.88)';
+    wrap(scene.note || '', '23px VT323, monospace', W - 100).forEach(l => { c.fillText(l, W / 2, y); y += 26; });
+    return (drawn[key] = cv.toDataURL('image/png'));
+  }
+
   // Load a picture into an <img>. Only the latest request for an element wins
   // (imgEl.wantSrc), so a slow earlier load can't replace the current picture.
   function loadImg(imgEl, src) {
@@ -37,27 +74,134 @@ window.IH_FX = (function () {
   }
 
   // Swap the scene picture; does nothing if it is already showing or loading.
-  function setScene(src) {
+  function setScene(scene) {
+    const src = sceneSrc(scene);
     if (!src || sceneImg.wantSrc === src) return;
     sceneImg.classList.remove('loaded');
+    sceneImg.classList.toggle('placeholder', src.startsWith('data:'));
     loadImg(sceneImg, src).then(ok => { if (ok) sceneImg.classList.add('loaded'); });
   }
 
-  // Fade the scene out and back in as a second picture (a plant recovering).
-  let fadeGen = 0;
-  function fadeSceneTo(src) {
-    const gen = ++fadeGen;
-    sceneImg.classList.add('scene-fade');
-    sceneImg.style.opacity = '0';
-    setTimeout(() => {
-      if (gen !== fadeGen) return;
-      loadImg(sceneImg, src).then(() => { if (gen === fadeGen) sceneImg.style.opacity = '1'; });
-    }, reduceMotion() ? 0 : 1200);
+  // ── Moving between scenes ───────────────────────────────────────
+  // mode: 'cut'     a quick fade
+  //       'wobble'  travel: the old scene is pushed out and both ripple like water.
+  //                 opts.up says whether you move up or down the plant
+  //       'shrink'  zoom into opts.x, opts.y (percent), breaking into big pixels
+  //       'grow'    the same, backwards
+  // onDone runs once the new scene is in place. Players who turn motion off get the fade.
+  const moveCvs = $('scene-move');
+  const MOVE_MS = { cut: 260, wobble: 900, shrink: 1500, grow: 1300 };
+  let moveRAF = null, moveGen = 0;
+
+  // Copy a picture into a canvas the size of the scene window, cropped the way CSS "cover" does.
+  function grab(img) {
+    const cv = document.createElement('canvas'), c = cv.getContext('2d');
+    cv.width = VIEW_W; cv.height = VIEW_H;
+    c.fillStyle = '#0a0e1a'; c.fillRect(0, 0, VIEW_W, VIEW_H);
+    if (!img || !img.naturalWidth) return cv;
+    const k = Math.max(VIEW_W / img.naturalWidth, VIEW_H / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+    c.imageSmoothingEnabled = k < 1;
+    c.drawImage(img, (VIEW_W - w) / 2, (VIEW_H - h) / 2, w, h);
+    return cv;
   }
-  function cancelSceneFade() {
-    fadeGen++;
-    sceneImg.classList.remove('scene-fade');
-    sceneImg.style.opacity = '';
+
+  function moveTo(scene, mode, opts, onDone) {
+    const src = sceneSrc(scene), gen = ++moveGen, o = opts || {};
+    if (moveRAF) cancelAnimationFrame(moveRAF);
+    const old = grab(sceneImg.classList.contains('loaded') ? sceneImg : null);
+    const pic = new Image();
+    pic.onload = pic.onerror = () => {
+      if (gen !== moveGen) return;
+      stopAmbient(); stopLiving();
+      run(old, grab(pic), reduceMotion() ? 'cut' : mode, o, gen, () => { moveCvs.style.display = 'none'; onDone(); });
+      setScene(scene);
+    };
+    pic.src = src;
+  }
+
+  function run(a, b, mode, o, gen, done) {
+    const ctx = moveCvs.getContext('2d'), W = VIEW_W, H = VIEW_H, t0 = performance.now();
+    const small = document.createElement('canvas'), sctx = small.getContext('2d');
+    const zoomed = (img, zoom, px, x, y) => {       // zoom toward x, y with px-sized pixels
+      small.width = Math.max(6, Math.round(W / px)); small.height = Math.max(6, Math.round(H / px));
+      const w = W / zoom, h = H / zoom;
+      sctx.drawImage(img, x / 100 * (W - w), y / 100 * (H - h), w, h, 0, 0, small.width, small.height);
+      ctx.imageSmoothingEnabled = px <= 1;
+      ctx.drawImage(small, 0, 0, W, H);
+    };
+    const frame = p => {
+      if (mode === 'wobble') {
+        // Both scenes sit on one tall strip that slides past, each band of rows swaying.
+        const e = p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p), sway = Math.sin(Math.PI * p) * 34, BAND = 4;
+        const top = o.up ? b : a, bottom = o.up ? a : b, shift = (o.up ? 1 - e : e) * H;
+        for (let y = 0; y < H; y += BAND) {
+          const ripple = Math.sin(y / 34 + p * 13), at = y + shift + ripple * sway * 0.5, img = at < H ? top : bottom;
+          const sy = Math.max(0, Math.min(H - BAND, at < H ? at : at - H));
+          ctx.drawImage(img, 0, sy, W, BAND, ripple * sway - sway, y, W + sway * 2, BAND);
+        }
+      } else if (mode === 'cut') {
+        ctx.globalAlpha = 1; ctx.drawImage(a, 0, 0);
+        ctx.globalAlpha = p; ctx.drawImage(b, 0, 0); ctx.globalAlpha = 1;
+      } else {
+        const x = o.x === undefined ? 50 : o.x, y = o.y === undefined ? 50 : o.y, shrink = mode === 'shrink';
+        const q = p < 0.5 ? p * 2 : (1 - p) * 2, px = 1 + q * q * 40;
+        if (p < 0.5) zoomed(a, shrink ? 1 + q * q * 8 : 1, px, x, y);
+        else zoomed(b, shrink ? 1 : 1 + q * q * 8, px, x, y);
+      }
+    };
+    frame(0);
+    moveCvs.style.display = 'block';
+    (function loop(now) {
+      if (gen !== moveGen) return;
+      const p = Math.max(0, Math.min(1, (now - t0) / MOVE_MS[mode]));
+      frame(p);
+      if (p < 1) moveRAF = requestAnimationFrame(loop);
+      else { moveRAF = null; done(); }
+    })(t0);
+  }
+  function stopMove() { moveGen++; if (moveRAF) cancelAnimationFrame(moveRAF); moveRAF = null; moveCvs.style.display = 'none'; }
+
+  // ── Scale strip ─────────────────────────────────────────────────
+  // A tape measure across the top. `level` is a power of ten in meters: -2 means the
+  // label reads "1 centimeter" and that distance is about a fifth of the strip.
+  const stripCvs = $('scale-strip');
+  const UNITS = [[-1.99, 'cm', 'centimeter', 1e-2], [-2.99, 'mm', 'millimeter', 1e-3], [-6.01, '\u03bcm', 'micrometer', 1e-6], [-99, 'nm', 'nanometer', 1e-9]];
+  let stripLevel = -1, stripRAF = null;
+  function drawStrip(level) {
+    const c = stripCvs.getContext('2d'), W = stripCvs.width, H = stripCvs.height, perPx = Math.pow(10, level) / 200;
+    stripLevel = level;
+    c.fillStyle = '#d9cf96'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#a89c62'; c.fillRect(0, H - 6, W, 6);
+    c.fillStyle = '#23291f'; c.textAlign = 'center';
+    for (let k = Math.floor(level) - 2; k <= Math.ceil(level) + 1; k++) {
+      const gap = Math.pow(10, k) / perPx, unit = UNITS.find(u => k > u[0] - 0.02);
+      if (gap < 12) continue;
+      for (let i = 0; i * gap < W; i++) {
+        if (i && i % 10 === 0) continue;                // the next size up draws this one
+        const x = i * gap + 16;
+        c.fillRect(x - 1.5, 0, gap > 90 ? 4 : 2, Math.min(42, 8 + gap * 0.13));
+        if (gap >= 90 && gap < 900 && i && x < 620) {
+          c.font = '30px VT323, monospace';
+          c.fillText(Math.round(i * Math.pow(10, k) / unit[3] * 1000) / 1000 + ' ' + unit[1], x, 68);
+        }
+      }
+    }
+    const near = Math.round(level), u = UNITS.find(v => near > v[0] - 0.02), n = Math.round(Math.pow(10, near) / u[3]);
+    const label = n + ' ' + u[2] + (n > 1 ? 's' : '');
+    c.fillStyle = '#12302b'; c.fillRect(W - 284, 0, 284, H);
+    c.fillStyle = '#7ff0cd'; c.font = '36px VT323, monospace'; c.fillText(label, W - 142, 50);
+    stripCvs.setAttribute('aria-label', 'Scale: ' + label);
+  }
+  function scaleTo(level, ms) {
+    if (stripRAF) cancelAnimationFrame(stripRAF);
+    stripRAF = null;
+    if (!ms || reduceMotion() || level === stripLevel) { drawStrip(level); return; }
+    const from = stripLevel, t0 = performance.now();
+    (function loop(now) {
+      const p = Math.max(0, Math.min(1, (now - t0) / ms)), e = p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p);
+      drawStrip(p < 1 ? from + (level - from) * e : level);
+      stripRAF = p < 1 ? requestAnimationFrame(loop) : null;
+    })(t0);
   }
 
   function radialGlow(rgb, x, y, size, mid) {
@@ -339,7 +483,7 @@ window.IH_FX = (function () {
     if (loc.ambientFx && !(loc.livingBg && loc.livingBg.shimmer)) startAmbient(loc.ambientFx);
     setStars(loc.starWindow || null);
   }
-  function stopAll() { stopAmbient(); stopLiving(); setStars(null); }
+  function stopAll() { stopMove(); stopAmbient(); stopLiving(); setStars(null); }
 
-  return { showLocation, stopAll, fadeSceneTo, cancelSceneFade, playFlash, startBackdrop, stopBackdrop };
+  return { showLocation, stopAll, moveTo, MOVE_MS, scaleTo, playFlash, startBackdrop, stopBackdrop };
 })();

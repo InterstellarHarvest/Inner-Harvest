@@ -20,7 +20,10 @@
   const menuBar       = $('menu-bar');
   const menuRank      = $('menu-rank');
   const menuCase      = $('menu-case');
-  const locationBar   = $('location-banner');
+  const mapBtn        = $('map-btn');
+  const mapView       = $('map-view');
+  const areaInfo      = $('area-info');
+  const board         = $('board');
   const sceneWrap     = $('scene-wrap');
   const speakerBar    = $('speaker-bar');
   const infoArea      = $('info-area');
@@ -56,8 +59,10 @@
       hintUsed: false,
       hintText: '',
       wrongGuesses: 0,
-      diagnosisOrder: [],       // shuffled once per attempt, so reloads keep the order
-      eliminatedDiagnoses: [],
+      tools: [],                // test tools the player owns
+      placesSeen: [],           // location ids, so deeper places stay on the map
+      slots: [],                // clue id in each gap of the diagnosis board
+      slotsLocked: [],          // gaps already answered correctly
       diagnosed: false
     };
   }
@@ -70,8 +75,8 @@
       completed: [],            // ids of cases finished through to "Continue"
       results: [],              // { caseId, score, wrongGuesses } per solved case
       totalScore: 0,
-      rank: 0,
-      unlockTeachShown: false
+      tipsSeen: [],             // tutorial tips already shown
+      rank: 0
     };
   }
 
@@ -99,34 +104,35 @@
   // ── Cases ───────────────────────────────────────────────────────
   const caseIndex = id => CASES.findIndex(c => c.id === id);
 
-  // Prepare a case for play: gather the sources of every location into one map,
-  // and note which clues each source can give.
+  // Prepare a case for play: gather the sources of every location and the cutscenes into
+  // one map, and note which clues each source can give.
   function buildCase(data) {
     const sources = {}, clues = {}, clueSource = {};
     data.clues.forEach(c => { clues[c.id] = c; });
-    data.locations.forEach(loc => {
-      Object.keys(loc.sources || {}).forEach(id => {
-        const given = [];
-        Object.values(loc.sources[id].nodes).forEach(n => {
-          if (!n.revealsClue) return;
-          if (!clues[n.revealsClue]) { console.error('Case ' + data.id + ': unknown clue "' + n.revealsClue + '" in source "' + id + '"'); return; }
-          if (!given.includes(n.revealsClue)) given.push(n.revealsClue);
-          clueSource[n.revealsClue] = clueSource[n.revealsClue] || id;
-        });
-        sources[id] = Object.assign({}, loc.sources[id], { id: id, locationId: loc.id, clueIds: given });
+    const add = (id, src, more) => {
+      if (sources[id]) console.error('Case ' + data.id + ': two sources are called "' + id + '"');
+      const given = [];
+      Object.values(src.nodes).forEach(n => {
+        if (!n.revealsClue) return;
+        if (!clues[n.revealsClue]) { console.error('Case ' + data.id + ': unknown clue "' + n.revealsClue + '" in source "' + id + '"'); return; }
+        if (!given.includes(n.revealsClue)) given.push(n.revealsClue);
+        clueSource[n.revealsClue] = clueSource[n.revealsClue] || id;
       });
-    });
+      sources[id] = Object.assign({}, src, { id: id, clueIds: given }, more);
+    };
+    data.locations.forEach(loc => Object.keys(loc.sources || {}).forEach(id => add(id, loc.sources[id], { locationId: loc.id })));
+    Object.keys(data.cutscenes || {}).forEach(id => add('cut_' + id, data.cutscenes[id], { type: 'cutscene' }));
     return Object.assign({}, data, {
       sources: sources, clueById: clues, clueSource: clueSource,
-      requiredClues: data.clues.filter(c => !c.bonus).map(c => c.id),
-      resolve: Object.assign({ label: 'Diagnose', nag: 'You need more evidence', prompt: "What's the Problem?", confirm: 'Confirm Diagnosis' }, data.resolve)
+      requiredClues: data.clues.filter(c => !c.bonus).map(c => c.id)
     });
   }
 
-  const currentLocation = () => CASE.locations.find(l => l.id === STATE.currentLocation) || CASE.locations[0];
-  const anchorLocation  = () => CASE.locations.find(l => l.anchorPoint) || null;
-  const atAnchor        = () => { const a = anchorLocation(); return !a || a.id === STATE.currentLocation; };
+  const locationById    = id => CASE.locations.find(l => l.id === id);
+  const currentLocation = () => locationById(STATE.currentLocation) || CASE.locations[0];
   const allRequiredFound = () => CASE.requiredClues.every(id => STATE.caseState.cluesFound.includes(id));
+  const hasFlag = f => STATE.caseState.flags.includes(f);
+  function setFlag(f) { if (!hasFlag(f)) { STATE.caseState.flags.push(f); saveState(); } }
 
   // Open a case. resume keeps its saved progress; hold leaves the first screen to the caller.
   function enterCase(id, opts) {
@@ -134,40 +140,54 @@
     CASE = buildCase(data);
     STATE.caseId = id;
     STATE.caseState = o.resume ? Object.assign(defaultCaseState(), STATE.caseState) : defaultCaseState();
-    if (!o.resume || !CASE.locations.some(l => l.id === STATE.currentLocation)) STATE.currentLocation = CASE.locations[0].id;
+    if (!o.resume) STATE.caseState.tools = (CASE.startTools || []).slice();
+    if (!o.resume || !locationById(STATE.currentLocation)) STATE.currentLocation = CASE.locations[0].id;
     const cs = STATE.caseState;
     Object.keys(CASE.sources).forEach(key => {
       if (!cs.sourceStates[key]) cs.sourceStates[key] = { mood: CASE.sources[key].startMood || 0, locked: false };
       if (!cs.nodesVisited[key]) cs.nodesVisited[key] = [];
     });
-    activeSource = activeNode = null;
+    activeSource = activeNode = cutsceneDone = null;
+    moving = false;
     notesScroll = 0;
-    everLocked.clear(); hinted.clear(); hideHint();
+    hideHint();
     resumePrompt.classList.add('hidden');
     saveState();
-    if (!o.hold) showBriefing();
+    if (o.hold) return;
+    $('location-name').textContent = CASE.name;
+    $('location-subtitle').textContent = '';
+    FX.scaleTo(currentLocation().scale);
+    if (CASE.intro && !hasFlag('intro_seen')) {
+      playCutscene('cut_' + CASE.intro, () => { setFlag('intro_seen'); beginInvestigation(); });
+    } else { showLocation(); arriveAt(currentLocation()); }
   }
 
   // ── Screens ─────────────────────────────────────────────────────
-  // TITLE, BRIEFING, INVESTIGATING, DIALOGUE, DIAGNOSING, SOLVED, TRAVEL, RANK_UP, VICTORY
+  // TITLE, CUTSCENE, INVESTIGATING, DIALOGUE, MAP, DIAGNOSING, SOLVED, TRAVEL, RANK_UP, VICTORY
   let screen = 'TITLE';
+  let moving = false;           // a scene transition is playing; clicks on the world wait
+  const canAct = () => !moving && ['INVESTIGATING', 'DIALOGUE', 'MAP'].includes(screen);
 
   function setScreen(name) {
     screen = name;
     const overlay = name === 'TITLE' || name === 'VICTORY';
     menuBar.style.display = overlay ? 'none' : 'flex';
-    actionArea.style.display = (name === 'INVESTIGATING' || name === 'DIALOGUE') ? 'block' : 'none';
+    actionArea.style.display = name === 'INVESTIGATING' ? 'block' : 'none';   // a talk gets the whole panel
     titleScreen.classList.toggle('hidden', name !== 'TITLE');
     victoryScreen.classList.toggle('hidden', name !== 'VICTORY');
+    mapView.classList.toggle('hidden', name !== 'MAP');
+    areaInfo.classList.toggle('hidden', name !== 'MAP');
+    board.classList.toggle('hidden', name !== 'DIAGNOSING');
     if (overlay) { FX.stopAll(); hideHint(); closeCaseMenu(); }
     else {
       FX.stopBackdrop();
       menuRank.textContent = META.ranks[STATE.rank].name;
       menuRank.style.color = META.ranks[STATE.rank].color;
-      menuCase.textContent = caseCounter(STATE.caseId);
+      menuCase.textContent = caseTag(STATE.caseId);
+      updateScene();
     }
   }
-  const caseCounter = id => 'Case ' + (caseIndex(id) + 1) + ' of ' + CASES.length;
+  const caseTag = id => { const c = CASES[caseIndex(id)]; return c.tag || c.name; };
 
   // Clear whatever the right-hand panel was doing before drawing something new in it.
   let renderGen = 0;            // delayed dialogue steps check this before touching the panel
@@ -176,7 +196,10 @@
     renderGen++;
     stopTalkAnim();
     stopTypewriter();
+    hideTestEffect();
+    if (sceneBorrowed && !moving) showLocation();
     activeSource = activeNode = null;
+    headerFor = null;
     speakerBar.innerHTML = '';
   }
   function renderInfo(html) {
@@ -192,7 +215,8 @@
   }
 
   // ── Portraits ───────────────────────────────────────────────────
-  // sprites: { sheet: 'art/npc/x.png' } or { icon: 'art/ui/y.png' }; with neither, the emoji shows.
+  // sprites: { sheet: 'art/npc/x.png' } or { icon: 'art/ui/y.png' }; with neither,
+  // a labeled placeholder box shows.
   // A sheet's last frame is the resting portrait and the frames before it are the talking loop.
   const sheetCache = {};
   function loadSheet(src) {
@@ -217,18 +241,30 @@
     ctx.drawImage(img, f.x, f.y, f.w, f.h, (96 - f.w * scale) / 2, 0, f.w * scale, f.h * scale);
   }
 
-  function iconHtml(owner) {
+  // Who is speaking: someone in the cast, or the thing being looked at (a source).
+  const castName = who => fillName((IH_DATA.cast[who] || { name: who }).name);
+  function ownerOf(who, src) {
+    const c = IH_DATA.cast[who];
+    if (c) return Object.assign({ isPerson: true }, c, { name: castName(who) });
+    return { name: src.speaker, role: src.label || '', sprites: src.sprites, portrait: src.portrait };
+  }
+  const ownerLabel = o => fillName(o.portrait || o.name || o.speaker || (o.who && (IH_DATA.cast[o.who].portrait || IH_DATA.cast[o.who].name)) || '?');
+  const hueOf = str => Array.from(str).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);   // a steady color per name
+
+  function iconHtml(source) {
+    const owner = source.who && !source.sprites ? Object.assign({}, source, { sprites: IH_DATA.cast[source.who].sprites }) : source;
     const s = owner.sprites || {};
     if (s.sheet) return '<canvas class="action-icon-canvas" data-sheet="' + escHtml(s.sheet) + '" width="96" height="96"></canvas>';
     if (s.icon) return '<img class="action-icon-img" src="' + escHtml(s.icon) + '" alt="">';
-    return '<span>' + escHtml(owner.icon || '•') + '</span>';
+    const name = ownerLabel(owner);
+    return '<span class="icon-box" style="--hue:' + hueOf(name) + '">' + escHtml(name.replace(/^The /, '').slice(0, 2).toUpperCase()) + '</span>';
   }
   function portraitHtml(owner) {
     const s = owner.sprites || {};
     return '<div class="speaker-portrait">' +
       (s.sheet ? '<canvas id="portrait-canvas" data-sheet="' + escHtml(s.sheet) + '" width="96" height="96"></canvas>'
        : s.icon ? '<img src="' + escHtml(s.icon) + '" alt="">'
-       : '<div class="portrait-fallback">' + escHtml(owner.icon || '•') + '</div>') + '</div>';
+       : '<div class="portrait-box" style="--hue:' + hueOf(ownerLabel(owner)) + '"><small>' + (owner.role && owner.isPerson ? 'npc portrait' : 'picture') + '</small>' + escHtml(ownerLabel(owner)) + '</div>') + '</div>';
   }
   function drawSheets(root) {
     root.querySelectorAll('canvas[data-sheet]').forEach(cv => {
@@ -239,6 +275,8 @@
   let talkRAF = null, talkRest = null, talkGen = 0;
   function startTalkAnim(owner) {
     stopTalkAnim();
+    const box = speakerBar.querySelector('.speaker-portrait');
+    if (box) box.classList.add('talking');
     const canvas = $('portrait-canvas'), sheet = owner.sprites && owner.sprites.sheet;
     if (!canvas || !sheet) return;
     const gen = talkGen;
@@ -257,55 +295,105 @@
   }
   function stopTalkAnim() {
     talkGen++;
+    speakerBar.querySelectorAll('.talking').forEach(b => b.classList.remove('talking'));
     if (talkRAF) { cancelAnimationFrame(talkRAF); talkRAF = null; }
     if (talkRest) { talkRest(); talkRest = null; }
   }
 
-  function renderSpeaker(owner, name, role, moodHtml) {
+  let headerFor = null;         // who the header shows now, so it is redrawn only on a change
+  function showSpeaker(who, src, key) {
+    const owner = ownerOf(who, src), own = key && (!who || who === src.who), mood = own ? moodHtml(key) : '', id = owner.name + '|' + mood;
+    if (headerFor === id) return;
+    headerFor = id;
     speakerBar.innerHTML =
       '<div class="speaker-header">' + portraitHtml(owner) +
         '<div class="speaker-info">' +
-          '<div class="speaker-name">' + escHtml(name) + (moodHtml || '') + '</div>' +
-          '<div class="speaker-role">' + escHtml(role) + '</div>' +
-        '</div>' + notesLink +
+          '<div class="speaker-name">' + escHtml(owner.name) + mood + '</div>' +
+          '<div class="speaker-role">' + escHtml(owner.role) + '</div>' +
+        '</div>' + (screen === 'CUTSCENE' ? '' : notesLink) +
       '</div>';
     drawSheets(speakerBar);
   }
 
   // ── Typed-out text ──────────────────────────────────────────────
-  let typing = null;            // { timer, tick, finish } while text is typing
+  // Text is a list of lines, { who, text }. `who` is a name in IH_DATA.cast, or '' for a
+  // stage direction. The portrait follows whoever is speaking.
+  let typing = null;            // { timer, step, tick, finish } while text is typing
   let typedCount = 0, typedAll = true;
 
   function stopTypewriter() {
     if (typing) { clearInterval(typing.timer); typing = null; }
   }
   function pauseTypewriter() { if (typing) { clearInterval(typing.timer); typing.timer = null; } }
-  function resumeTypewriter() { if (typing && !typing.timer) typing.timer = setInterval(typing.tick, 33); }
+  function resumeTypewriter() { if (typing && !typing.timer) typing.timer = setInterval(typing.tick, typing.step); }
   function skipTypewriter() { if (typing) typing.finish(); }
+  function startTyping(step, tick, finish) { typing = { timer: setInterval(tick, step), step: step, tick: tick, finish: finish }; }
 
-  function typeText(target, text, startAt, onDone) {
+  const fillName = str => str.replace(/\{name\}/g, STATE.playerName);
+  function linesOf(src, node) {
+    const list = typeof node.text === 'string' ? [[src.who || '', node.text]] : node.text;
+    return list.map(l => ({ who: l[0], text: fillName(l[1]) }));
+  }
+
+  function typeLines(target, lines, startAt, glow, onLine, onDone) {
     stopTypewriter();
-    const chars = Array.from(text), span = document.createElement('span'), cursor = document.createElement('span');
-    cursor.className = 'typewriter-cursor';
-    target.replaceChildren(span, cursor);
-    typedCount = Math.min(startAt || 0, chars.length);
+    const letters = lines.map(l => Array.from(l.text)), total = letters.reduce((n, l) => n + l.length, 0);
+    const named = new Set(lines.map(l => l.who).filter(Boolean)).size > 1;
+    const lineHtml = (i, n) => {
+      const who = lines[i].who;
+      let body = escHtml(letters[i].slice(0, n).join(''));
+      if (glow) body = body.replace(new RegExp('\\b' + glow + '\\b'), '<span class="glow-word">$&</span>');
+      return '<p' + (who ? '' : ' class="scene-line"') + '>' + (named && who ? '<b class="line-name">' + escHtml(castName(who)) + ':</b> ' : '') + body;
+    };
+    let shown = -1;
+    const draw = () => {
+      let i = 0, left = typedCount;
+      while (i < lines.length - 1 && left >= letters[i].length) left -= letters[i++].length;
+      target.innerHTML = lines.slice(0, i).map((l, k) => lineHtml(k) + '</p>').join('') +
+        lineHtml(i, left) + (typedAll ? '' : '<span class="typewriter-cursor"></span>') + '</p>';
+      if (i !== shown) { shown = i; onLine(lines[i].who); }
+      infoArea.scrollTop = infoArea.scrollHeight;
+    };
+    const finish = () => { stopTypewriter(); typedAll = true; typedCount = total; draw(); infoArea.scrollTop = 0; onDone(); };
+    if (startAt === -1) { finish(); return; }
+    typedCount = Math.min(startAt || 0, total);
     typedAll = false;
-    span.textContent = chars.slice(0, typedCount).join('');
-    const finish = () => {
-      stopTypewriter();
-      typedAll = true;
-      target.textContent = text;
-      onDone();
-    };
-    const tick = () => {
-      if (typedCount < chars.length) span.textContent += chars[typedCount++];
-      else finish();
-    };
-    typing = { timer: setInterval(tick, 33), tick: tick, finish: finish };
+    draw();
+    startTyping(28, () => { if (typedCount < total) { typedCount++; draw(); } else finish(); }, finish);
+  }
+
+  // Suit translator: every letter is a small vine whose leaves sit in different spots, so
+  // the same word always looks the same. The vines appear one by one, then become speech.
+  function vine(ch) {
+    const n = ch.toUpperCase().charCodeAt(0) - 64;
+    if (!(n >= 1 && n <= 26)) return '<span> </span>';
+    let d = '';
+    const dot = (x, y) => { d += 'M' + x + ' ' + y + 'h1v1h-1z'; };
+    [4, 4, 5, 5, 4, 4, 3, 3, 4, 4, 5, 4].forEach((x, y) => dot(x, y + 1));
+    [[1, 2], [-1, 4], [1, 6], [-1, 8], [1, 10]].forEach(([side, y], bit) => {
+      if (n >> bit & 1) [[1, 1], [2, 0], [3, 0], [2, 1], [3, -1], [4, -1]].forEach(([a, b]) => dot(4 + side * a, y + b));
+    });
+    return '<svg class="vine" viewBox="0 0 9 14" aria-hidden="true"><path d="' + d + '"/></svg>';
+  }
+  // slow: a single vine draws itself after a long silence.
+  function typeSignal(target, text, slow, onDone) {
+    const vines = (slow ? text.slice(0, 1) : text.slice(0, 26)).split('').map(vine);
+    infoArea.insertAdjacentHTML('afterbegin', '<div class="translating-label on"><span class="dot"></span> TRANSLATING</div>');
+    target.innerHTML = '<div class="vine-row"></div>';
+    typedAll = false; typedCount = 0;
+    const row = target.firstChild, finish = () => { stopTypewriter(); infoArea.querySelector('.translating-label').remove(); onDone(); };
+    let i = 0, hold = slow ? 2 : 12;
+    startTyping(slow ? 1100 : 55, () => {
+      if (slow && hold-- > 1) return;
+      if (i < vines.length) row.insertAdjacentHTML('beforeend', vines[i++]);
+      else if (hold-- <= 0) finish();
+    }, finish);
   }
 
   // ── Dialogue ────────────────────────────────────────────────────
   let activeSource = null, activeNode = null;
+  let cutsceneDone = null;      // runs when the cutscene now playing ends
+  let sceneBorrowed = false;    // a dialogue step is showing its own scene
   let firstClueTeach = false;   // the first clue was just found; explain Field Notes once typing ends
 
   function saveTextProgress() {
@@ -330,6 +418,7 @@
   // requires: every rule listed must pass.
   //   clueFound: 'id' or ['id', 'id'] (all of them)     anyClueFound: ['id', 'id']
   //   nodeVisited: 'source.step'     flagSet: 'flag'     moodIsNot: 'annoyed' (the current speaker)
+  //   not: { ...rules }              passes when those rules do not
   // A rule the engine doesn't know, or a clue that doesn't exist, is reported and stays locked.
   function meetsRequirements(requires) {
     const cs = STATE.caseState;
@@ -341,8 +430,9 @@
       clueFound: v => [].concat(v).every(clue),
       anyClueFound: v => v.some(clue),
       nodeVisited: v => { const [s, n] = v.split('.'); return (cs.nodesVisited[s] || []).includes(n); },
-      flagSet: v => cs.flags.includes(v),
-      moodIsNot: v => !activeSource || moodOf(activeSource) !== v
+      flagSet: hasFlag,
+      moodIsNot: v => !activeSource || moodOf(activeSource) !== v,
+      not: v => !meetsRequirements(v)
     };
     return Object.keys(requires || {}).every(k => {
       if (rules[k]) return rules[k](requires[k]);
@@ -362,19 +452,25 @@
       if (!cs.cluesFound.length) firstClueTeach = true;
       cs.cluesFound.push(node.revealsClue);
     }
+    if (node.givesTool && !cs.tools.includes(node.givesTool)) {
+      cs.tools.push(node.givesTool);
+      showHint('New tool', '<b>' + escHtml(META.tools[node.givesTool].name) + '</b> is yours. It shows up wherever it works.');
+    }
     if (node.locksSource !== undefined) st.locked = node.locksSource;
-    if (node.setsFlag && !cs.flags.includes(node.setsFlag)) cs.flags.push(node.setsFlag);
+    if (node.setsFlag) setFlag(node.setsFlag);
     saveState();
   }
 
   const sourceDone = src => src.clueIds.length > 0 && src.clueIds.every(id => STATE.caseState.cluesFound.includes(id));
 
   function enterSource(key) {
+    if (!canAct()) return;
     const src = CASE.sources[key];
     if (screen === 'INVESTIGATING' && !activeSource) notesScroll = infoArea.scrollTop;
     leavePanel();
+    hideHint();
+    cutsceneDone = null;
     setScreen('DIALOGUE');
-    renderSpeaker(src, src.speaker, src.label, moodHtml(key));
     // A source that shut you out opens on its "locked" step; one with nothing left to
     // give can open on a "revisit" step instead of repeating its introduction.
     const start = STATE.caseState.sourceStates[key].locked && src.nodes.locked ? 'locked'
@@ -382,112 +478,159 @@
     renderNode(key, start);
   }
 
+  // Play a source with everything else out of reach; onDone runs when it ends.
+  function playCutscene(key, onDone) {
+    leavePanel();
+    setScreen('CUTSCENE');
+    cutsceneDone = onDone;
+    renderNode(key, 'start');
+  }
+
+  // A talk or cutscene has ended.
+  function endDialogue() {
+    const done = cutsceneDone;
+    cutsceneDone = null;
+    if (done) done(); else showFieldNotes();
+  }
+
+  function nodeOptions(src, node) {
+    const start = src.nodes.start, talk = src.type !== 'cutscene';
+    if (node.next) return node.auto ? [] : [{ label: node.exitLabel || 'Continue', goto: node.next }];
+    if (node.exitLabel) return [{ label: node.exitLabel, goto: '__exit__' }];
+    if (node.options && !(talk && node === start)) return node.options;
+    const list = (talk && start.options) || [];
+    return list.filter(o => src.nodes[o.goto] !== node).concat(list.some(o => o.goto === '__exit__') ? [] :
+      [{ label: src.bye || (src.type === 'conversation' ? 'That’s all for now.' : 'Step back.'), goto: '__exit__' }]);
+  }
+
   function renderNode(key, nodeId) {
     const src = CASE.sources[key], node = src.nodes[nodeId];
-    if (!node) { console.error('Case ' + CASE.id + ': no step "' + nodeId + '" in source "' + key + '"'); showFieldNotes(); return; }
+    if (!node) { console.error('Case ' + CASE.id + ': no step "' + nodeId + '" in source "' + key + '"'); endDialogue(); return; }
     saveTextProgress();
     renderGen++;
-    stopTalkAnim(); stopTypewriter();
+    stopTalkAnim(); stopTypewriter(); hideTestEffect();
+    if (nodeId !== 'start') hideHint();
     activeSource = key; activeNode = nodeId;
+    typedAll = false; typedCount = 0;
+    if (node.scene) {
+      // This step has its own picture: hold the words until the move is over.
+      const gen = renderGen, scale = node.scale === undefined ? null : node.scale;
+      sceneBorrowed = true; moving = true;
+      renderInfo(''); speakerBar.innerHTML = ''; headerFor = null;
+      updateScene();
+      if (scale !== null) FX.scaleTo(scale, FX.MOVE_MS[node.move || 'cut']);
+      FX.moveTo(node.scene, node.move || 'cut', spotOf(currentLocation()), () => {
+        moving = false;
+        if (gen === renderGen) showNode(key, nodeId, src, node);
+      });
+    } else showNode(key, nodeId, src, node);
+  }
+
+  function showNode(key, nodeId, src, node) {
+    const lines = linesOf(src, node), pathKey = key + '.' + nodeId;
+    const read = STATE.caseState.textProgress[pathKey];
     applyNodeEffects(key, nodeId, node);
-    const nameEl = speakerBar.querySelector('.speaker-name');
-    if (nameEl) nameEl.innerHTML = escHtml(src.speaker) + moodHtml(key);
+    showSpeaker(lines[0].who || src.who, src, key);
+    updateScene();
 
-    const options = node.options ? node.options.filter(o => meetsRequirements(o.requires))
-      : [{ label: node.exitLabel || 'Back', goto: '__exit__' }];
     const clue = node.revealsClue && CASE.clueById[node.revealsClue];
-    const after =
-      (clue ? '<div class="clue-extract"><div class="clue-extract-label">Clue Discovered</div>' + escHtml(clue.text) + '</div>' : '') +
-      optionsHtml(options);
-    const type = node.type || src.type;
-    const cls = type === 'terminal' ? 'terminal-text' : type === 'examination' ? 'info-body prose-text' : 'info-body';
-    const read = STATE.caseState.textProgress[key + '.' + nodeId];
-
-    renderInfo('<div class="' + cls + '"><p id="dialogue-text"></p></div><div id="dialogue-after" hidden>' + after + '</div>');
+    const options = nodeOptions(src, node).filter(o => meetsRequirements(o.requires));
+    const after = (clue ? '<div class="clue-extract"><div class="clue-extract-label">Clue Card</div>' + escHtml(clue.text) + '</div>' : '') +
+      optionsHtml(options, id => STATE.caseState.nodesVisited[key].includes(id));
+    renderInfo('<div class="dialogue-text ' + ((node.type || src.type) === 'terminal' ? 'terminal-text' : 'info-body') + '" id="dialogue-text"></div>' +
+      '<div id="dialogue-after" hidden>' + after + '</div>');
     updateActionButtons();
-    const target = $('dialogue-text'), gen = renderGen;
-    if (node.signalText) showTranslatingLabel();
+    if (node.fx) showTestEffect(node.fx);
 
+    const target = $('dialogue-text'), gen = renderGen;
     const done = () => {
       stopTalkAnim();
       $('dialogue-after').hidden = false;
       focusFirstOption();
-      STATE.caseState.textProgress[key + '.' + nodeId] = -1;
+      STATE.caseState.textProgress[pathKey] = -1;
       saveState();
+      if (node.auto) setTimeout(() => { if (gen === renderGen) renderNode(key, node.next); }, node.auto);
       if (node.teach) Teach.request(node.teach);
       if (firstClueTeach) { firstClueTeach = false; Teach.request(META.teaches.firstClue); }
     };
-
-    if (read === -1) { typedAll = true; target.textContent = node.text; done(); return; }
-    startTalkAnim(src);
-    if (!node.signalText) { typeText(target, node.text, read, done); return; }
-
-    // Suit translator: the plant signal types out, pauses, then fades into speech.
-    target.classList.add('signal-script');
-    typeText(target, node.signalText, 0, () => {
-      setTimeout(() => {
-        if (gen !== renderGen) return;
-        target.style.opacity = '0';
-        setTimeout(() => {
-          if (gen !== renderGen) return;
-          target.classList.remove('signal-script');
-          target.textContent = node.text;
-          target.style.opacity = '1';
-          done();
-        }, 520);
-      }, 600);
-    });
+    const speak = () => typeLines(target, lines, read, node.glow, who => {
+      if (who) showSpeaker(who, src, key);
+      if (who && !typedAll) startTalkAnim(ownerOf(who, src)); else stopTalkAnim();
+    }, done);
+    const signal = node.signal || (src.signal && nodeId === 'start');
+    if (signal && read !== -1 && !read) typeSignal(target, lines[0].text, signal === 'slow', speak);
+    else speak();
   }
 
-  function optionsHtml(options) {
+  function optionsHtml(options, asked) {
     return '<div class="dialogue-options">' + options.map(o =>
-      '<button class="dialogue-option" data-act="' + (o.goto === '__exit__' ? 'notes' : 'goto') + '" data-arg="' + escHtml(o.goto) + '">' + escHtml(o.label) + '</button>'
+      '<button class="dialogue-option' + (asked && asked(o.goto) ? ' asked' : '') + '" data-act="' + (o.goto === '__exit__' ? 'end-talk' : 'goto') +
+      '" data-arg="' + escHtml(o.goto) + '">' + escHtml(o.label) + '</button>'
     ).join('') + '</div>';
   }
-  function showTranslatingLabel() {
-    infoArea.insertAdjacentHTML('afterbegin', '<div class="translating-label on"><span class="dot"></span> TRANSLATING</div>');
+
+  // ── The scene: hotspots, tools and the path ─────────────────────
+  // Where to zoom when you shrink from this location.
+  const spotOf = loc => loc.enter || loc.deeper || {};
+
+  function updateScene() {
+    if (!CASE) return;
+    const loc = currentLocation(), live = canAct() && screen !== 'MAP' && !sceneBorrowed, parent = loc.parent && locationById(loc.parent);
+    const outside = CASE.locations.find(l => l.outside);
+    $('location-path').innerHTML = [loc.outside ? null : outside, parent, loc].filter(Boolean)
+      .map((l, i, all) => i < all.length - 1 ? '<span>' + escHtml(l.label) + ' › </span>' : escHtml(l.label)).join('');
+    mapBtn.classList.toggle('off', !!loc.outside || !canAct());
+    mapBtn.textContent = screen === 'MAP' ? 'Close map' : 'Map';
+    const spot = loc.enter || loc.deeper;
+    $('scene-spots').innerHTML = live && spot ? '<button class="scene-spot" data-act="' + (loc.enter ? 'enter' : 'location') + '" data-arg="' + escHtml(spot.to) +
+      '" style="left:' + spot.x + '%;top:' + spot.y + '%"><span>' + escHtml(spot.label) + '</span></button>' : '';
+    $('tool-tray').innerHTML = live ? toolTray(loc) : '';
   }
 
-  // ── Action buttons and locations ────────────────────────────────
+  const toolSources = loc => Object.values(CASE.sources).filter(s => s.tool && s.locationId === loc.id);
+  const visited = s => STATE.caseState.nodesVisited[s.id].length > 0;
+  // Tests that taught you something use up one of the case's tests; the rest are refunded.
+  const testsLeft = () => CASE.tests - Object.values(CASE.sources).filter(s => s.tool && visited(s) && !s.nodes.start.refund).length;
+
+  function toolTray(loc) {
+    const list = toolSources(loc);
+    if (!list.length) return '';
+    return list.map(s => {
+      const owned = STATE.caseState.tools.includes(s.tool);
+      return '<button class="tool-btn' + (owned ? '' : ' missing') + '" data-act="tool" data-arg="' + escHtml(s.id) + '">' +
+        escHtml(META.tools[s.tool].name) + (visited(s) ? '<span class="check">✓</span>' : '') + '</button>';
+    }).join('') + (CASE.tests ? '<span class="tests-left">Tests ' + testsLeft() + ' left</span>' : '');
+  }
+  function useTool(key) {
+    if (!canAct()) return;
+    const src = CASE.sources[key], tool = META.tools[src.tool];
+    if (!STATE.caseState.tools.includes(src.tool)) { showHint(escHtml(tool.name), escHtml(tool.locked)); return; }
+    if (CASE.tests && !visited(src) && testsLeft() <= 0 && !src.nodes.start.refund) { showHint('No tests left', 'You have used all your tests for this case.'); return; }
+    enterSource(key);
+  }
+  // Until there is art for each test, the scene gets a color wash and a line saying what happens.
+  function showTestEffect(fx) {
+    const el = $('scene-test');
+    el.style.setProperty('--fx', fx.color);
+    el.innerHTML = '<i></i><b>' + escHtml(fx.label) + '</b>';
+    el.classList.add('on');
+  }
+  function hideTestEffect() { $('scene-test').classList.remove('on'); }
+
+  // ── Action buttons ──────────────────────────────────────────────
   function updateActionButtons() {
-    const cs = STATE.caseState;
-    actionGrid.innerHTML = Object.values(CASE.sources).filter(s => s.locationId === currentLocation().id).map(s => {
-      const status = sourceDone(s) ? 'found' : cs.sourceStates[s.id].locked ? 'locked' : cs.nodesVisited[s.id].length ? 'visited' : '';
+    const cs = STATE.caseState, loc = currentLocation();
+    const extra = (act, arg, icon, label) => '<button class="action-btn" data-act="' + act + '" data-arg="' + escHtml(arg) + '"><span>' + icon + '</span> ' + escHtml(label) + '</button>';
+    actionGrid.innerHTML = Object.values(CASE.sources).filter(s => s.locationId === loc.id && !s.tool && meetsRequirements(s.requires)).map(s => {
+      const status = sourceDone(s) ? 'found' : cs.sourceStates[s.id].locked ? 'locked' : visited(s) ? 'visited' : '';
       const mark = status === 'found' ? '<span class="check">✓</span>' : status === 'visited' ? '<span class="check visited-icon">•</span>' : '';
       return '<button class="action-btn ' + status + '" data-act="source" data-arg="' + escHtml(s.id) + '">' + iconHtml(s) + ' ' + escHtml(s.label) + mark + '</button>';
-    }).join('');
+    }).join('') +
+      (loc.enter ? extra('enter', loc.enter.to, '▼', loc.enter.button) : '') +
+      (loc.deeper ? extra('location', loc.deeper.to, '▼', loc.deeper.button) : '') +
+      (loc.parent ? extra('location', loc.parent, '▲', 'Back out') : '');
     drawSheets(actionGrid);
-    updateDiagnoseButton();
-  }
-
-  function updateDiagnoseButton() {
-    const ready = allRequiredFound();
-    if (!nagTimer) diagnoseBtn.textContent = CASE.resolve.label;
-    diagnoseBtn.style.display = CASE.resolve.hideOffAnchor && !atAnchor() ? 'none' : '';
-    diagnoseBtn.classList.toggle('pulse', ready);
-    diagnoseBtn.classList.toggle('ready', ready && atAnchor());
-  }
-
-  const everLocked = new Set(), hinted = new Set();   // announce only a real locked → open change
-  function updateLocationBar() {
-    let opened = null;
-    locationBar.innerHTML = CASE.locations.map(loc => {
-      const open = meetsRequirements(loc.requires);
-      if (!open) everLocked.add(loc.id);
-      else if (everLocked.has(loc.id) && !hinted.has(loc.id)) { hinted.add(loc.id); opened = loc; }
-      const cls = loc.id === STATE.currentLocation ? 'active' : open ? 'available' : 'locked';
-      return '<button class="location-btn ' + cls + '" data-act="location" data-arg="' + escHtml(loc.id) + '" title="' +
-        escHtml(open ? loc.label : lockReason(loc)) + '">' + (open ? '' : '<span class="lock-ic">🔒</span> ') + escHtml(loc.label) + '</button>';
-    }).join('');
-    if (opened) announceLocation(opened);
-  }
-  const lockReason = loc => loc.lockHint || 'You need to find out more before this opens.';
-
-  function announceLocation(loc) {
-    if (!STATE.unlockTeachShown) {
-      STATE.unlockTeachShown = true; saveState();
-      Teach.request({ target: '#location-banner', note: 'A new location just opened: <b>' + escHtml(loc.label) + '</b>. Click it in the bar above the scene to go there.' });
-    } else showHint('New Location', '🔓 <b>' + escHtml(loc.label) + '</b> is open.');
+    diagnoseBtn.classList.toggle('pulse', allRequiredFound());
   }
 
   let hintTimer = null;
@@ -499,71 +642,174 @@
     hintTimer = setTimeout(hideHint, 4500);
   }
   function hideHint() { clearTimeout(hintTimer); $('scene-hint').classList.remove('show'); }
+  const dotSays = text => showHint('Dot', escHtml(text));
+
+  // ── Moving around ───────────────────────────────────────────────
+  // Something may still have to happen before you leave a place. Runs `go` afterwards.
+  function beforeLeaving(go) {
+    const g = currentLocation().leaveGuard;
+    if (!g || hasFlag(g.unlessFlag) || !meetsRequirements(g.requires)) { go(); return; }
+    if (g.note) showHint('Wait', escHtml(g.note));
+    playCutscene(CASE.sources[g.source] ? g.source : 'cut_' + g.source, go);
+  }
 
   function goToLocation(id) {
-    // Once the diagnosis screen is open, the player stays where they are.
-    if (screen !== 'INVESTIGATING' && screen !== 'DIALOGUE') return;
-    const loc = CASE.locations.find(l => l.id === id);
-    if (!meetsRequirements(loc.requires)) { showHint('Locked', '🔒 <b>' + escHtml(loc.label) + '</b>: ' + escHtml(lockReason(loc))); return; }
-    if (id === STATE.currentLocation) return;
+    // Once the diagnosis board is open, the player stays where they are.
+    if (!canAct() || id === STATE.currentLocation) return;
+    const loc = locationById(id);
+    if (!meetsRequirements(loc.requires)) { dotSays(loc.lockHint || 'You need to find out more before this opens.'); return; }
+    beforeLeaving(() => {
+      const from = currentLocation();
+      const mode = from.outside || loc.parent === from.id ? 'shrink' : loc.outside || from.parent === loc.id ? 'grow' : 'wobble';
+      travel(loc, mode);
+    });
+  }
+
+  function enterPlant() {
+    if (!canAct()) return;
+    const e = currentLocation().enter;
+    if (!meetsRequirements(e.requires)) { dotSays(e.warn); return; }
+    const go = () => travel(locationById(e.to), 'shrink');
     hideHint();
-    STATE.currentLocation = id;
+    if (e.cutscene && !hasFlag('entered_once')) playCutscene('cut_' + e.cutscene, () => { setFlag('entered_once'); go(); });
+    else go();
+  }
+
+  // Quick, like fast travel: the picture and the scale strip move together, then you're there.
+  function travel(loc, mode) {
+    const from = currentLocation(), height = l => ((l.map || (l.parent && locationById(l.parent).map) || {}).pin || [0, 0])[1];
+    hideHint();
+    moving = true;                       // set first, so leavePanel keeps the picture on screen
+    leavePanel();
+    STATE.currentLocation = loc.id;
     saveState();
-    showLocation();
-    showFieldNotes();
+    setScreen('INVESTIGATING');
+    renderNotes(); updateActionButtons();
+    FX.scaleTo(loc.scale, FX.MOVE_MS[mode]);
+    FX.moveTo(loc.scene, mode, Object.assign({ up: height(loc) < height(from) }, mode === 'shrink' ? spotOf(from) : spotOf(loc)), () => {
+      moving = false;
+      showLocation();
+      arriveAt(loc);
+    });
+  }
+
+  // The first visit to some places starts with a short scene.
+  function arriveAt(loc) {
+    if (!STATE.caseState.placesSeen.includes(loc.id)) { STATE.caseState.placesSeen.push(loc.id); saveState(); }
+    if (loc.arrive && !hasFlag('arrived_' + loc.id)) {
+      playCutscene('cut_' + loc.arrive, () => { setFlag('arrived_' + loc.id); showFieldNotes(); });
+    } else showFieldNotes();
   }
 
   function showLocation() {
     const loc = currentLocation();
-    FX.cancelSceneFade();
+    sceneBorrowed = false;
     $('location-name').textContent = CASE.name;
     $('location-subtitle').textContent = loc.subtitle || CASE.subtitle || loc.label;
     sceneWrap.style.background = CASE.backdrop || '';
     FX.showLocation(loc);
+    FX.scaleTo(loc.scale);
   }
 
-  // ── Briefing and Field Notes ────────────────────────────────────
-  function showBriefing() {
+  // ── Plant map ───────────────────────────────────────────────────
+  let mapPick = null;
+
+  function toggleMap() {
+    if (screen === 'MAP') { closeMap(); return; }
+    if (!canAct()) return;
+    if (currentLocation().outside) { showHint('Locked', '🔒 The map only works once you’re inside the plant.'); return; }
     leavePanel();
-    setScreen('BRIEFING');
-    locationBar.innerHTML = '';
-    showLocation();
-    renderInfo(
-      '<div class="info-header cyan">' + escHtml(CASE.briefingTitle || 'Incoming Case') + '</div>' +
-      '<div class="info-body"><p>' + paragraphs(CASE.briefing) + '</p></div>' +
-      '<button class="retro-btn accent" data-act="begin">Begin Investigation →</button>');
+    mapPick = null;
+    setScreen('MAP');
+    renderNotes();
+    drawMap();
+  }
+  function closeMap() { mapPick = null; showFieldNotes(); }
+  function pickArea(id) {
+    mapPick = mapPick === id ? null : id;
+    drawMap();
+    if (byKeyboard) { const el = mapView.querySelector('[data-arg="' + id + '"]'); if (el) el.focus(); }
   }
 
+  function drawMap() {
+    const here = currentLocation(), home = here.parent ? locationById(here.parent) : here;
+    const area = (loc, inner) => '<g class="map-area' + (mapPick === loc.id ? ' on' : '') + '" data-act="area" data-arg="' + escHtml(loc.id) +
+      '" tabindex="0" role="button" aria-label="' + escHtml(loc.label) + '">' + inner + '</g>';
+    const shapes = paths => paths.map(d => '<path class="shape" d="' + d + '"/>').join('');
+    let svg = '';
+    for (let i = 0; i < 560; i += 28) svg += '<path d="M' + i + ' 0V556M0 ' + i + 'H476" stroke="#123846" fill="none"/>';
+    svg += '<text class="map-title" x="14" y="26">' + escHtml(CASE.mapLabel) + ' (placeholder)</text>';
+    if (CASE.mapSoil) svg += '<path d="' + CASE.mapSoil + '" stroke="#59d9ff" stroke-dasharray="6 6"/>';
+    if (CASE.mapOutline) svg += CASE.mapOutline.map(d => '<path d="' + d + '" fill="none" stroke="#2b7890" stroke-width="2"/>').join('');
+    CASE.locations.filter(l => l.map).forEach(loc => {
+      const m = loc.map;
+      if (m.box) {
+        const [x, y, w, h] = m.box;
+        svg += area(loc, '<rect class="shape" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/><text x="' + (x + w / 2) + '" y="' + (y + 24) + '" text-anchor="middle">' + escHtml(loc.label) + '</text>');
+        return;
+      }
+      const [x, y] = m.label;
+      svg += area(loc, shapes(m.paths) + '<polyline points="' + m.line + '"/><text x="' + x + '" y="' + y + '">' + escHtml(loc.label) + '</text>');
+      // Deeper places are listed under their area once you have been there.
+      CASE.locations.filter(l => l.parent === loc.id && STATE.caseState.placesSeen.includes(l.id)).forEach((sub, i) => {
+        svg += area(sub, '<rect x="' + x + '" y="' + (y + 6 + i * 28) + '" width="140" height="28" fill="transparent"/><text class="sub" x="' + x + '" y="' + (y + 27 + i * 28) + '">└ ' + escHtml(sub.label) + '</text>');
+      });
+    });
+    const [px, py] = home.map.pin;
+    svg += '<g class="map-you"><path d="M' + px + ' ' + py + 'l-10 -18h20z" fill="#f3c969"/><rect x="' + (px - 57) + '" y="' + (py - 42) + '" width="114" height="24" fill="#f3c969"/>' +
+      '<text x="' + px + '" y="' + (py - 24) + '" text-anchor="middle">You are here</text></g>';
+    mapView.innerHTML = '<svg viewBox="0 0 476 556">' + svg + '</svg>';
+
+    const loc = mapPick && locationById(mapPick);
+    areaInfo.classList.toggle('open', !!loc);
+    areaInfo.innerHTML = loc
+      ? '<div class="info-header">' + escHtml(loc.label) + '</div><button id="area-close" data-act="area" data-arg="' + escHtml(loc.id) + '" aria-label="Close">x</button>' +
+        '<p>' + escHtml(loc.info) + '</p>' + (loc.id === here.id ? '<p class="here">You are here.</p>'
+          : '<button class="retro-btn accent" data-act="location" data-arg="' + escHtml(loc.id) + '">Travel →</button>')
+      : 'Click a place on the map to see what it is.';
+  }
+
+  // ── Field Notes ─────────────────────────────────────────────────
   function beginInvestigation() {
+    showLocation();
     showFieldNotes();
-    setTimeout(() => { if (screen === 'INVESTIGATING') Teach.request(META.teaches.start); }, 1400);
+    setTimeout(() => { if (screen === 'INVESTIGATING') Teach.request(META.teaches.start); }, 700);
   }
 
   let notesScroll = 0;
   function showFieldNotes() {
     leavePanel();
+    cutsceneDone = null;
+    if (sceneBorrowed) showLocation();
     setScreen('INVESTIGATING');
+    renderNotes();
+    updateActionButtons();
+    if (!currentLocation().outside) Teach.request(META.teaches.map);
+    if (toolSources(currentLocation()).length) Teach.request(META.teaches.tools);
+    if (infoArea.querySelector('.comms-btn:not(.used)')) Teach.request(META.teaches.hintCall);
+    Teach.flushPending();
+  }
+
+  function renderNotes() {
     const cs = STATE.caseState, hintReady = CASE.hints && cs.cluesFound.length > 0;
     let html = '<div class="info-header cyan">' +
-      (hintReady ? '<button class="comms-btn' + (cs.hintUsed ? ' used" disabled' : '"') + ' data-act="hint">📡 ' + escHtml(META.handler.callLabel) + '</button>' : '') +
+      (hintReady && screen !== 'MAP' ? '<button class="comms-btn' + (cs.hintUsed ? ' used" disabled' : '"') + ' data-act="hint">' + META.handler.icon + ' ' + escHtml(META.handler.callLabel) + '</button>' : '') +
       FIELD_NOTES_ICON + ' Field Notes</div>';
     if (!cs.cluesFound.length) html += '<div class="info-body"><p>No clues yet. Start investigating!</p></div>';
     cs.cluesFound.slice().reverse().forEach(id => {
       const clue = CASE.clueById[id];
       if (!clue) return;
       html += '<div class="field-note"><span class="field-note-icon">' + iconHtml(CASE.sources[CASE.clueSource[id]] || {}) + '</span>' +
-        '<span class="field-note-text">' + escHtml(clue.text) + '</span></div>';
+        '<span class="field-note-text">' + clueHtml(clue) + '</span></div>';
     });
-    if (cs.hintText) html += '<div class="field-note hint-note"><span class="field-note-icon">📡</span>' +
-      '<span class="field-note-text"><b>' + escHtml(META.handler.name) + ':</b> ' + escHtml(cs.hintText) + '</span></div>';
+    if (cs.hintText) html += '<div class="field-note hint-note"><span class="field-note-icon">' + META.handler.icon + '</span>' +
+      '<span class="field-note-text"><b>' + escHtml(castName(META.handler.who)) + ':</b> ' + escHtml(cs.hintText) + '</span></div>';
     renderInfo(html);
     infoArea.scrollTop = notesScroll;
     drawSheets(infoArea);
-    updateActionButtons();
-    updateLocationBar();
-    if (hintReady && !cs.hintUsed) Teach.request(META.teaches.hintCall);
-    Teach.flushPending();
   }
+  const clueHtml = clue => escHtml(clue.text) +
+    (clue.extra && meetsRequirements(clue.extra.requires) ? '<span class="field-note-extra">' + escHtml(clue.extra.text) + '</span>' : '');
 
   // One hint per case, matched to how much the player has found.
   function callForHint() {
@@ -574,80 +820,145 @@
     cs.hintText = have >= need ? CASE.hints.full : have >= Math.ceil(need / 2) ? CASE.hints.mid : CASE.hints.low;
     saveState();
     leavePanel();
-    renderSpeaker(META.handler, META.handler.name, META.handler.role);
-    renderInfo('<div class="info-body"><p id="dialogue-text"></p></div><div id="dialogue-after" hidden>' +
+    const who = META.handler.who;
+    showSpeaker(who, {}, null);
+    renderInfo('<div class="info-body dialogue-text" id="dialogue-text"></div><div id="dialogue-after" hidden>' +
       optionsHtml([{ label: 'Back to Field Notes', goto: '__exit__' }]) + '</div>');
-    startTalkAnim(META.handler);
-    typeText($('dialogue-text'), cs.hintText, 0, () => { stopTalkAnim(); $('dialogue-after').hidden = false; focusFirstOption(); });
+    startTalkAnim(ownerOf(who, {}));
+    typeLines($('dialogue-text'), [{ who: who, text: cs.hintText }], 0, null, () => {}, () => { stopTalkAnim(); $('dialogue-after').hidden = false; focusFirstOption(); });
   }
 
-  // ── Diagnosis ───────────────────────────────────────────────────
-  let nagTimer = null, picked = -1;
+  // ── Diagnosis board ─────────────────────────────────────────────
+  // Clue cards on the right go into the gaps on the left, by dragging, or by picking a
+  // card and then a gap. Right cards stay put after a wrong answer; the others slide back.
+  let pickedCard = null, boardReply = null;
 
   function clickDiagnose() {
-    if (!allRequiredFound()) {
-      if (nagTimer) return;
-      diagnoseBtn.textContent = CASE.resolve.nag;
-      diagnoseBtn.classList.add('nag');
-      shake();
-      nagTimer = setTimeout(() => {
-        nagTimer = null;
-        diagnoseBtn.classList.remove('nag');
-        updateDiagnoseButton();
-      }, 1800);
-      return;
-    }
-    if (atAnchor()) { showDiagnosis(); return; }
-    leavePanel();
-    setScreen('INVESTIGATING');
-    renderInfo(notesLink +
-      '<div class="info-header accent">Not From Here</div>' +
-      '<div class="info-body"><p>You have what you need. Go back to <b>' + escHtml(anchorLocation().label) + '</b> to make the diagnosis.</p></div>');
+    if (!canAct()) return;
+    beforeLeaving(() => { boardReply = null; showBoard(); Teach.request(META.teaches.board); });
   }
 
-  function diagnosisOrder() {
-    const cs = STATE.caseState, n = CASE.diagnoses.length, saved = cs.diagnosisOrder;
-    if (saved.length === n && saved.slice().sort((a, b) => a - b).every((v, i) => v === i)) return saved;
-    const order = Array.from({ length: n }, (_, i) => i);
-    for (let i = n - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [order[i], order[j]] = [order[j], order[i]];
-    }
-    cs.diagnosisOrder = order;
+  function showBoard() {
+    if (screen !== 'DIAGNOSING') { leavePanel(); setScreen('DIAGNOSING'); }
+    const cs = STATE.caseState, chain = CASE.chain, scroll = infoArea.querySelector('.clue-card') ? infoArea.scrollTop : 0;
+    board.classList.toggle('placing', !!pickedCard);
+    $('board-slots').innerHTML = chain.slots.map((s, i) => {
+      const id = cs.slots[i], locked = cs.slotsLocked.includes(i);
+      return '<div class="slot-label">' + escHtml(s.label) + '</div>' +
+        '<button class="slot' + (locked ? ' locked' : id ? ' filled' : '') + '" data-act="slot" data-arg="' + i + '"' + (id && !locked ? ' data-card="' + escHtml(id) + '"' : '') + '>' +
+        (id ? (locked ? '✓ ' : '') + escHtml(CASE.clueById[id].text) : 'Put a clue card here') + '</button>';
+    }).join('<div class="slot-arrow">▼</div>');
+    const wrong = boardReply && boardReply.wrong;
+    $('board-dot').className = wrong ? 'wrong' : '';
+    $('board-dot').innerHTML = portraitHtml(ownerOf(META.handler.who, {})) + '<p>' + escHtml(boardReply ? boardReply.text : chain.intro) +
+      (wrong ? ' <span class="score-penalty">−20 points</span>' : '') + '</p>';
+    drawSheets($('board-dot'));
+
+    const missing = CASE.requiredClues.filter(id => !cs.cluesFound.includes(id)), full = chain.slots.every((s, i) => cs.slots[i]);
+    renderInfo('<button class="back-link" data-act="notes">← ' + FIELD_NOTES_ICON + ' Field Notes</button>' +
+      '<div class="info-header cyan">Clue cards</div>' +
+      cs.cluesFound.filter(id => CASE.clueById[id] && !cs.slots.includes(id)).map(id =>
+        '<button class="clue-card' + (pickedCard === id ? ' picked' : '') + '" data-act="card" data-arg="' + escHtml(id) + '" data-card="' + escHtml(id) + '">' + clueHtml(CASE.clueById[id]) + '</button>').join('') +
+      missing.map(id => '<button class="clue-card unknown" data-act="unknown" data-arg="' + escHtml(id) + '"><b>?</b>Not found yet</button>').join('') +
+      '<div class="board-foot"><span class="board-need">' + (missing.length ? missing.length + (missing.length > 1 ? ' clues' : ' clue') + ' still to find' : full ? '' : 'Fill all three gaps') + '</span>' +
+      '<button id="submit-btn" class="retro-btn accent' + (missing.length || !full ? ' disabled" disabled' : '"') + ' data-act="submit">Submit</button></div>');
+    infoArea.classList.remove('fade-in');
+    infoArea.scrollTop = scroll;
+  }
+
+  function pickCard(id) { pickedCard = pickedCard === id ? null : id; showBoard(); }
+  function placeCard(id, i) {
+    const cs = STATE.caseState;
+    if (cs.slotsLocked.includes(i)) return;
+    const from = cs.slots.indexOf(id);
+    if (from >= 0) cs.slots[from] = null;
+    cs.slots[i] = id;
+    pickedCard = null;
     saveState();
-    return order;
+    showBoard();
+  }
+  function clickSlot(arg) {
+    const i = +arg;
+    if (pickedCard) placeCard(pickedCard, i);
+    else if (STATE.caseState.slots[i]) removeCard(i);
+  }
+  function removeCard(i) {
+    if (STATE.caseState.slotsLocked.includes(i)) return;
+    STATE.caseState.slots[i] = null;
+    saveState();
+    showBoard();
+  }
+  function askAboutUnknown(id) {
+    boardReply = { text: CASE.clueById[id].nudge || 'Something you haven’t found yet.' };
+    showBoard();
   }
 
-  // wrongIdx is the answer the player just got wrong: its hint and penalty show above
-  // the choices, and it stays struck out.
-  function showDiagnosis(wrongIdx) {
-    leavePanel();
-    setScreen('DIAGNOSING');
-    picked = -1;
-    const out = STATE.caseState.eliminatedDiagnoses;
-    renderInfo('<button class="back-link" data-act="notes">← Back</button>' +
-      '<div class="info-header cyan">' + escHtml(CASE.resolve.prompt) + '</div>' +
-      (wrongIdx === undefined ? '' : '<div class="hint-box">' + escHtml(CASE.diagnoses[wrongIdx].hint) + '</div><div class="score-line score-penalty">−20 points</div>') +
-      diagnosisOrder().map(i => '<button class="diagnosis-option' + (out.includes(i) ? ' eliminated" disabled' : '"') +
-        ' data-act="pick" data-arg="' + i + '">' + escHtml(CASE.diagnoses[i].label) + '</button>').join('') +
-      '<button id="confirm-btn" class="retro-btn accent disabled" data-act="confirm" disabled>' + escHtml(CASE.resolve.confirm) + '</button>');
-    if (wrongIdx !== undefined) shake();
-  }
-  function pickDiagnosis(idx) {
-    picked = +idx;
-    infoArea.querySelectorAll('.diagnosis-option').forEach(o => o.classList.toggle('selected', +o.dataset.arg === picked));
-    $('confirm-btn').classList.remove('disabled');
-    $('confirm-btn').disabled = false;
-  }
-  function confirmDiagnosis() {
-    if (picked < 0) return;
-    if (CASE.diagnoses[picked].isCorrect) { solveCase(); return; }
-    const cs = STATE.caseState, wrong = picked;
+  function submitDiagnosis() {
+    const cs = STATE.caseState, slots = CASE.chain.slots;
+    if (!allRequiredFound() || !slots.every((s, i) => cs.slots[i])) return;
+    const bad = slots.map((s, i) => i).filter(i => !slots[i].accept.includes(cs.slots[i]));
+    if (!bad.length) { solveCase(); return; }
+    // Dot answers the first wrong card that has its own reply, then a right set in the wrong order.
+    const own = bad.find(i => (slots[i].wrong || {})[cs.slots[i]]);
+    const allBelong = slots.every(s => s.accept.some(id => cs.slots.includes(id)));
+    boardReply = { wrong: true, text: own !== undefined ? slots[own].wrong[cs.slots[own]] : allBelong ? CASE.chain.wrongOrder : slots[bad[0]].otherwise };
     cs.wrongGuesses++;
-    cs.eliminatedDiagnoses.push(wrong);
+    slots.forEach((s, i) => {
+      if (bad.includes(i)) cs.slots[i] = null;
+      else if (!cs.slotsLocked.includes(i)) cs.slotsLocked.push(i);
+    });
+    pickedCard = null;
     saveState();
-    showDiagnosis(wrong);
+    showBoard();
+    shake();
   }
+
+  // Dragging. A press that doesn't move is an ordinary click.
+  let drag = null, justDragged = false;
+  function dragPoint(e) {       // the game is scaled to the window; convert to its own 960×640 space
+    const g = game.getBoundingClientRect(), s = g.width / 960 || 1;
+    return { x: (e.clientX - g.left) / s, y: (e.clientY - g.top) / s };
+  }
+  function slotAt(e) {
+    const el = document.elementFromPoint(e.clientX, e.clientY), slot = el && el.closest('.slot');
+    return slot && !slot.classList.contains('locked') ? slot : null;
+  }
+  function endDrag() {
+    if (!drag) return;
+    if (drag.ghost) drag.ghost.remove();
+    drag.el.classList.remove('dragging');
+    board.querySelectorAll('.slot.over').forEach(s => s.classList.remove('over'));
+    drag = null;
+  }
+  game.addEventListener('pointerdown', e => {
+    const el = e.target.closest('[data-card]');
+    if (screen !== 'DIAGNOSING' || !el || e.button) return;
+    drag = { el: el, id: el.dataset.card, x: e.clientX, y: e.clientY, ghost: null, pointer: e.pointerId };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.pointer) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
+      drag.ghost = document.createElement('div');
+      drag.ghost.className = 'clue-card drag-ghost';
+      drag.ghost.textContent = CASE.clueById[drag.id].text;
+      game.appendChild(drag.ghost);
+      drag.el.classList.add('dragging');
+    }
+    const p = dragPoint(e), over = slotAt(e);
+    drag.ghost.style.left = p.x + 'px'; drag.ghost.style.top = p.y + 'px';
+    board.querySelectorAll('.slot').forEach(s => s.classList.toggle('over', s === over));
+  });
+  document.addEventListener('pointerup', e => {
+    if (!drag || e.pointerId !== drag.pointer) return;
+    const d = drag, slot = d.ghost && slotAt(e);
+    endDrag();
+    if (!d.ghost) return;
+    justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+    if (slot) placeCard(d.id, +slot.dataset.arg);
+    else if (d.el.classList.contains('slot')) removeCard(+d.el.dataset.arg);
+  });
+  document.addEventListener('pointercancel', endDrag);
 
   // ── Solving, scoring and moving on ──────────────────────────────
   function caseScore() {
@@ -668,26 +979,36 @@
     STATE.results.push({ caseId: CASE.id, score: score, wrongGuesses: cs.wrongGuesses });
     STATE.totalScore += score;
     saveState();
-    showSolved();
+    playEnding();
+  }
+  function playEnding() {
+    STATE.currentLocation = CASE.locations.find(l => l.outside).id;
+    saveState();
+    if (!CASE.ending || hasFlag('ending_seen')) { showSolved(); return; }
+    playCutscene('cut_' + CASE.ending, () => { setFlag('ending_seen'); showSolved(); });
   }
 
   // A case promotes the player only the first time it is completed.
   const willRankUp = () => CASE.ranksUp !== false && !STATE.completed.includes(CASE.id) && STATE.rank < META.ranks.length - 1;
 
   function showSolved() {
+    const ex = CASE.explanation;
+    sceneBorrowed = false;               // keep the ending's last picture up
     leavePanel();
     setScreen('SOLVED');
-    const loc = currentLocation(), ex = CASE.explanation;
-    if (loc.sceneHealed) FX.fadeSceneTo(loc.sceneHealed);
     renderInfo(
       '<div class="info-header green">✓ Case Solved!</div>' +
       '<div class="score-line">+' + STATE.results.find(r => r.caseId === CASE.id).score + ' points</div>' +
       '<div class="info-body"><p class="explanation-title">' + escHtml(ex.title) + '</p><p>' + paragraphs(ex.body) + '</p></div>' +
-      '<div class="fun-fact-box"><div class="fun-fact-label">✨ Fun Fact</div>' + escHtml(ex.funFact) + '</div>' +
+      (ex.funFact ? '<div class="fun-fact-box"><div class="fun-fact-label">✨ Fun Fact</div>' + escHtml(ex.funFact) + '</div>' : '') +
       '<button class="retro-btn green" data-act="complete">Continue →</button>');
   }
 
+  function finishCase() {
+    if (CASE.epilogue) playCutscene('cut_' + CASE.epilogue, completeCase); else completeCase();
+  }
   function completeCase() {
+    sceneBorrowed = false;
     const up = willRankUp();          // read before the case is marked complete
     if (!STATE.completed.includes(CASE.id)) STATE.completed.push(CASE.id);
     if (up) STATE.rank++;
@@ -804,7 +1125,7 @@
 
   function showResumePrompt(saved) {
     resumePrompt.innerHTML = '<div class="resume-panel"><h2>Case In Progress</h2>' +
-      '<p><b>' + escHtml(saved.playerName) + '</b> — ' + caseCounter(saved.caseId) + '</p>' +
+      '<p><b>' + escHtml(saved.playerName) + '</b> — ' + escHtml(caseTag(saved.caseId)) + '</p>' +
       '<p>Score: ' + saved.totalScore + '</p>' +
       '<div class="resume-btns"><button class="retro-btn accent" data-act="resume">Resume</button>' +
       '<button class="retro-btn" data-act="start-over">Start Over</button></div></div>';
@@ -819,7 +1140,7 @@
     else if (!STATE.completed.includes(STATE.caseId)) {
       // Solved but not continued: the score is already counted, so just show it again.
       enterCase(STATE.caseId, { resume: true, hold: true });
-      showLocation(); updateLocationBar(); showSolved();
+      showLocation(); playEnding();
     } else if (next) enterCase(next.id);
     else showVictory();
   }
@@ -871,7 +1192,7 @@
       const result = STATE.results.find(r => r.caseId === c.id);
       return '<div class="level-option' + (i === here ? ' current' : '') + (locked ? ' locked' : '') + (done ? ' done' : '') + (devMode ? ' dev-click' : '') + '"' +
         (devMode ? ' data-act="jump" data-arg="' + escHtml(c.id) + '"' : '') + '>' +
-        '<span class="level-option-num">' + (i + 1) + '</span>' +
+        '<span class="level-option-num">' + i + '</span>' +
         '<span class="level-option-name' + (locked ? ' scrambled' : '') + '">' + escHtml(locked ? scramble(c.name, i) : c.name) + '</span>' +
         (locked ? '<span class="level-option-lock">🔒 LOCKED</span>' : '<span class="level-option-score">' + (done && result ? result.score + ' pts' : '—') + '</span>') + '</div>';
     }).join('');
@@ -901,7 +1222,6 @@
   // time it matters. If the target isn't on screen yet, the tip waits for it.
   const Teach = (function () {
     const layer = $('teach-layer'), spot = $('teach-spotlight'), card = $('teach-card');
-    const fired = new Set();
     let queue = [], active = false;
     const visible = el => !!el && el.offsetParent !== null;
 
@@ -924,7 +1244,7 @@
       const i = queue.findIndex(t => visible(document.querySelector(t.target)));
       if (i < 0) return;
       const t = queue.splice(i, 1)[0];
-      fired.add(t.note);
+      STATE.tipsSeen.push(t.note); saveState();
       active = true;
       $('teach-note').innerHTML = t.note;
       layer.classList.remove('teach-hidden');
@@ -932,12 +1252,12 @@
       $('teach-got').focus({ preventScroll: true });
     }
     function request(t) {
-      if (!t || fired.has(t.note) || queue.some(q => q.note === t.note)) return;
+      if (!t || STATE.tipsSeen.includes(t.note) || queue.some(q => q.note === t.note)) return;
       queue.push(t);
       flushPending();
     }
     function dismiss() { active = false; layer.classList.add('teach-hidden'); flushPending(); }
-    function reset() { fired.clear(); queue = []; active = false; layer.classList.add('teach-hidden'); }
+    function reset() { queue = []; active = false; layer.classList.add('teach-hidden'); }
     return { request, flushPending, dismiss, reset, isActive: () => active };
   })();
 
@@ -945,10 +1265,11 @@
   // Any element with data-act runs the matching action, with data-arg passed in.
   const ACTIONS = {
     'start': startGame, 'resume': resumeGame, 'start-over': startOver, 'title': returnToTitle,
-    'begin': beginInvestigation, 'notes': showFieldNotes, 'source': enterSource,
-    'goto': id => renderNode(activeSource, id), 'location': goToLocation, 'hint': callForHint,
-    'diagnose': clickDiagnose, 'pick': pickDiagnosis, 'confirm': confirmDiagnosis,
-    'complete': completeCase, 'next': goToNextCase, 'hide-hint': hideHint,
+    'notes': () => { if (!moving) showFieldNotes(); }, 'source': enterSource, 'end-talk': endDialogue,
+    'goto': id => renderNode(activeSource, id), 'hint': callForHint, 'hide-hint': hideHint,
+    'map': toggleMap, 'area': pickArea, 'location': goToLocation, 'enter': enterPlant, 'tool': useTool,
+    'diagnose': clickDiagnose, 'card': pickCard, 'slot': clickSlot, 'unknown': askAboutUnknown, 'submit': submitDiagnosis,
+    'complete': finishCase, 'next': goToNextCase,
     'menu': () => caseMenuOpen() ? closeCaseMenu() : openCaseMenu(), 'jump': jumpToCase,
     'help': openHelp, 'help-close': closeHelp, 'help-tab': showHelpTab, 'teach-got': Teach.dismiss
   };
@@ -959,6 +1280,7 @@
   }
 
   game.addEventListener('click', e => {
+    if (justDragged) return;
     byKeyboard = e.detail === 0;
     const el = e.target.closest('[data-act]');
     if (caseMenuOpen() && !e.target.closest('#level-select, #menu-case')) closeCaseMenu();
@@ -970,8 +1292,14 @@
     if (e.key === 'Escape') {
       if (helpOpen()) closeHelp();
       else if (Teach.isActive()) Teach.dismiss();
+      else if (screen === 'MAP') closeMap();
       else closeCaseMenu();
     } else if (e.key === 'Enter' && e.target === nameInput) startGame();
+    else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.map-area')) {
+      e.preventDefault();
+      byKeyboard = true;
+      pickArea(e.target.closest('.map-area').dataset.arg);
+    }
     else if ((e.key === 'Enter' || e.key === ' ') && typing && !helpOpen() && !Teach.isActive()) {
       e.preventDefault();       // while text types, Enter or Space finishes it
       byKeyboard = true;
@@ -987,5 +1315,7 @@
   window.IH = { jumpToCase: jumpToCase };   // for testing from the browser console
 
   fitViewport();
-  showTitle();
+  // Placeholder scenes and the scale strip are drawn as pictures, so their fonts must be ready.
+  const fonts = document.fonts ? Promise.all(['20px "Press Start 2P"', '20px VT323'].map(f => document.fonts.load(f))) : Promise.resolve();
+  fonts.catch(() => {}).then(showTitle);
 })();
