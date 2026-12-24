@@ -257,7 +257,7 @@
     if (s.sheet) return '<canvas class="action-icon-canvas" data-sheet="' + escHtml(s.sheet) + '" width="96" height="96"></canvas>';
     if (s.icon) return '<img class="action-icon-img" src="' + escHtml(s.icon) + '" alt="">';
     const name = ownerLabel(owner);
-    return '<span class="icon-box" style="--hue:' + hueOf(name) + '">' + escHtml(name.replace(/^The /, '').slice(0, 2).toUpperCase()) + '</span>';
+    return '<span class="icon-box" style="--hue:' + hueOf(name) + '">' + escHtml(name.replace(/^The /, '').replace(/[“”]/g, '').slice(0, 2).toUpperCase()) + '</span>';
   }
   function portraitHtml(owner) {
     const s = owner.sprites || {};
@@ -493,13 +493,22 @@
     if (done) done(); else showFieldNotes();
   }
 
+  // A choice is used up once everything it leads to has been heard, not just its first reply.
+  function explored(src, nodeId) {
+    const node = src.nodes[nodeId];
+    return !node || (STATE.caseState.nodesVisited[src.id].includes(nodeId) &&
+      (node.follow || []).every(o => !meetsRequirements(o.requires) || explored(src, o.goto)));
+  }
+
   function nodeOptions(src, node) {
     const start = src.nodes.start, talk = src.type !== 'cutscene';
     if (node.next) return node.auto ? [] : [{ label: node.exitLabel || 'Continue', goto: node.next }];
     if (node.exitLabel) return [{ label: node.exitLabel, goto: '__exit__' }];
     if (node.options && !(talk && node === start)) return node.options;
-    const list = (talk && start.options) || [];
-    return list.filter(o => src.nodes[o.goto] !== node).concat(list.some(o => o.goto === '__exit__') ? [] :
+    const seen = STATE.caseState.nodesVisited[src.id], follow = node.follow || [];
+    // After a follow-up question, only the start questions not asked yet stay on offer.
+    const list = ((talk && start.options) || []).filter(o => !follow.length || !seen.includes(o.goto));
+    return follow.concat(list.filter(o => src.nodes[o.goto] !== node)).concat(list.some(o => o.goto === '__exit__') ? [] :
       [{ label: src.bye || (src.type === 'conversation' ? 'That’s all for now.' : 'Step back.'), goto: '__exit__' }]);
   }
 
@@ -536,7 +545,7 @@
     const clue = node.revealsClue && CASE.clueById[node.revealsClue];
     const options = nodeOptions(src, node).filter(o => meetsRequirements(o.requires));
     const after = (clue ? '<div class="clue-extract"><div class="clue-extract-label">Clue Card</div>' + escHtml(clue.text) + '</div>' : '') +
-      optionsHtml(options, id => STATE.caseState.nodesVisited[key].includes(id));
+      optionsHtml(options, id => id !== '__exit__' && explored(src, id));
     renderInfo('<div class="dialogue-text ' + ((node.type || src.type) === 'terminal' ? 'terminal-text' : 'info-body') + '" id="dialogue-text"></div>' +
       '<div id="dialogue-after" hidden>' + after + '</div>');
     updateActionButtons();
@@ -589,8 +598,9 @@
 
   const toolSources = loc => Object.values(CASE.sources).filter(s => s.tool && s.locationId === loc.id);
   const visited = s => STATE.caseState.nodesVisited[s.id].length > 0;
-  // Tests that taught you something use up one of the case's tests; the rest are refunded.
-  const testsLeft = () => CASE.tests - Object.values(CASE.sources).filter(s => s.tool && visited(s) && !s.nodes.start.refund).length;
+  // Only a test that gave a clue uses up one of the case's tests; the rest are refunded.
+  const testDone = s => s.clueIds.length ? sourceDone(s) : visited(s);
+  const testsLeft = () => CASE.tests - Object.values(CASE.sources).filter(s => s.tool && sourceDone(s)).length;
 
   function toolTray(loc) {
     const list = toolSources(loc);
@@ -598,14 +608,14 @@
     return list.map(s => {
       const owned = STATE.caseState.tools.includes(s.tool);
       return '<button class="tool-btn' + (owned ? '' : ' missing') + '" data-act="tool" data-arg="' + escHtml(s.id) + '">' +
-        escHtml(META.tools[s.tool].name) + (visited(s) ? '<span class="check">✓</span>' : '') + '</button>';
+        escHtml(META.tools[s.tool].name) + (testDone(s) ? '<span class="check">✓</span>' : '') + '</button>';
     }).join('') + (CASE.tests ? '<span class="tests-left">Tests ' + testsLeft() + ' left</span>' : '');
   }
   function useTool(key) {
     if (!canAct()) return;
     const src = CASE.sources[key], tool = META.tools[src.tool];
     if (!STATE.caseState.tools.includes(src.tool)) { showHint(escHtml(tool.name), escHtml(tool.locked)); return; }
-    if (CASE.tests && !visited(src) && testsLeft() <= 0 && !src.nodes.start.refund) { showHint('No tests left', 'You have used all your tests for this case.'); return; }
+    if (CASE.tests && src.clueIds.length && !testDone(src) && testsLeft() <= 0) { showHint('No tests left', 'You have used all your tests for this case.'); return; }
     enterSource(key);
   }
   // Until there is art for each test, the scene gets a color wash and a line saying what happens.

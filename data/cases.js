@@ -70,8 +70,8 @@ const IH_DATA = {
     halloway:  { name: 'Director Halloway', role: 'Runs the Bureau', portrait: 'Halloway' },
     len:       { name: 'Len', role: 'Front desk' },
     ines:      { name: 'Ines Marlow', role: 'Tomato grower', portrait: 'Ines' },
-    root_cell: { name: 'Root cell', role: 'Gerald\u2019s roots' },
-    leaf_cell: { name: 'Leaf cell', role: 'Gerald\u2019s leaves' },
+    root_cell: { name: 'Root cell', role: 'In \u201cGerald\u201d the plant' },
+    leaf_cell: { name: 'Leaf cell', role: 'In \u201cGerald\u201d the plant' },
     stem_cell: { name: 'Stem cell', role: 'Tomato stem' },
     garda:     { name: 'Garda', role: 'Leaf pore guard cell' },
     rhizo:     { name: 'Rhizo', role: 'Friendly root fungus' },
@@ -98,12 +98,15 @@ const IH_DATA = {
   //              type is conversation, examination, terminal or archive
   //              tool puts it in the tool tray instead of the button grid
   //              signal shows leaf symbols before the first line (the suit translator)
-  //   nodes:     { text, options? | next? | exitLabel?, revealsClue?, givesTool?, setsFlag?, moodShift?,
-  //                bonusInsight?, locksSource?, refund?, fx?, glow?, signal?, scene?, move?, scale?, auto?, type?, teach? }
+  //   nodes:     { text, options? | follow? | next? | exitLabel?, revealsClue?, givesTool?, setsFlag?, moodShift?,
+  //                bonusInsight?, locksSource?, fx?, glow?, signal?, scene?, move?, scale?, auto?, type?, teach? }
   //              text is a string, or a list of [who, line] pairs; who '' is a stage direction
   //              options: { label, goto, requires? }; goto '__exit__' ends the talk
+  //              follow: options offered first, ahead of the start node's options
+  //              CLUE DEPTH: put a clue at least two choices in, so asking once is not enough.
+  //              For a test, picking the tool is the first choice and where to aim is the second.
   //              a node with no options, next or exitLabel offers the start node's options again
-  //              refund: this test did not use one up     fx: { color, label } plays over the scene
+  //              fx: { color, label } plays over the scene
   //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
   //              auto: go to `next` by itself after this many milliseconds
   // The effect settings are described in js/effects.js, the requires rules in js/engine.js.
@@ -116,13 +119,13 @@ const IH_DATA = {
       ranksUp: false,
       intro: 'orientation', ending: 'ending', epilogue: 'phone',
       clues: [
-        { id: 'droop',      text: 'Gerald’s leaves droop, and the lower ones are yellow.', nudge: 'You haven’t looked at the patient. Start there.' },
-        { id: 'cans',       text: 'Four different people water Gerald. Each has their own can.', nudge: 'Everyone in that lobby is very proud of something. Look behind the pot.' },
+        { id: 'droop',      text: '“Gerald” is drooping, and his lower leaves are yellow.', nudge: 'Look at the patient. Properly. All the way down.' },
+        { id: 'cans',       text: 'Four different people water “Gerald.” Each has their own can.', nudge: 'Everyone in that lobby is very proud of something. Look behind the pot.' },
         { id: 'roots_weak', text: 'Without air, the root cells are too weak to take up water.', nudge: 'Somebody in the roots would like a word.' },
         { id: 'no_oxygen',  text: 'Water fills the gaps in the soil. There is almost no oxygen left.', nudge: 'You’ve got a sniffer. Sniff something. Down by the roots.' },
         { id: 'leaf_limp',  text: 'The leaf cells are limp. Hardly any water reaches them.', nudge: 'You’ve got a map. Try upstairs.' },
-        { id: 'dim',        text: 'The lobby is dim. Gerald gets light from one lamp.', bonus: true,
-          extra: { requires: { nodeVisited: 'leaf_cell.light' }, text: 'Gerald was healthy in this light for years.' } },
+        { id: 'dim',        text: 'The lobby is dim. “Gerald” gets light from one lamp.', bonus: true,
+          extra: { requires: { nodeVisited: 'leaf_cell.light' }, text: '“Gerald” was healthy in this light for years.' } },
       ],
       cutscenes: {
         orientation: {
@@ -189,8 +192,8 @@ const IH_DATA = {
               next: 'dropper',
             },
             dropper: {
-              scene: { label: 'Eyedropper', note: 'Hanging over the soil in Gerald’s pot', color: '#2c6a62' }, move: 'wobble',
-              text: 'The eyedropper lifts you up, carries you to the lobby, and lets go over Gerald’s soil. You sink past grains the size of houses.',
+              scene: { label: 'Eyedropper', note: 'Hanging over the soil in the pot', color: '#2c6a62' }, move: 'wobble',
+              text: 'The eyedropper lifts you up, carries you to the lobby, and lets go over the soil in “Gerald’s” pot. You sink past grains the size of houses.',
               exitLabel: 'Sink.',
             },
           },
@@ -258,24 +261,27 @@ const IH_DATA = {
       locations: [
         {
           id: 'lobby', label: 'Lobby', outside: true, scale: -1,
-          scene: { label: 'The lobby', note: 'No windows, one buzzing lamp. Gerald slumps in a big pot under his Employee of the Month plaques', color: '#3f3b4a' },
+          scene: { label: 'The lobby', note: 'No windows, one buzzing lamp. “Gerald,” a peace lily, slumps in a big pot under his Employee of the Month plaques', color: '#3f3b4a' },
           info: 'The plant at normal size, and the people who love him too much.',
           map: { box: [330, 14, 130, 34] },
           enter: {
-            to: 'root', x: 50, y: 66, label: 'Gerald: go inside', button: 'Shrink device', cutscene: 'dock',
+            to: 'root', x: 50, y: 66, label: '“Gerald”: go inside', button: 'Shrink device', cutscene: 'dock',
             requires: { nodeVisited: 'gerald.start' }, warn: 'Say hello to the patient first. It’s only polite.',
           },
           sources: {
             gerald: {
-              type: 'examination', speaker: 'Gerald', label: 'Look at Gerald',
+              type: 'examination', speaker: '“Gerald”', portrait: '“Gerald” the plant', label: 'Look at “Gerald”',
               nodes: {
                 start: {
-                  text: 'The leaves hang straight down. The lower and inner ones have gone yellow. The soil is dark and shiny.',
-                  revealsClue: 'droop',
-                  options: [{ label: 'Check the lamp.', goto: 'lamp' }, { label: 'Look behind the pot.', goto: 'pot' }],
+                  text: '“Gerald” is a peace lily in a very large pot. His leaves hang straight down.',
+                  options: [{ label: 'Look closer at the leaves.', goto: 'leaves' }, { label: 'Check the lamp.', goto: 'lamp' }, { label: 'Look behind the pot.', goto: 'pot' }],
                 },
-                lamp: { text: 'One lamp. No windows. It flickers when someone uses the microwave.', revealsClue: 'dim' },
-                pot:  { text: 'Four watering cans, lined up neatly. The labels say LEN, ACCOUNTING, NIGHT SHIFT and, in gold paint, DIRECTOR.', revealsClue: 'cans' },
+                leaves: { text: 'Limp, every one. The top ones are still green.', follow: [{ label: 'Lift them and look underneath.', goto: 'lower' }] },
+                lower:  { text: 'The lower and inner leaves have gone yellow. Below them, the soil is dark and shiny.', revealsClue: 'droop' },
+                lamp:   { text: 'One lamp. It buzzes.', follow: [{ label: 'Look for a window.', goto: 'window' }] },
+                window: { text: 'There isn’t one. The lamp is all he gets, and it flickers when someone uses the microwave.', revealsClue: 'dim' },
+                pot:    { text: 'Watering cans, lined up neatly. More than one plant needs.', follow: [{ label: 'Read the labels on the cans.', goto: 'labels' }] },
+                labels: { text: 'Four cans. The labels say LEN, ACCOUNTING, NIGHT SHIFT and, in gold paint, DIRECTOR.', revealsClue: 'cans' },
               },
             },
             len: {
@@ -316,7 +322,7 @@ const IH_DATA = {
         },
         {
           id: 'root', label: 'Roots', scale: -4, arrive: 'arrive_roots', map: MAP_ROOT,
-          scene: { label: 'Gerald’s roots', note: 'Fine root hairs. Every gap in the soil is full of water. Some tips are brown', color: '#4a3527' },
+          scene: { label: '“Gerald”: roots', note: 'Fine root hairs. Every gap in the soil is full of water. Some tips are brown', color: '#4a3527' },
           info: 'Fine hairs pull water in from the soil. Roots are alive, so they need air as well.',
           leaveGuard: { source: 'fourth_can', unlessFlag: 'heard_we', requires: { nodeVisited: 'root_cell.start' } },
           sources: {
@@ -331,8 +337,9 @@ const IH_DATA = {
                     { label: 'How long has it been like this?', goto: 'long' },
                   ],
                 },
-                wrong: { text: 'I can’t breathe. I need air to make energy, and I need energy to work. The water never drains long enough for the air to come back.', revealsClue: 'roots_weak' },
-                drink: { text: 'Have you ever tried to drink while holding your breath for a month?', revealsClue: 'roots_weak' },
+                wrong: { text: 'I can’t breathe.', follow: [{ label: 'Roots need to breathe?', goto: 'air' }] },
+                air:   { text: 'Of course I do. I need air to make energy, and I need energy to work. The water never drains long enough for the air to come back.', revealsClue: 'roots_weak' },
+                drink: { text: 'Have you ever tried to drink while holding your breath for a month?', follow: [{ label: 'Why are you holding your breath?', goto: 'air' }] },
                 long: {
                   text: [['root_cell', 'Since the fourth can. We remember the fourth can.'],
                          ['you', 'Dot? It’s one cell. It just said “we.”'],
@@ -344,14 +351,20 @@ const IH_DATA = {
             },
             root_sniffer: {
               type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer',
-              nodes: { start: { text: 'The sniffer blinks, puffs, and shows a nearly empty bar.', revealsClue: 'no_oxygen',
-                fx: { color: '#59c8e8', label: 'Oxygen bar: nearly empty' }, exitLabel: 'Put it away.' } },
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The sniffer blinks, ready. Where do you point it?',
+                  options: [{ label: 'At a brown root tip.', goto: 'tip' }, { label: 'At a gap in the soil.', goto: 'gap' }] },
+                tip: { text: [['', 'It puffs at the root and shows nothing at all.'], ['dot', 'It sniffs air. That’s a root.']] },
+                gap: { text: 'The gap is full of water. The sniffer puffs, and shows a nearly empty bar.', revealsClue: 'no_oxygen',
+                  fx: { color: '#59c8e8', label: 'Oxygen bar: nearly empty' } },
+              },
             },
           },
         },
         {
           id: 'leaf', label: 'Leaf', scale: -5, map: MAP_LEAF,
-          scene: { label: 'Gerald’s leaf', note: 'Green cells sag against each other like old balloons', color: '#2c5a38' },
+          scene: { label: '“Gerald”: leaf', note: 'Green cells sag against each other like old balloons', color: '#2c5a38' },
           info: 'Leaves make the plant’s food from light. They stay firm only when enough water reaches them.',
           sources: {
             leaf_cell: {
@@ -365,7 +378,8 @@ const IH_DATA = {
                     { label: 'There’s plenty of water in the soil.', goto: 'plenty' },
                   ],
                 },
-                thirsty: { text: 'I’m empty. I used to be round. Hardly any water comes up now.', revealsClue: 'leaf_limp' },
+                thirsty: { text: 'I’m empty. I used to be round.', follow: [{ label: 'What happened to your water?', goto: 'water' }] },
+                water:   { text: 'It used to come up all day long. Hardly any comes up now, so I’ve gone limp.', revealsClue: 'leaf_limp' },
                 light:   { text: 'The lamp? It’s gloomy, but I’ve lived with it for years. Light was never the trouble.' },
                 plenty:  { text: 'Then somebody downstairs has stopped sending it.' },
               },
@@ -378,7 +392,7 @@ const IH_DATA = {
           },
         },
       ],
-      mapLabel: 'Plant map: Gerald', mapOutline: PLANT.stem, mapSoil: PLANT.soil,
+      mapLabel: 'Plant map: “Gerald”', mapOutline: PLANT.stem, mapSoil: PLANT.soil,
       hints: {
         low:  'He looks thirsty. Go and see if the soil agrees.',
         mid:  'Roots need more than water. Try the sniffer down there.',
@@ -512,7 +526,7 @@ const IH_DATA = {
       locations: [
         {
           id: 'greenhouse', label: 'Greenhouse', outside: true, scale: -1,
-          scene: { label: 'The greenhouse', note: 'Rows of healthy tomatoes. In front, one droops in a clay pot: left side yellow, right side almost normal', color: '#46603f' },
+          scene: { label: 'The greenhouse', note: 'Rows of healthy tomatoes. In front, one droops in a clay pot', color: '#46603f' },
           info: 'The plant at normal size, with Ines and forty healthy tomatoes.',
           map: { box: [330, 14, 130, 34] },
           enter: {
@@ -524,10 +538,11 @@ const IH_DATA = {
               type: 'examination', speaker: 'The tomato', label: 'Look at the tomato',
               nodes: {
                 start: {
-                  text: 'It droops in its clay pot. The left side is yellow and limp. The right side still looks almost normal. A side shoot has just been pruned.',
-                  revealsClue: 'one_sided',
-                  options: [{ label: 'Check the soil.', goto: 'soil' }, { label: 'Look at the cut.', goto: 'cut' }],
+                  text: 'It droops in its clay pot. A side shoot has just been pruned.',
+                  options: [{ label: 'Look at the leaves.', goto: 'leaves' }, { label: 'Check the soil.', goto: 'soil' }, { label: 'Look at the cut.', goto: 'cut' }],
                 },
+                leaves: { text: 'Yellow and limp. At least, the ones facing you are.', follow: [{ label: 'Walk around the plant.', goto: 'around' }] },
+                around: { text: 'The left side is yellow and limp. The right side still looks almost normal.', revealsClue: 'one_sided' },
                 soil: { text: [['', 'Damp, dark, and crumbly. The pot has a drain hole.'], ['dot', 'Droopy. Yellow. Wet soil. Well, that was quick.']] },
                 cut:  { text: [['', 'A fresh, wet cut where the side shoot was.'], ['dot', 'That’s a front door.']] },
               },
@@ -543,10 +558,10 @@ const IH_DATA = {
                     { label: 'Can I see where the water goes?', goto: 'dye', requires: { moodIsNot: 'annoyed' } },
                     { label: 'Can I see where the water goes?', goto: 'refuse', requires: { not: { moodIsNot: 'annoyed' } } },
                     { label: 'Is anything different about this plant?', goto: 'different' },
-                    { label: 'What grew in it last year?', goto: 'last_year', requires: { nodeVisited: 'ines.different' } },
                   ],
                 },
-                often: { text: 'Every morning. Same as the other forty, and look at them.', revealsClue: 'waters' },
+                often: { text: 'Every morning. Same as the other forty, and look at them.', follow: [{ label: 'Even when the soil is still damp?', goto: 'damp' }] },
+                damp:  { text: 'It’s meant to be damp. I check it with my thumb every morning, and I’ve never had one float away.', revealsClue: 'waters' },
                 rude:  { text: 'You’ve been here one minute.', moodShift: -1 },
                 refuse: { text: 'You’re the expert. You tell me where it goes.', options: [{ label: 'Please. I’d like to be sure before I say anything else.', goto: 'dye' }, { label: 'Never mind.', goto: '__exit__' }] },
                 dye: {
@@ -554,7 +569,7 @@ const IH_DATA = {
                          ['', 'Dot shrinks a drop of it to match.']],
                   givesTool: 'dye', moodShift: 1,
                 },
-                different: { text: 'Same seed, same water. The pot’s from last year, soil and all. Good soil costs money.' },
+                different: { text: 'Same seed, same water. The pot’s from last year, soil and all. Good soil costs money.', follow: [{ label: 'What grew in it last year?', goto: 'last_year' }] },
                 last_year: { text: 'A tomato. It... also did this. (pause) Oh, I don’t like that.', revealsClue: 'old_soil', bonusInsight: true },
               },
             },
@@ -580,21 +595,29 @@ const IH_DATA = {
                 },
                 water: { text: 'It used to roar past. Now it dribbles. Only on this side, mind you. The far side is smug about it.' },
                 busy:  { text: 'I’m busy. I’ve been pushing plugs into the pipe all week. Don’t ask me why. Go and look.' },
-                wall:  { text: 'Something was climbing. I tried to wall it in. I think I was too late, and now I’m in the way as well.', revealsClue: 'plugs', bonusInsight: true },
+                wall:  { text: 'Something was climbing. I tried to wall it in.', follow: [{ label: 'Did it work?', goto: 'late' }] },
+                late:  { text: 'I think I was too late, and now I’m in the way as well.', revealsClue: 'plugs', bonusInsight: true },
                 drown: { text: 'Not that I’ve heard. Ask downstairs.' },
               },
             },
             stem_dye: {
               type: 'examination', tool: 'dye', speaker: 'Dye',
-              nodes: { start: {
-                text: [['', 'Blue rushes up the pipes on the right. On the left it climbs, slows, and stops.'],
-                       ['dot', 'Overwatered plants don’t do that. Go deeper. Use the dial on your suit. Gently. The last trainee was not gentle.']],
-                revealsClue: 'dye_stops', fx: { color: '#3b8cff', label: 'Dye: rises on the right, stops on the left' }, exitLabel: 'Put it away.' } },
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'One blue drop, ready to go. Which pipe gets it?',
+                  options: [{ label: 'A bright pipe on the right.', goto: 'right' }, { label: 'A dull pipe on the left.', goto: 'left' }] },
+                right: { text: [['', 'Blue rushes up the pipe and out of sight.'], ['dot', 'That’s what it’s meant to look like.']],
+                  fx: { color: '#3b8cff', label: 'Dye: rises up the right side' } },
+                left: {
+                  text: [['', 'The blue climbs, slows, and stops.'],
+                         ['dot', 'Overwatered plants don’t do that. Go deeper. Use the dial on your suit. Gently. The last trainee was not gentle.']],
+                  revealsClue: 'dye_stops', fx: { color: '#3b8cff', label: 'Dye: climbs the left side, then stops' } },
+              },
             },
             stem_stain: {
               type: 'examination', tool: 'stain', speaker: 'Stain',
               nodes: { start: { text: [['', 'A faint purple glow, somewhere behind the pipe wall. Nothing clear from out here.'], ['dot', 'Get inside the pipe with it. That one’s on the house.']],
-                refund: true, fx: { color: '#b05cff', label: 'Stain: a faint glow inside the pipe' }, exitLabel: 'Put it away.' } },
+                fx: { color: '#b05cff', label: 'Stain: a faint glow inside the pipe' }, exitLabel: 'Put it away.' } },
             },
           },
         },
@@ -632,13 +655,20 @@ const IH_DATA = {
             },
             pipe_stain: {
               type: 'examination', tool: 'stain', speaker: 'Stain',
-              nodes: { start: { text: 'The threads blaze purple, all the way down toward the roots. The round plugs stay amber.', revealsClue: 'blocked',
-                fx: { color: '#b05cff', label: 'Stain: threads glow purple, plugs stay amber' }, exitLabel: 'Put it away.' } },
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The Stain is loaded. Where do you aim?',
+                  options: [{ label: 'At the round amber plugs.', goto: 'plugs' }, { label: 'At the pale threads.', goto: 'threads' }, { label: 'At your sleeve.', goto: 'sleeve' }] },
+                plugs:   { text: [['', 'The plugs stay amber.'], ['dot', 'Not fungus, then. I’d say the plant made those itself.']], fx: { color: '#e0a030', label: 'Stain: the plugs stay amber' } },
+                threads: { text: 'The threads blaze purple, all the way down toward the roots. The round plugs between them stay amber.', revealsClue: 'blocked',
+                  fx: { color: '#b05cff', label: 'Stain: threads glow purple, plugs stay amber' } },
+                sleeve:  { text: [['', 'Your sleeve glows faintly purple.'], ['dot', 'I did say.']], fx: { color: '#b05cff', label: 'Stain: your sleeve, glowing' } },
+              },
             },
             pipe_dye: {
               type: 'examination', tool: 'dye', speaker: 'Dye',
               nodes: { start: { text: [['', 'The blue pools against the plugs and goes no further.'], ['dot', 'You knew that already. On the house.']],
-                refund: true, fx: { color: '#3b8cff', label: 'Dye: pools against the plugs' }, exitLabel: 'Put it away.' } },
+                fx: { color: '#3b8cff', label: 'Dye: pools against the plugs' }, exitLabel: 'Put it away.' } },
             },
           },
         },
@@ -660,18 +690,25 @@ const IH_DATA = {
                 },
                 trade:  { text: 'Minerals, for sugar. I give, the root gives. That is manners.' },
                 accuse: { text: 'I have fed this root since it was a hair. (The threads tighten.) Ask again, politely.', moodShift: -1 },
-                stranger: { text: 'A stranger. A fungus, but no cousin of mine. It was asleep in this soil before the root arrived. It slipped in where a new side root was breaking through, and it did not trade. It climbed.', revealsClue: 'stranger' },
+                stranger: { text: 'A stranger. A fungus, but no cousin of mine. It did not trade.', follow: [{ label: 'Where did it come from?', goto: 'climbed' }] },
+                climbed:  { text: 'It was asleep in this soil before the root arrived. It slipped in where a new side root was breaking through. Then it climbed.', revealsClue: 'stranger' },
               },
             },
             root_sniffer: {
               type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer',
-              nodes: { start: { text: [['', 'The bar fills nearly to the top.'], ['dot', 'So it isn’t Gerald’s trouble. Pity. I’d written the report.']], revealsClue: 'oxygen_ok',
-                fx: { color: '#59c8e8', label: 'Oxygen bar: nearly full' }, exitLabel: 'Put it away.' } },
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The sniffer blinks, ready. Where do you point it?',
+                  options: [{ label: 'At the violet threads.', goto: 'threads' }, { label: 'At a gap in the soil.', goto: 'gap' }] },
+                threads: { text: [['rhizo', 'I beg your pardon.'], ['dot', 'Not at people.']] },
+                gap: { text: [['', 'The bar fills nearly to the top.'], ['dot', 'So it isn’t Gerald’s trouble. Pity. I’d written the report.']], revealsClue: 'oxygen_ok',
+                  fx: { color: '#59c8e8', label: 'Oxygen bar: nearly full' } },
+              },
             },
             root_dye: {
               type: 'examination', tool: 'dye', speaker: 'Dye',
               nodes: { start: { text: [['', 'The blue slides into the root hairs and away upward. The roots are drinking.'], ['dot', 'So it gets in all right. Try higher up. On the house.']],
-                refund: true, fx: { color: '#3b8cff', label: 'Dye: goes in and up' }, exitLabel: 'Put it away.' } },
+                fx: { color: '#3b8cff', label: 'Dye: goes in and up' }, exitLabel: 'Put it away.' } },
             },
           },
         },
@@ -691,7 +728,8 @@ const IH_DATA = {
                     { label: 'Is it like this on the other side?', goto: 'other' },
                   ],
                 },
-                why:   { text: 'Water leaves through me. When nothing’s coming up, I shut. Standard procedure.', revealsClue: 'pores' },
+                why:   { text: 'Standard procedure.', follow: [{ label: 'Procedure for what?', goto: 'shut' }] },
+                shut:  { text: 'Water leaves through me. When nothing’s coming up, I shut. So does every pore on this side.', revealsClue: 'pores' },
                 air:   { text: 'It does. No air, no sugar. So I’d like this fixed before lunch.' },
                 other: { text: 'The other side is open for business. I hear about it constantly.' },
               },
@@ -699,7 +737,7 @@ const IH_DATA = {
             leaf_sniffer: {
               type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer',
               nodes: { start: { text: [['', 'The bar settles in the middle. Nothing strange in the air.'], ['dot', 'That tells us it’s a leaf. On the house.']],
-                refund: true, fx: { color: '#59c8e8', label: 'Oxygen bar: ordinary' }, exitLabel: 'Put it away.' } },
+                fx: { color: '#59c8e8', label: 'Oxygen bar: ordinary' }, exitLabel: 'Put it away.' } },
             },
           },
         },
