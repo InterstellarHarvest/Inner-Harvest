@@ -163,31 +163,29 @@ window.IH_FX = (function () {
 
   // ── Scale strip ─────────────────────────────────────────────────
   // A tape measure across the top. `level` is a power of ten in meters: -2 means the
-  // label reads "1 centimeter" and that distance is about a fifth of the strip.
+  // whole strip is 1 centimeter long. It has five numbered divisions, each cut in half.
   const stripCvs = $('scale-strip');
   const UNITS = [[-0.01, 'm', 'meter', 1], [-1.99, 'cm', 'centimeter', 1e-2], [-2.99, 'mm', 'millimeter', 1e-3], [-6.01, '\u03bcm', 'micrometer', 1e-6], [-99, 'nm', 'nanometer', 1e-9]];
   let stripLevel = 0, stripRAF = null;
   function drawStrip(level) {
-    const c = stripCvs.getContext('2d'), W = stripCvs.width, H = stripCvs.height, perPx = Math.pow(10, level) / 200;
+    const c = stripCvs.getContext('2d'), W = stripCvs.width, H = stripCvs.height, FROM = 16, LONG = W - 24;
     stripLevel = level;
     c.fillStyle = '#d9cf96'; c.fillRect(0, 0, W, H);
     c.fillStyle = '#a89c62'; c.fillRect(0, H - 3, W, 3);
     const near = Math.round(level), u = UNITS.find(v => near > v[0] - 0.02), n = Math.round(Math.pow(10, near) / u[3]);
     const label = n + ' ' + u[2] + (n > 1 ? 's' : '');
     c.font = '34px VT323, monospace';
-    const room = W - c.measureText(label).width - 90;   // numbers stop before the label
+    const room = W - c.measureText(label).width - 60;   // numbers stop before the label
     c.fillStyle = '#23291f'; c.textAlign = 'center';
-    for (let k = Math.floor(level) - 2; k <= Math.ceil(level) + 1; k++) {
-      const gap = Math.pow(10, k) / perPx, unit = UNITS.find(u => k > u[0] - 0.02);
+    c.font = '29px VT323, monospace';
+    for (let k = Math.floor(level) - 2; k <= Math.ceil(level); k++) {   // marks 10^k meters apart
+      const gap = Math.pow(10, k - level) * LONG, unit = UNITS.find(v => k > v[0] - 0.02);
       if (gap < 12) continue;
-      for (let i = 0; i * gap < W; i++) {
+      for (let i = 0; i * gap <= LONG + 1; i++) {
         if (i && i % 10 === 0) continue;                // the next size up draws this one
-        const x = i * gap + 16;
-        c.fillRect(x - 1.5, 0, gap > 90 ? 4 : 2, Math.min(18, 7 + gap * 0.055));
-        if (gap >= 90 && gap < 900 && i && x < room) {
-          c.font = '29px VT323, monospace';
-          c.fillText(Math.round(i * Math.pow(10, k) / unit[3] * 1000) / 1000 + ' ' + unit[1], x, 41);
-        }
+        const x = FROM + i * gap, numbered = i % 2 === 0, tall = numbered || gap > LONG / 2;
+        c.fillRect(x - 2, 0, tall ? 4 : 2, Math.min(tall ? 18 : 10, 6 + gap * 0.13));
+        if (numbered && i && gap >= 45 && gap < 450 && x < room) c.fillText(Math.round(i * Math.pow(10, k) / unit[3] * 10) / 10 + ' ' + unit[1], x, 41);
       }
     }
     c.font = '34px VT323, monospace';
