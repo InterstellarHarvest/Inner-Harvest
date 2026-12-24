@@ -3,7 +3,7 @@
 // Story text follows the script draft for the prologue and Case 1.
 // ALL ART IS PLACEHOLDER. A scene written as { label, note, color } is drawn by the
 // engine as a labeled box. To use real art, replace it with a path such as
-// 'art/scene/lobby.png' (240x258 pixels). A character with no `sprites` gets a labeled
+// 'art/scene/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
 // portrait box; give them sprites: { sheet: 'art/npc/len.png' } once a sheet exists.
 
 // Frame positions for portrait sheets in art/npc, by path: the talking frames in order,
@@ -87,7 +87,7 @@ const IH_DATA = {
   //   cutscenes: { name: { speaker, nodes } }   the same nodes as sources, below
   //   locations: { id, label, scene, scale, info, sources, map?, parent?, subtitle?, requires?, lockHint?,
   //                outside?, enter?, deeper?, arrive?, leaveGuard?, livingBg?, ambientFx?, starWindow? }
-  //              scale      size shown on the strip, as a power of ten in meters (-2 = 1 centimeter)
+  //              scale      size shown on the strip, as a power of ten in meters (0 = 1 meter, -2 = 1 centimeter)
   //              parent     makes it a sub-area, listed under its parent on the map once visited
   //              outside    the normal-size scene; the map button does not work there
   //              enter      { to, x, y, label, requires?, warn?, cutscene? }  how you get inside
@@ -226,7 +226,7 @@ const IH_DATA = {
           speaker: 'The lobby',
           nodes: {
             start: {
-              scene: { label: 'The lobby', note: 'You, normal size again, and damp', color: '#4b4757' }, move: 'grow', scale: -1,
+              scene: { label: 'The lobby', note: 'You, normal size again, and damp', color: '#4b4757' }, move: 'grow', scale: 0,
               text: [['', 'You ride a droplet off the edge of a leaf. You’re standing in the lobby, damp.'],
                      ['you', 'Everyone’s been watering him. All four of you.'],
                      ['', 'Len and the Director look at each other.'],
@@ -260,7 +260,7 @@ const IH_DATA = {
       },
       locations: [
         {
-          id: 'lobby', label: 'Lobby', outside: true, scale: -1,
+          id: 'lobby', label: 'Lobby', outside: true, scale: 0,
           scene: { label: 'The lobby', note: 'No windows, one buzzing lamp. “Gerald,” a peace lily, slumps in a big pot under his Employee of the Month plaques', color: '#3f3b4a' },
           info: 'The plant at normal size, and the people who love him too much.',
           map: { box: [330, 14, 130, 34] },
@@ -476,7 +476,7 @@ const IH_DATA = {
           speaker: 'The greenhouse',
           nodes: {
             start: {
-              scene: { label: 'The greenhouse', note: 'Full size again, beside Ines and the sick tomato', color: '#4b5a3a' }, move: 'grow', scale: -1,
+              scene: { label: 'The greenhouse', note: 'Full size again, beside Ines and the sick tomato', color: '#4b5a3a' }, move: 'grow', scale: 0,
               text: [['', 'You ride a droplet off a leaf on the healthy side and land in the greenhouse at full size.'],
                      ['you', 'It wasn’t the watering. A fungus was living in the old soil. It got into the roots and blocked the pipes.'],
                      ['ines', 'So it wasn’t me.']],
@@ -525,7 +525,7 @@ const IH_DATA = {
       },
       locations: [
         {
-          id: 'greenhouse', label: 'Greenhouse', outside: true, scale: -1,
+          id: 'greenhouse', label: 'Greenhouse', outside: true, scale: 0,
           scene: { label: 'The greenhouse', note: 'Rows of healthy tomatoes. In front, one droops in a clay pot', color: '#46603f' },
           info: 'The plant at normal size, with Ines and forty healthy tomatoes.',
           map: { box: [330, 14, 130, 34] },

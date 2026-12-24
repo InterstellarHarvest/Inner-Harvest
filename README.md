@@ -18,7 +18,7 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `js/effects.js` | Placeholder scenes, travel and shrinking animations, the scale strip, and scene effects such as glow and water |
 | `css/style.css` | Layout and looks. The color palette is at the top. |
 | `index.html` | Page layout and handbook text |
-| `art/` | Icons and badges. New scenes should be 240×258, and portraits 96×96 frames. |
+| `art/` | Icons and badges. New scenes should be 240×266, and portraits 96×96 frames. |
 | `fonts/` | Press Start 2P and VT323, both under the SIL Open Font License |
 
 ## Adding art

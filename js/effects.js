@@ -20,7 +20,7 @@ window.IH_FX = (function () {
   // ── Placeholder scenes ──────────────────────────────────────────
   // A scene is a picture path, or { label, note, color } while there is no art for it yet.
   // Those are drawn once as a labeled box and used like any other picture.
-  const VIEW_W = 480, VIEW_H = 516;         // the scene window, twice the 240x258 scene art
+  const VIEW_W = 480, VIEW_H = 532;         // the scene window, twice the 240x266 scene art
   const drawn = {};
   function sceneSrc(scene) {
     if (!scene || typeof scene === 'string') return scene;
@@ -165,13 +165,17 @@ window.IH_FX = (function () {
   // A tape measure across the top. `level` is a power of ten in meters: -2 means the
   // label reads "1 centimeter" and that distance is about a fifth of the strip.
   const stripCvs = $('scale-strip');
-  const UNITS = [[-1.99, 'cm', 'centimeter', 1e-2], [-2.99, 'mm', 'millimeter', 1e-3], [-6.01, '\u03bcm', 'micrometer', 1e-6], [-99, 'nm', 'nanometer', 1e-9]];
-  let stripLevel = -1, stripRAF = null;
+  const UNITS = [[-0.01, 'm', 'meter', 1], [-1.99, 'cm', 'centimeter', 1e-2], [-2.99, 'mm', 'millimeter', 1e-3], [-6.01, '\u03bcm', 'micrometer', 1e-6], [-99, 'nm', 'nanometer', 1e-9]];
+  let stripLevel = 0, stripRAF = null;
   function drawStrip(level) {
     const c = stripCvs.getContext('2d'), W = stripCvs.width, H = stripCvs.height, perPx = Math.pow(10, level) / 200;
     stripLevel = level;
     c.fillStyle = '#d9cf96'; c.fillRect(0, 0, W, H);
-    c.fillStyle = '#a89c62'; c.fillRect(0, H - 6, W, 6);
+    c.fillStyle = '#a89c62'; c.fillRect(0, H - 3, W, 3);
+    const near = Math.round(level), u = UNITS.find(v => near > v[0] - 0.02), n = Math.round(Math.pow(10, near) / u[3]);
+    const label = n + ' ' + u[2] + (n > 1 ? 's' : ''), boxed = stripCvs.dataset.label === 'box';
+    c.font = '34px VT323, monospace';
+    const room = W - (boxed ? 284 : c.measureText(label).width + 40) - 50;   // numbers stop before the label
     c.fillStyle = '#23291f'; c.textAlign = 'center';
     for (let k = Math.floor(level) - 2; k <= Math.ceil(level) + 1; k++) {
       const gap = Math.pow(10, k) / perPx, unit = UNITS.find(u => k > u[0] - 0.02);
@@ -179,17 +183,22 @@ window.IH_FX = (function () {
       for (let i = 0; i * gap < W; i++) {
         if (i && i % 10 === 0) continue;                // the next size up draws this one
         const x = i * gap + 16;
-        c.fillRect(x - 1.5, 0, gap > 90 ? 4 : 2, Math.min(42, 8 + gap * 0.13));
-        if (gap >= 90 && gap < 900 && i && x < 620) {
-          c.font = '30px VT323, monospace';
-          c.fillText(Math.round(i * Math.pow(10, k) / unit[3] * 1000) / 1000 + ' ' + unit[1], x, 68);
+        c.fillRect(x - 1.5, 0, gap > 90 ? 4 : 2, Math.min(18, 7 + gap * 0.055));
+        if (gap >= 90 && gap < 900 && i && x < room) {
+          c.font = '29px VT323, monospace';
+          c.fillText(Math.round(i * Math.pow(10, k) / unit[3] * 1000) / 1000 + ' ' + unit[1], x, 41);
         }
       }
     }
-    const near = Math.round(level), u = UNITS.find(v => near > v[0] - 0.02), n = Math.round(Math.pow(10, near) / u[3]);
-    const label = n + ' ' + u[2] + (n > 1 ? 's' : '');
-    c.fillStyle = '#12302b'; c.fillRect(W - 284, 0, 284, H);
-    c.fillStyle = '#7ff0cd'; c.font = '36px VT323, monospace'; c.fillText(label, W - 142, 50);
+    c.font = '34px VT323, monospace';
+    if (boxed) {
+      c.fillStyle = '#12302b'; c.fillRect(W - 284, 0, 284, H);
+      c.fillStyle = '#7ff0cd'; c.fillText(label, W - 142, 34);
+    } else {
+      c.textAlign = 'right';
+      c.fillStyle = c.strokeStyle = '#0b5a47'; c.lineWidth = 1;
+      c.fillText(label, W - 16, 41); c.strokeText(label, W - 16, 41);
+    }
     stripCvs.setAttribute('aria-label', 'Scale: ' + label);
   }
   function scaleTo(level, ms) {

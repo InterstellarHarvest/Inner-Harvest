@@ -1166,7 +1166,7 @@ body {
 #map-btn.off { color: var(--accent-faint); background: none; border-color: var(--accent-faint); }
 #location-path { font-size: 20px; color: var(--accent-light); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #location-path span { color: var(--accent-dim); }
-#scale-strip { display: block; width: 476px; height: 40px; flex-shrink: 0; }
+#scale-strip { display: block; width: 476px; height: 24px; flex-shrink: 0; }
 
 /* ── On top of the scene ── */
 #scene-img.placeholder { image-rendering: auto; }
