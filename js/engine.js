@@ -993,6 +993,7 @@
   }
   function playEnding() {
     STATE.currentLocation = CASE.locations.find(l => l.outside).id;
+    $('location-subtitle').textContent = currentLocation().label;
     saveState();
     if (!CASE.ending || hasFlag('ending_seen')) { showSolved(); return; }
     playCutscene('cut_' + CASE.ending, () => { setFlag('ending_seen'); showSolved(); });
