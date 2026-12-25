@@ -367,13 +367,13 @@
     const letters = lines.map(l => Array.from(l.text)), total = letters.reduce((n, l) => n + l.length, 0);
     const named = new Set(lines.map(l => l.who).filter(Boolean)).size > 1;
     const tape = target.classList.contains('tape-text');
-    // Plant voices: the whole line grows in as leaf letters, waits, then turns into words.
-    const plant = lines.map(l => (IH_DATA.cast[l.who] || {}).voice === 'plant');
-    let grown = 0, wait = 0;                            // leaf letters showing on the current line; ticks left to wait
+    // Plant and fungus voices: the whole line grows in as signs, waits, then turns into words.
+    const voice = lines.map(l => (IH_DATA.cast[l.who] || {}).voice);
+    let grown = 0, wait = 0;                            // signs showing on the current line; ticks left to wait
     const lineHtml = (i, n) => {
       const who = lines[i].who, said = letters[i].slice(0, n);
       let body = escHtml((tape && !typedAll ? breakUp(said, () => 0.12, Math.max(n - 8, breakFrom)) : said).join(''));
-      if (plant[i] && n !== undefined && !typedAll) body = leafLine(letters[i], n, grown);
+      if (voice[i] && n !== undefined && !typedAll) body = signLine(letters[i], n, grown, voice[i]);
       else if (glow) body = body.replace(new RegExp('\\b' + glow + '\\b'), '<span class="glow-word">$&</span>');
       return '<p' + (who ? '' : ' class="scene-line"') + '>' + (named && who ? '<b class="line-name">' + escHtml(castName(who)) + ':</b> ' : '') + body;
     };
@@ -386,20 +386,20 @@
     const draw = () => {
       const [i, left] = spot();
       target.innerHTML = lines.slice(0, i).map((l, k) => lineHtml(k) + '</p>').join('') +
-        lineHtml(i, left) + (typedAll ? '' : plant[i] ? '<span class="typewriter-cursor" hidden></span>' : '<span class="typewriter-cursor"></span>') + '</p>';
+        lineHtml(i, left) + (typedAll ? '' : voice[i] ? '<span class="typewriter-cursor" hidden></span>' : '<span class="typewriter-cursor"></span>') + '</p>';
       if (i !== shown) { shown = i; onLine(lines[i].who); }
-      translating(!typedAll && plant[i]);
+      translating(!typedAll && !!voice[i]);
       infoArea.scrollTop = infoArea.scrollHeight;
     };
     const finish = () => { stopTypewriter(); typedAll = true; typedCount = total; draw(); infoArea.scrollTop = 0; onDone(); };
     if (startAt === -1) { finish(); return; }
     typedCount = Math.min(startAt || 0, total);
     typedAll = false;
-    grown = spot()[1] ? Infinity : 0;                   // coming back mid-line: it is already in leaves
+    grown = spot()[1] ? Infinity : 0;                   // coming back mid-line: it is already in signs
     draw();
     startTyping(28, () => {
       const [i, left] = spot();
-      if (plant[i] && !left && typedCount < total) {
+      if (voice[i] && !left && typedCount < total) {
         if (grown < letters[i].length) { grown += Math.max(1, Math.ceil(letters[i].length / 24)); wait = 14; draw(); return; }
         if (wait-- > 0) return;
       }
@@ -410,28 +410,40 @@
     }, finish);
   }
 
-  // Suit translator: every letter is a small vine whose leaves sit in different spots, so
-  // the same word always looks the same.
-  const vines = {};
-  function vine(ch) {
-    if (vines[ch]) return vines[ch];
-    const n = ch.toUpperCase().charCodeAt(0) - 64;
-    if (!(n >= 1 && n <= 26)) return vines[ch] = '<span class="vine"></span>';
+  // Suit translator: every letter is a small drawn sign with five spots, worth 1, 2, 4, 8 and
+  // 16 from the top. The filled spots add up to the letter's place in the alphabet, so the
+  // same word always looks the same. Plants have a vine with leaves; fungi, a thread with spores.
+  const SIGNS = {
+    plant: {
+      stem: [4, 4, 5, 5, 4, 4, 3, 3, 4, 4, 5, 4].map((x, y) => [x, y + 1]),
+      spot: [[1, 1], [2, 0], [3, 0], [2, 1], [3, -1], [4, -1]]
+    },
+    fungus: {
+      stem: [4, 4, 5, 5, 4, 3, 3, 4, 5, 5, 4, 3, 3, 4].map((x, y) => [x, y]),
+      spot: [[1, 0], [2, 0], [3, -1], [3, 0], [3, 1], [4, 0]]
+    }
+  };
+  const signs = {};             // drawn once, then reused
+  function sign(ch, voice) {
+    const key = voice + ch;
+    if (signs[key]) return signs[key];
+    const n = ch.toUpperCase().charCodeAt(0) - 64, look = SIGNS[voice];
+    if (!(n >= 1 && n <= 26)) return signs[key] = '<span class="sign"></span>';
     let d = '';
     const dot = (x, y) => { d += 'M' + x + ' ' + y + 'h1v1h-1z'; };
-    [4, 4, 5, 5, 4, 4, 3, 3, 4, 4, 5, 4].forEach((x, y) => dot(x, y + 1));
+    look.stem.forEach(([x, y]) => dot(x, y));
     [[1, 2], [-1, 4], [1, 6], [-1, 8], [1, 10]].forEach(([side, y], bit) => {
-      if (n >> bit & 1) [[1, 1], [2, 0], [3, 0], [2, 1], [3, -1], [4, -1]].forEach(([a, b]) => dot(4 + side * a, y + b));
+      if (n >> bit & 1) look.spot.forEach(([a, b]) => dot(4 + side * a, y + b));
     });
-    return vines[ch] = '<svg class="vine" viewBox="0 0 9 14" aria-hidden="true"><path d="' + d + '"/></svg>';
+    return signs[key] = '<svg class="sign ' + voice + '" viewBox="0 0 9 14" aria-hidden="true"><path d="' + d + '"/></svg>';
   }
-  // A line whose first `done` letters are words and whose next ones, up to `grown`, are vines.
-  // Each vine is as wide as a letter, so nothing moves when it turns into one.
-  function leafLine(chars, done, grown) {
-    let html = '<span class="leaf-word">';
+  // A line whose first `done` letters are words and whose next ones, up to `grown`, are signs.
+  // Each sign is as wide as a letter, so nothing moves when it turns into one.
+  function signLine(chars, done, grown, voice) {
+    let html = '<span class="sign-word">';
     chars.forEach((ch, i) => {
-      if (/\s/.test(ch)) html += '</span>' + ch + '<span class="leaf-word">';
-      else html += i < done ? escHtml(ch) : i < grown ? vine(ch) : '<span class="vine"></span>';
+      if (/\s/.test(ch)) html += '</span>' + ch + '<span class="sign-word">';
+      else html += i < done ? escHtml(ch) : i < grown ? sign(ch, voice) : '<span class="sign"></span>';
     });
     return html + '</span>';
   }
@@ -443,12 +455,12 @@
   // Something that isn't a cell: one big vine draws itself after a long silence, then speaks.
   function slowSignal(target, text, onDone) {
     translating(true);
-    target.innerHTML = '<div class="vine-row"></div>';
+    target.innerHTML = '<div class="sign-row"></div>';
     typedAll = false; typedCount = 0;
     const row = target.firstChild, finish = () => { stopTypewriter(); translating(false); onDone(); };
     let ticks = 0;
     startTyping(1100, () => {
-      if (++ticks === 2) row.innerHTML = vine(text[0]);
+      if (++ticks === 2) row.innerHTML = sign(text[0], 'plant');
       else if (ticks > 2) finish();
     }, finish);
   }

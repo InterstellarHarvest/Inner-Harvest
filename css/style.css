@@ -1278,11 +1278,12 @@ body {
 }
 .dialogue-option.asked { color: #7b8798; background: none; }
 .dialogue-option.asked::before { color: #4a5a6c; }
-/* A leaf letter takes exactly the room of the letter it turns into. */
-.leaf-word { white-space: nowrap; }
-.vine { display: inline-block; width: 1ch; height: 22px; margin-right: 0.5px; vertical-align: -5px; overflow: visible; fill: var(--accent); }
-.vine-row { min-height: 72px; padding-top: 12px; }
-.vine-row .vine { width: auto; height: 34px; vertical-align: middle; animation: fadeIn 0.3s ease-out; }
+/* A leaf or spore letter takes exactly the room of the letter it turns into. */
+.sign-word { white-space: nowrap; }
+.sign { display: inline-block; width: 1ch; height: 22px; margin-right: 0.5px; vertical-align: -5px; overflow: visible; fill: var(--accent); }
+.sign.fungus { fill: #c9a2f5; }
+.sign-row { min-height: 72px; padding-top: 12px; }
+.sign-row .sign { width: auto; height: 34px; vertical-align: middle; animation: fadeIn 0.3s ease-out; }
 .field-note-extra { display: block; color: var(--accent); }
 
 /* ── Diagnosis board ── */
@@ -1316,5 +1317,5 @@ body {
 .board-need { font-size: 19px; color: #8898a8; line-height: 1.1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .tape-text, .scene-spot, #scene-test i, .map-you, .vine, .speaker-portrait.talking .portrait-box { animation: none; }
+  .tape-text, .scene-spot, #scene-test i, .map-you, .sign, .speaker-portrait.talking .portrait-box { animation: none; }
 }

@@ -63,7 +63,8 @@ const IH_DATA = {
     ending: { title: 'End of the test build' },
   },
 
-  // Everyone who speaks. `portrait` is the label on their placeholder box.
+  // Everyone who speaks. `portrait` is the label on their placeholder box. `voice` (plant or
+  // fungus) shows their lines as leaf or spore letters first, then translates them.
   cast: {
     you:       { name: 'Dr. {name}', role: 'You' },
     dot:       { name: 'Dot', role: 'Your operator' },
@@ -74,7 +75,7 @@ const IH_DATA = {
     leaf_cell: { name: 'Leaf cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant' },
     stem_cell: { name: 'Stem cell', role: 'Tomato stem', voice: 'plant' },
     garda:     { name: 'Garda', role: 'Leaf pore guard cell', voice: 'plant' },
-    rhizo:     { name: 'Rhizo', role: 'Friendly root fungus', voice: 'plant' },
+    rhizo:     { name: 'Rhizo', role: 'Friendly root fungus', voice: 'fungus' },
     translator:{ name: 'Translator', role: 'No speaker found' },
   },
 
