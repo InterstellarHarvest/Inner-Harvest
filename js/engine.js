@@ -410,17 +410,26 @@
     }, finish);
   }
 
-  // Suit translator: every letter is a small drawn sign with five spots, worth 1, 2, 4, 8 and
-  // 16 from the top. The filled spots add up to the letter's place in the alphabet, so the
-  // same word always looks the same. Plants have a vine with leaves; fungi, a thread with spores.
+  // Suit translator: every letter is a small drawn sign with five parts, worth 1, 2, 4, 8 and
+  // 16. The parts that show add up to the letter's place in the alphabet, so the same word
+  // always looks the same. Drawn as runs of pixels, [x, y, width], on a 9 by 14 grid.
+  const leaf = (side, y) => [[1, 1], [2, 0], [3, 0], [2, 1], [3, -1], [4, -1]].map(([a, b]) => [4 + side * a, y + b, 1]);
   const SIGNS = {
+    // A vine. Parts: its leaves, from the top down.
     plant: {
-      stem: [4, 4, 5, 5, 4, 4, 3, 3, 4, 4, 5, 4].map((x, y) => [x, y + 1]),
-      spot: [[1, 1], [2, 0], [3, 0], [2, 1], [3, -1], [4, -1]]
+      base: [4, 4, 5, 5, 4, 4, 3, 3, 4, 4, 5, 4].map((x, y) => [x, y + 1, 1]),
+      parts: [leaf(1, 2), leaf(-1, 4), leaf(1, 6), leaf(-1, 8), leaf(1, 10)]
     },
+    // A mushroom on a thread that runs on into the next letter. Parts: a wide cap, a second
+    // mushroom, then the left, middle and right threads below.
     fungus: {
-      stem: [4, 4, 5, 5, 4, 3, 3, 4, 5, 5, 4, 3, 3, 4].map((x, y) => [x, y]),
-      spot: [[1, 0], [2, 0], [3, -1], [3, 0], [3, 1], [4, 0]]
+      base: [[3, 3, 1], [3, 4, 1], [3, 5, 1], [3, 6, 1], [3, 7, 1], [-1, 8, 11]],
+      caps: [[2, 1, 3], [1, 2, 5]],
+      parts: [[], [[7, 6, 1], [7, 7, 1]],
+        [[1, 9, 1], [0, 10, 1], [1, 11, 1], [0, 12, 1]],
+        [[4, 9, 1], [4, 10, 1], [3, 11, 1], [5, 11, 1], [3, 12, 1], [5, 12, 1], [5, 13, 1]],
+        [[7, 9, 1], [8, 10, 1], [7, 11, 1], [8, 12, 1]]],
+      partCaps: [[[1, 0, 5], [0, 1, 7], [0, 2, 7]], [[6, 5, 3], [7, 4, 1]]]
     }
   };
   const signs = {};             // drawn once, then reused
@@ -429,13 +438,12 @@
     if (signs[key]) return signs[key];
     const n = ch.toUpperCase().charCodeAt(0) - 64, look = SIGNS[voice];
     if (!(n >= 1 && n <= 26)) return signs[key] = '<span class="sign"></span>';
-    let d = '';
-    const dot = (x, y) => { d += 'M' + x + ' ' + y + 'h1v1h-1z'; };
-    look.stem.forEach(([x, y]) => dot(x, y));
-    [[1, 2], [-1, 4], [1, 6], [-1, 8], [1, 10]].forEach(([side, y], bit) => {
-      if (n >> bit & 1) look.spot.forEach(([a, b]) => dot(4 + side * a, y + b));
-    });
-    return signs[key] = '<svg class="sign ' + voice + '" viewBox="0 0 9 14" aria-hidden="true"><path d="' + d + '"/></svg>';
+    const path = (base, parts, cls) => {
+      const runs = (parts || []).reduce((all, part, i) => n >> i & 1 ? all.concat(part) : all, base || []);
+      return runs.length ? '<path class="' + cls + '" d="' + runs.map(([x, y, w]) => 'M' + x + ' ' + y + 'h' + w + 'v1h-' + w + 'z').join('') + '"/>' : '';
+    };
+    return signs[key] = '<svg class="sign ' + voice + '" viewBox="0 0 9 14" aria-hidden="true">' +
+      path(look.base, look.parts, 'line') + path(look.caps, look.partCaps, 'cap') + '</svg>';
   }
   // A line whose first `done` letters are words and whose next ones, up to `grown`, are signs.
   // Each sign is as wide as a letter, so nothing moves when it turns into one.
