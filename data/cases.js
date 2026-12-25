@@ -70,11 +70,11 @@ const IH_DATA = {
     halloway:  { name: 'Director Halloway', role: 'Runs the Bureau', portrait: 'Halloway' },
     len:       { name: 'Len', role: 'Front desk' },
     ines:      { name: 'Ines Marlow', role: 'Tomato grower', portrait: 'Ines' },
-    root_cell: { name: 'Root cell', role: 'In \u201cGerald\u201d the plant' },
-    leaf_cell: { name: 'Leaf cell', role: 'In \u201cGerald\u201d the plant' },
-    stem_cell: { name: 'Stem cell', role: 'Tomato stem' },
-    garda:     { name: 'Garda', role: 'Leaf pore guard cell' },
-    rhizo:     { name: 'Rhizo', role: 'Friendly root fungus' },
+    root_cell: { name: 'Root cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant' },
+    leaf_cell: { name: 'Leaf cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant' },
+    stem_cell: { name: 'Stem cell', role: 'Tomato stem', voice: 'plant' },
+    garda:     { name: 'Garda', role: 'Leaf pore guard cell', voice: 'plant' },
+    rhizo:     { name: 'Rhizo', role: 'Friendly root fungus', voice: 'plant' },
     translator:{ name: 'Translator', role: 'No speaker found' },
   },
 
@@ -94,10 +94,9 @@ const IH_DATA = {
   //              deeper     { to, x, y, label }                x and y are percent of the scene
   //              arrive     cutscene played the first time you get there
   //              leaveGuard { source, unlessFlag, requires? }  plays before you may leave
-  //   sources:   { type, who | speaker, label, tool?, signal?, temper?, startMood?, requires?, bye?, nodes }
+  //   sources:   { type, who | speaker, label, tool?, temper?, startMood?, requires?, bye?, nodes }
   //              type is conversation, examination, terminal, archive or tape (an old recording)
   //              tool puts it in the tool tray instead of the button grid
-  //              signal shows leaf symbols before the first line (the suit translator)
   //              nodes begin at `start`. On a return visit a character opens with `again`, or with
   //              `done` once every question on offer has been heard to the end
   //   nodes:     { text, options? | follow? | next? | exitLabel?, revealsClue?, givesTool?, setsFlag?, moodShift?,
@@ -115,6 +114,7 @@ const IH_DATA = {
   //              a node with no options, next or exitLabel offers the start node's options again
   //              fx: { color, label } plays over the scene
   //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
+  //              signal: 'slow' puts a long silence and one big vine before the first line
   //              glitch: once typed, the text breaks up and this many characters of static follow it
   //              steady: letters up to the end of this phrase never change; the damage grows after it
   //              countsAs: 'source.step' marks another step as heard too, so it isn't offered as new
@@ -223,7 +223,7 @@ const IH_DATA = {
           who: 'root_cell',
           nodes: {
             start: {
-              signal: true, glow: 'We', setsFlag: 'heard_we', countsAs: 'root_cell.long',
+              glow: 'We', setsFlag: 'heard_we', countsAs: 'root_cell.long',
               text: [['root_cell', 'It’s been like this since the fourth can. We remember the fourth can.'],
                      ['you', 'Dot? It’s one cell. It just said “we.”'],
                      ['dot', 'It does that.'],
@@ -341,7 +341,7 @@ const IH_DATA = {
           leaveGuard: { source: 'fourth_can', unlessFlag: 'heard_we', requires: { nodeVisited: 'root_cell.start' } },
           sources: {
             root_cell: {
-              type: 'conversation', who: 'root_cell', label: 'Talk to a root cell', signal: true, temper: 'patient',
+              type: 'conversation', who: 'root_cell', label: 'Talk to a root cell', temper: 'patient',
               nodes: {
                 again: { text: 'Oh. You again. Forgive me if I don’t wave.' },
                 done:  { text: 'That’s all I have the breath for. Sorry.' },
@@ -384,7 +384,7 @@ const IH_DATA = {
           info: 'Leaves make the plant’s food from light. They stay firm only when enough water reaches them.',
           sources: {
             leaf_cell: {
-              type: 'conversation', who: 'leaf_cell', label: 'Talk to a leaf cell', signal: true, temper: 'patient',
+              type: 'conversation', who: 'leaf_cell', label: 'Talk to a leaf cell', temper: 'patient',
               nodes: {
                 again: { text: 'Was that rain? No. It’s you.' },
                 done:  { text: 'I’ve told you everything. Do send some water, if you find any.' },
@@ -602,7 +602,7 @@ const IH_DATA = {
           deeper: { to: 'pipe', x: 27, y: 54, label: 'Go deeper: water pipe', button: 'Go deeper' },
           sources: {
             stem_cell: {
-              type: 'conversation', who: 'stem_cell', label: 'Talk to a stem cell', signal: true, temper: 'patient',
+              type: 'conversation', who: 'stem_cell', label: 'Talk to a stem cell', temper: 'patient',
               nodes: {
                 again: { text: 'Still here? Mind the pipe.' },
                 done:  { text: 'I’ve nothing else for you just now. I’ve a pipe to mind.' },
@@ -700,7 +700,7 @@ const IH_DATA = {
           info: 'Fine hairs pull water in from the soil, among countless microbes. Some of them are good company.',
           sources: {
             rhizo: {
-              type: 'conversation', who: 'rhizo', label: 'Talk to Rhizo', signal: true, temper: 'prickly',
+              type: 'conversation', who: 'rhizo', label: 'Talk to Rhizo', temper: 'prickly',
               nodes: {
                 again: { text: 'You again, small one. I am still trading.' },
                 done:  { text: 'You have had all my answers. Go gently. That is manners too.' },
@@ -742,7 +742,7 @@ const IH_DATA = {
           info: 'Leaves make food from light. Tiny pores underneath let air in and water out.',
           sources: {
             garda: {
-              type: 'conversation', who: 'garda', label: 'Talk to Garda', signal: true, temper: 'patient',
+              type: 'conversation', who: 'garda', label: 'Talk to Garda', temper: 'patient',
               nodes: {
                 again: { text: 'Back again? Pore’s still closed.' },
                 done:  { text: 'That’s my full statement. Move along.' },

@@ -367,54 +367,89 @@
     const letters = lines.map(l => Array.from(l.text)), total = letters.reduce((n, l) => n + l.length, 0);
     const named = new Set(lines.map(l => l.who).filter(Boolean)).size > 1;
     const tape = target.classList.contains('tape-text');
+    // Plant voices: the whole line grows in as leaf letters, waits, then turns into words.
+    const plant = lines.map(l => (IH_DATA.cast[l.who] || {}).voice === 'plant');
+    let grown = 0, wait = 0;                            // leaf letters showing on the current line; ticks left to wait
     const lineHtml = (i, n) => {
       const who = lines[i].who, said = letters[i].slice(0, n);
       let body = escHtml((tape && !typedAll ? breakUp(said, () => 0.12, Math.max(n - 8, breakFrom)) : said).join(''));
-      if (glow) body = body.replace(new RegExp('\\b' + glow + '\\b'), '<span class="glow-word">$&</span>');
+      if (plant[i] && n !== undefined && !typedAll) body = leafLine(letters[i], n, grown);
+      else if (glow) body = body.replace(new RegExp('\\b' + glow + '\\b'), '<span class="glow-word">$&</span>');
       return '<p' + (who ? '' : ' class="scene-line"') + '>' + (named && who ? '<b class="line-name">' + escHtml(castName(who)) + ':</b> ' : '') + body;
+    };
+    const spot = () => {                                // the line being typed, and how much of it is done
+      let i = 0, left = typedCount;
+      while (i < lines.length - 1 && left >= letters[i].length) left -= letters[i++].length;
+      return [i, left];
     };
     let shown = -1;
     const draw = () => {
-      let i = 0, left = typedCount;
-      while (i < lines.length - 1 && left >= letters[i].length) left -= letters[i++].length;
+      const [i, left] = spot();
       target.innerHTML = lines.slice(0, i).map((l, k) => lineHtml(k) + '</p>').join('') +
-        lineHtml(i, left) + (typedAll ? '' : '<span class="typewriter-cursor"></span>') + '</p>';
+        lineHtml(i, left) + (typedAll ? '' : plant[i] ? '<span class="typewriter-cursor" hidden></span>' : '<span class="typewriter-cursor"></span>') + '</p>';
       if (i !== shown) { shown = i; onLine(lines[i].who); }
+      translating(!typedAll && plant[i]);
       infoArea.scrollTop = infoArea.scrollHeight;
     };
     const finish = () => { stopTypewriter(); typedAll = true; typedCount = total; draw(); infoArea.scrollTop = 0; onDone(); };
     if (startAt === -1) { finish(); return; }
     typedCount = Math.min(startAt || 0, total);
     typedAll = false;
+    grown = spot()[1] ? Infinity : 0;                   // coming back mid-line: it is already in leaves
     draw();
-    startTyping(28, () => { if (typedCount < total) { typedCount++; draw(); } else finish(); }, finish);
+    startTyping(28, () => {
+      const [i, left] = spot();
+      if (plant[i] && !left && typedCount < total) {
+        if (grown < letters[i].length) { grown += Math.max(1, Math.ceil(letters[i].length / 24)); wait = 14; draw(); return; }
+        if (wait-- > 0) return;
+      }
+      if (typedCount >= total) { finish(); return; }
+      typedCount++;
+      if (spot()[0] !== i) grown = 0;
+      draw();
+    }, finish);
   }
 
   // Suit translator: every letter is a small vine whose leaves sit in different spots, so
-  // the same word always looks the same. The vines appear one by one, then become speech.
+  // the same word always looks the same.
+  const vines = {};
   function vine(ch) {
+    if (vines[ch]) return vines[ch];
     const n = ch.toUpperCase().charCodeAt(0) - 64;
-    if (!(n >= 1 && n <= 26)) return '<span> </span>';
+    if (!(n >= 1 && n <= 26)) return vines[ch] = '<span class="vine"></span>';
     let d = '';
     const dot = (x, y) => { d += 'M' + x + ' ' + y + 'h1v1h-1z'; };
     [4, 4, 5, 5, 4, 4, 3, 3, 4, 4, 5, 4].forEach((x, y) => dot(x, y + 1));
     [[1, 2], [-1, 4], [1, 6], [-1, 8], [1, 10]].forEach(([side, y], bit) => {
       if (n >> bit & 1) [[1, 1], [2, 0], [3, 0], [2, 1], [3, -1], [4, -1]].forEach(([a, b]) => dot(4 + side * a, y + b));
     });
-    return '<svg class="vine" viewBox="0 0 9 14" aria-hidden="true"><path d="' + d + '"/></svg>';
+    return vines[ch] = '<svg class="vine" viewBox="0 0 9 14" aria-hidden="true"><path d="' + d + '"/></svg>';
   }
-  // slow: a single vine draws itself after a long silence.
-  function typeSignal(target, text, slow, onDone) {
-    const vines = (slow ? text.slice(0, 1) : text.slice(0, 26)).split('').map(vine);
-    infoArea.insertAdjacentHTML('afterbegin', '<div class="translating-label on"><span class="dot"></span> TRANSLATING</div>');
+  // A line whose first `done` letters are words and whose next ones, up to `grown`, are vines.
+  // Each vine is as wide as a letter, so nothing moves when it turns into one.
+  function leafLine(chars, done, grown) {
+    let html = '<span class="leaf-word">';
+    chars.forEach((ch, i) => {
+      if (/\s/.test(ch)) html += '</span>' + ch + '<span class="leaf-word">';
+      else html += i < done ? escHtml(ch) : i < grown ? vine(ch) : '<span class="vine"></span>';
+    });
+    return html + '</span>';
+  }
+  function translating(on) {
+    const label = infoArea.querySelector('.translating-label');
+    if (on && !label) infoArea.insertAdjacentHTML('afterbegin', '<div class="translating-label on"><span class="dot"></span> TRANSLATING</div>');
+    else if (!on && label) label.remove();
+  }
+  // Something that isn't a cell: one big vine draws itself after a long silence, then speaks.
+  function slowSignal(target, text, onDone) {
+    translating(true);
     target.innerHTML = '<div class="vine-row"></div>';
     typedAll = false; typedCount = 0;
-    const row = target.firstChild, finish = () => { stopTypewriter(); infoArea.querySelector('.translating-label').remove(); onDone(); };
-    let i = 0, hold = slow ? 2 : 12;
-    startTyping(slow ? 1100 : 55, () => {
-      if (slow && hold-- > 1) return;
-      if (i < vines.length) row.insertAdjacentHTML('beforeend', vines[i++]);
-      else if (hold-- <= 0) finish();
+    const row = target.firstChild, finish = () => { stopTypewriter(); translating(false); onDone(); };
+    let ticks = 0;
+    startTyping(1100, () => {
+      if (++ticks === 2) row.innerHTML = vine(text[0]);
+      else if (ticks > 2) finish();
     }, finish);
   }
 
@@ -613,8 +648,7 @@
       if (who) showSpeaker(who, src, key);
       if (who && !typedAll) startTalkAnim(ownerOf(who, src)); else stopTalkAnim();
     }, done, breakFrom);
-    const signal = node.signal || (src.signal && nodeId === 'start');
-    if (signal && read !== -1 && !read) typeSignal(target, lines[0].text, signal === 'slow', speak);
+    if (node.signal === 'slow' && !read) slowSignal(target, lines[0].text, speak);
     else speak();
   }
 
