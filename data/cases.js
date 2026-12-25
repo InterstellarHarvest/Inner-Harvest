@@ -48,7 +48,8 @@ const IH_DATA = {
     // Test tools. Where each one works is set per location (see `tool` under sources).
     tools: {
       sniffer: { name: 'Gas sniffer', locked: 'You don\u2019t have this one yet.' },
-      dye:     { name: 'Dye',         locked: 'It would work here, but you don\u2019t have any. Someone who grows flowers might.' },
+      dye:     { name: 'Dye',         locked: 'It would work here, but you don\u2019t have any. Someone who grows flowers might.',
+                 nudge: 'We\u2019ll be following the water in there. Ask around about where it goes. Someone up here may have just the thing.' },
       stain:   { name: 'Stain',       locked: 'Dot hasn\u2019t handed this one over yet.' },
     },
     // Tips shown the first time each thing matters.
@@ -92,6 +93,8 @@ const IH_DATA = {
   //              parent     makes it a sub-area, listed under its parent on the map once visited
   //              outside    the normal-size scene; the map button does not work there
   //              enter      { to, x, y, label, requires?, warn?, cutscene? }  how you get inside
+  //                         You shrink once per case. It stays shut until every needed clue and every
+  //                         tool given at the outside location is found; Dot uses their `nudge` lines.
   //              deeper     { to, x, y, label }                x and y are percent of the scene
   //              arrive     cutscene played the first time you get there
   //              leaveGuard { source, unlessFlag, requires? }  plays before you may leave

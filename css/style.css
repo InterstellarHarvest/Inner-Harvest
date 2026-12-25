@@ -1146,6 +1146,7 @@ body {
 .hint-note { border-left: 3px solid var(--info-dim); background: rgba(var(--info-rgb),0.06); }
 .hint-note b { color: var(--info); font-weight: normal; }
 /* Not available yet: dimmed, but a click still says why. */
+.retro-btn.not-yet { color: #7b8798; border: 3px solid #2b3a40; background: none; text-shadow: none; }
 .action-btn.not-yet { color: #7b8798; border: 3px solid #2b3a40; background: none; }
 .scene-spot.not-yet { border-color: #8a8468; background: rgba(8,20,22,0.35); animation: none; }
 .scene-spot.not-yet span { color: #a8a184; }

@@ -684,7 +684,20 @@
   // Where to zoom when you shrink from this location.
   const spotOf = loc => loc.enter || loc.deeper || {};
   // Whether the way in from here is open yet. A closed one is dimmed, and a click says why.
-  const wayOpen = loc => meetsRequirements(loc.enter ? loc.enter.requires : locationById(loc.deeper.to).requires);
+  const wayOpen = loc => loc.enter ? meetsRequirements(loc.enter.requires) && !neededOutside() : meetsRequirements(locationById(loc.deeper.to).requires);
+
+  // You shrink once per case, so nothing the case can't do without may be left behind: the
+  // needed clues and the tools that people out there hand you. Returns what Dot says about
+  // the first one still missing, or '' when you're ready to go in.
+  const outsideSources = () => Object.values(CASE.sources).filter(s => locationById(s.locationId) && locationById(s.locationId).outside);
+  function neededOutside() {
+    const cs = STATE.caseState, list = outsideSources();
+    const clue = CASE.requiredClues.find(id => !cs.cluesFound.includes(id) && list.some(s => s.clueIds.includes(id)));
+    if (clue) return CASE.clueById[clue].nudge;
+    const tool = list.flatMap(s => Object.values(s.nodes)).map(n => n.givesTool).find(t => t && !cs.tools.includes(t));
+    return tool ? META.tools[tool].nudge : '';
+  }
+  const extrasOutside = () => outsideSources().some(s => s.clueIds.some(id => !STATE.caseState.cluesFound.includes(id)));
 
   function updateScene() {
     if (!CASE) return;
@@ -692,7 +705,7 @@
     const outside = CASE.locations.find(l => l.outside);
     $('location-path').innerHTML = [loc.outside ? null : outside, parent, loc].filter(Boolean)
       .map((l, i, all) => i < all.length - 1 ? '<span>' + escHtml(l.label) + ' › </span>' : escHtml(l.label)).join('');
-    mapBtn.classList.toggle('off', !!loc.outside || !canAct());
+    mapBtn.classList.toggle('off', !!loc.outside || !canUseMap());
     mapBtn.textContent = screen === 'MAP' ? 'Close map' : 'Map';
     const spot = loc.enter || loc.deeper;
     $('scene-spots').innerHTML = live && spot ? '<button class="scene-spot' + (wayOpen(loc) ? '' : ' not-yet') + '" data-act="' + (loc.enter ? 'enter' : 'location') + '" data-arg="' + escHtml(spot.to) +
@@ -769,10 +782,14 @@
     playCutscene(CASE.sources[g.source] ? g.source : 'cut_' + g.source, go);
   }
 
+  // Going back to normal size waits for the diagnosis, unless something needed is still out there.
+  const stayInside = loc => !!loc.outside && !neededOutside();
+
   function goToLocation(id) {
     // Once the diagnosis board is open, the player stays where they are.
     if (!canAct() || id === STATE.currentLocation) return;
     const loc = locationById(id);
+    if (stayInside(loc)) { dotSays('You’re staying small until we know what’s wrong. Build the diagnosis and I’ll bring you back up.'); return; }
     if (!meetsRequirements(loc.requires)) { dotSays(loc.lockHint || 'You need to find out more before this opens.'); return; }
     beforeLeaving(() => {
       const from = currentLocation();
@@ -785,6 +802,13 @@
     if (!canAct()) return;
     const e = currentLocation().enter;
     if (!meetsRequirements(e.requires)) { dotSays(e.warn); return; }
+    const needed = neededOutside();
+    if (needed) { dotSays(needed); return; }
+    if (extrasOutside() && !hasFlag('last_look')) {
+      setFlag('last_look');
+      dotSays('Once you’re small, you stay small until it’s solved. Have a last look around if you like, or press it again.');
+      return;
+    }
     const go = () => travel(locationById(e.to), 'shrink');
     hideHint();
     if (e.cutscene && !hasFlag('entered_once')) playCutscene('cut_' + e.cutscene, () => { setFlag('entered_once'); go(); });
@@ -828,19 +852,21 @@
   }
 
   // ── Plant map ───────────────────────────────────────────────────
-  let mapPick = null;
+  let mapPick = null, mapFromBoard = false;     // closing the map goes back to the board if it was open
+  const canUseMap = () => canAct() || (screen === 'DIAGNOSING' && !moving);
 
   function toggleMap() {
     if (screen === 'MAP') { closeMap(); return; }
-    if (!canAct()) return;
+    if (!canUseMap()) return;
     if (currentLocation().outside) { showHint('Locked', '🔒 The map only works once you’re inside the plant.'); return; }
+    mapFromBoard = screen === 'DIAGNOSING';
     leavePanel();
-    mapPick = null;
+    mapPick = pickedCard = null;
     setScreen('MAP');
     renderNotes();
     drawMap();
   }
-  function closeMap() { mapPick = null; showFieldNotes(); }
+  function closeMap() { mapPick = null; if (mapFromBoard) showBoard(); else showFieldNotes(); }
   function pickArea(id) {
     mapPick = mapPick === id ? null : id;
     drawMap();
@@ -881,7 +907,7 @@
     areaInfo.innerHTML = loc
       ? '<div class="info-header">' + escHtml(loc.label) + '</div><button id="area-close" data-act="area" data-arg="' + escHtml(loc.id) + '" aria-label="Close">x</button>' +
         '<p>' + escHtml(loc.info) + '</p>' + (loc.id === here.id ? '<p class="here">You are here.</p>'
-          : '<button class="retro-btn accent" data-act="location" data-arg="' + escHtml(loc.id) + '">Travel →</button>')
+          : '<button class="retro-btn accent' + (stayInside(loc) ? ' not-yet' : '') + '" data-act="location" data-arg="' + escHtml(loc.id) + '">Travel →</button>')
       : 'Click a place on the map to see what it is.';
   }
 
