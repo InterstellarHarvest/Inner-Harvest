@@ -55,7 +55,6 @@
       flags: [],                // set by dialogue steps (setsFlag)
       sourceStates: {},         // source id → { mood, locked }
       textProgress: {},         // "source.step" → letters typed so far, -1 = fully read
-      bonusInsights: 0,
       hintUsed: false,
       hintText: '',
       wrongGuesses: 0,
@@ -532,7 +531,6 @@
     const cs = STATE.caseState, st = cs.sourceStates[key];
     if (!cs.nodesVisited[key].includes(nodeId)) {
       cs.nodesVisited[key].push(nodeId);
-      if (node.bonusInsight) cs.bonusInsights++;
       if (node.moodShift) st.mood += node.moodShift;
     }
     if (node.revealsClue && CASE.clueById[node.revealsClue] && !cs.cluesFound.includes(node.revealsClue)) {
@@ -723,26 +721,20 @@
 
   const toolSources = loc => Object.values(CASE.sources).filter(s => s.tool && s.locationId === loc.id);
   const visited = s => STATE.caseState.nodesVisited[s.id].length > 0;
-  // Only a test that gave a clue uses up one of the case's tests; the rest are refunded.
   const testDone = s => s.clueIds.length ? sourceDone(s) : visited(s);
-  const testsLeft = () => CASE.tests - Object.values(CASE.sources).filter(s => s.tool && sourceDone(s)).length;
-
-  const outOfTests = s => CASE.tests && s.clueIds.length > 0 && !testDone(s) && testsLeft() <= 0;
-
   function toolTray(loc) {
     const list = toolSources(loc);
     if (!list.length) return '';
     return list.map(s => {
       const owned = STATE.caseState.tools.includes(s.tool);
-      return '<button class="tool-btn' + (owned && !outOfTests(s) ? '' : ' not-yet') + '" data-act="tool" data-arg="' + escHtml(s.id) + '">' +
+      return '<button class="tool-btn' + (owned ? '' : ' not-yet') + '" data-act="tool" data-arg="' + escHtml(s.id) + '">' +
         escHtml(META.tools[s.tool].name) + (testDone(s) ? '<span class="check">✓</span>' : '') + '</button>';
-    }).join('') + (CASE.tests ? '<span class="tests-left">Tests ' + testsLeft() + ' left</span>' : '');
+    }).join('');
   }
   function useTool(key) {
     if (!canAct()) return;
     const src = CASE.sources[key], tool = META.tools[src.tool];
     if (!STATE.caseState.tools.includes(src.tool)) { showHint(escHtml(tool.name), escHtml(tool.locked)); return; }
-    if (outOfTests(src)) { showHint('No tests left', 'You have used all your tests for this case.'); return; }
     enterSource(key);
   }
   // Until there is art for each test, the scene gets a color wash and a line saying what happens.
@@ -767,8 +759,9 @@
       (loc.deeper ? extra('location', loc.deeper.to, '▼', loc.deeper.button, wayClass(loc)) : '') +
       (loc.parent ? extra('location', loc.parent, '▲', 'Back out') : '');
     drawSheets(actionGrid);
-    // Same three looks as the way in. Dimmed, it still opens the board, to show what is missing.
-    diagnoseBtn.classList.toggle('not-yet', !allRequiredFound());
+    // Same three looks as the way in: dimmed until there are enough cards to fill the gaps, gold once
+    // every clue is found. Dimmed, it still opens the board.
+    diagnoseBtn.classList.toggle('not-yet', STATE.caseState.cluesFound.length < CASE.chain.slots.length);
     diagnoseBtn.classList.toggle('ready', allRequiredFound() && !cluesLeft());
   }
 
@@ -1012,8 +1005,8 @@
       cs.cluesFound.filter(id => CASE.clueById[id] && !cs.slots.includes(id)).map(id =>
         '<button class="clue-card' + (pickedCard === id ? ' picked' : '') + '" data-act="card" data-arg="' + escHtml(id) + '" data-card="' + escHtml(id) + '">' + clueHtml(CASE.clueById[id]) + '</button>').join('') +
       missing.map(id => '<button class="clue-card unknown" data-act="unknown" data-arg="' + escHtml(id) + '"><b>?</b>Not found yet</button>').join('') +
-      '<div class="board-foot"><span class="board-need">' + (missing.length ? missing.length + (missing.length > 1 ? ' clues' : ' clue') + ' still to find' : full ? '' : 'Fill all three gaps') + '</span>' +
-      '<button id="submit-btn" class="retro-btn accent' + (missing.length || !full ? ' disabled" disabled' : '"') + ' data-act="submit">Submit</button></div>');
+      '<div class="board-foot"><span class="board-need">' + (full ? '' : 'Fill all three gaps') + '</span>' +
+      '<button id="submit-btn" class="retro-btn accent' + (!full ? ' disabled" disabled' : '"') + ' data-act="submit">Submit</button></div>');
     infoArea.classList.remove('fade-in');
     infoArea.scrollTop = scroll;
   }
@@ -1047,9 +1040,13 @@
 
   const MISS_COST = 20;         // points lost the first time a gap is wrong
 
+  // A reply to a wrong card is one line, or a list where the first entry whose `requires` pass is used,
+  // so Dot only points at evidence the player has already seen.
+  const replyText = reply => Array.isArray(reply) ? reply.find(r => !r.requires || meetsRequirements(r.requires)).text : reply;
+
   function submitDiagnosis() {
     const cs = STATE.caseState, slots = CASE.chain.slots;
-    if (!allRequiredFound() || !slots.every((s, i) => cs.slots[i])) return;
+    if (!slots.every((s, i) => cs.slots[i])) return;
     const bad = slots.map((s, i) => i).filter(i => !slots[i].accept.includes(cs.slots[i]));
     if (!bad.length) { solveCase(); return; }
     // Dot answers the first wrong card that has its own reply, then a right set in the wrong order.
@@ -1057,7 +1054,7 @@
     const allBelong = slots.every(s => s.accept.some(id => cs.slots.includes(id)));
     const newlyMissed = bad.filter(i => !cs.slotsMissed.includes(i));
     cs.slotsMissed.push(...newlyMissed);
-    boardReply = { wrong: true, lost: newlyMissed.length * MISS_COST, text: own !== undefined ? slots[own].wrong[cs.slots[own]] : allBelong ? CASE.chain.wrongOrder : slots[bad[0]].otherwise };
+    boardReply = { wrong: true, lost: newlyMissed.length * MISS_COST, text: own !== undefined ? replyText(slots[own].wrong[cs.slots[own]]) : allBelong ? CASE.chain.wrongOrder : slots[bad[0]].otherwise };
     cs.wrongGuesses++;
     slots.forEach((s, i) => {
       if (bad.includes(i)) cs.slots[i] = null;
@@ -1117,14 +1114,23 @@
   document.addEventListener('pointercancel', endDrag);
 
   // ── Solving, scoring and moving on ──────────────────────────────
-  function caseScore() {
-    const cs = STATE.caseState;
-    let score = 100 - cs.slotsMissed.length * MISS_COST + cs.bonusInsights * 5;
-    if (allRequiredFound()) score += 25;
+  const CLUE_POINTS = 25, EXTRA_POINTS = 5, CALM_POINTS = 10;
+  // Each line of the score as [what for, points], shown on the solved screen.
+  function scoreLines() {
+    const cs = STATE.caseState, missed = cs.slotsMissed.length;
+    const found = list => list.filter(c => cs.cluesFound.includes(c.id)).length;
+    const needed = CASE.clues.filter(c => !c.bonus), extras = CASE.clues.filter(c => c.bonus);
     const people = Object.keys(CASE.sources).filter(k => CASE.sources[k].type === 'conversation');
-    if (people.every(k => !['annoyed', 'angry'].includes(moodOf(k)))) score += 10;
-    return Math.max(score, 20);
+    const calm = people.every(k => !['annoyed', 'angry'].includes(moodOf(k)));
+    return [
+      ['Case solved', 100],
+      missed && ['Gaps you got wrong: ' + missed, -missed * MISS_COST],
+      ['Main clues: ' + found(needed) + ' of ' + needed.length, found(needed) === needed.length ? CLUE_POINTS : 0],
+      extras.length && ['Extra clues: ' + found(extras) + ' of ' + extras.length, found(extras) * EXTRA_POINTS],
+      [calm ? 'Nobody left annoyed' : 'Somebody left annoyed', calm ? CALM_POINTS : 0],
+    ].filter(Boolean);
   }
+  const caseScore = () => scoreLines().reduce((sum, line) => sum + line[1], 0);
 
   function solveCase() {
     const cs = STATE.caseState, score = caseScore();
@@ -1156,6 +1162,8 @@
     renderInfo(
       '<div class="info-header green">✓ Case Solved!</div>' +
       '<div class="score-line">+' + STATE.results.find(r => r.caseId === CASE.id).score + ' points</div>' +
+      '<div class="score-lines">' + scoreLines().map(([label, points]) => '<div' + (points ? '' : ' class="none"') + '><span>' + escHtml(label) + '</span><b>' +
+        (points > 0 ? '+' : points < 0 ? '−' : '') + Math.abs(points) + '</b></div>').join('') + '</div>' +
       '<div class="info-body"><p class="explanation-title">' + escHtml(ex.title) + '</p><p>' + paragraphs(ex.body) + '</p></div>' +
       (ex.funFact ? '<div class="fun-fact-box"><div class="fun-fact-label">✨ Fun Fact</div>' + escHtml(ex.funFact) + '</div>' : '') +
       '<button class="retro-btn green" data-act="complete">Continue →</button>');
