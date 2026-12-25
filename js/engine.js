@@ -697,6 +697,8 @@
     const tool = list.flatMap(s => Object.values(s.nodes)).map(n => n.givesTool).find(t => t && !cs.tools.includes(t));
     return tool ? META.tools[tool].nudge : '';
   }
+  // Dimmed while the way in is shut, plain once it opens, gold once every clue out here is found.
+  const wayClass = loc => !wayOpen(loc) ? ' not-yet' : loc.enter && !extrasOutside() ? ' ready' : '';
   const extrasOutside = () => outsideSources().some(s => s.clueIds.some(id => !STATE.caseState.cluesFound.includes(id)));
 
   function updateScene() {
@@ -708,7 +710,7 @@
     mapBtn.classList.toggle('off', !!loc.outside || !canUseMap());
     mapBtn.textContent = screen === 'MAP' ? 'Close map' : 'Map';
     const spot = loc.enter || loc.deeper;
-    $('scene-spots').innerHTML = live && spot ? '<button class="scene-spot' + (wayOpen(loc) ? '' : ' not-yet') + '" data-act="' + (loc.enter ? 'enter' : 'location') + '" data-arg="' + escHtml(spot.to) +
+    $('scene-spots').innerHTML = live && spot ? '<button class="scene-spot' + wayClass(loc) + '" data-act="' + (loc.enter ? 'enter' : 'location') + '" data-arg="' + escHtml(spot.to) +
       '" style="left:' + spot.x + '%;top:' + spot.y + '%"><span>' + escHtml(spot.label) + '</span></button>' : '';
     $('tool-tray').innerHTML = live ? toolTray(loc) : '';
   }
@@ -749,14 +751,14 @@
   // ── Action buttons ──────────────────────────────────────────────
   function updateActionButtons() {
     const cs = STATE.caseState, loc = currentLocation();
-    const extra = (act, arg, icon, label, open = true) => '<button class="action-btn' + (open ? '' : ' not-yet') + '" data-act="' + act + '" data-arg="' + escHtml(arg) + '"><span>' + icon + '</span> ' + escHtml(label) + '</button>';
+    const extra = (act, arg, icon, label, cls = '') => '<button class="action-btn' + cls + '" data-act="' + act + '" data-arg="' + escHtml(arg) + '"><span>' + icon + '</span> ' + escHtml(label) + '</button>';
     actionGrid.innerHTML = Object.values(CASE.sources).filter(s => s.locationId === loc.id && !s.tool && meetsRequirements(s.requires)).map(s => {
       const status = sourceDone(s) ? 'found' : cs.sourceStates[s.id].locked ? 'locked' : visited(s) ? 'visited' : '';
       const mark = status === 'found' ? '<span class="check">✓</span>' : status === 'visited' ? '<span class="check visited-icon">•</span>' : '';
       return '<button class="action-btn ' + status + '" data-act="source" data-arg="' + escHtml(s.id) + '">' + iconHtml(s) + ' ' + escHtml(s.label) + mark + '</button>';
     }).join('') +
-      (loc.enter ? extra('enter', loc.enter.to, '▼', loc.enter.button, wayOpen(loc)) : '') +
-      (loc.deeper ? extra('location', loc.deeper.to, '▼', loc.deeper.button, wayOpen(loc)) : '') +
+      (loc.enter ? extra('enter', loc.enter.to, '▼', loc.enter.button, wayClass(loc)) : '') +
+      (loc.deeper ? extra('location', loc.deeper.to, '▼', loc.deeper.button, wayClass(loc)) : '') +
       (loc.parent ? extra('location', loc.parent, '▲', 'Back out') : '');
     drawSheets(actionGrid);
     diagnoseBtn.classList.toggle('ready', allRequiredFound());

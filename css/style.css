@@ -659,8 +659,8 @@ body {
   border-style: inset;
   transform: translate(1px, 1px);
 }
-/* Every needed clue is found: it turns gold, the color of things to do next. */
-#diagnose-btn.ready {
+/* Nothing left to find first: it turns gold, the color of things to do next. */
+#diagnose-btn.ready, .action-btn.ready {
   color: #f3c969;
   border-color: #f3c969;
   text-shadow: 0 0 6px rgba(243,201,105,0.4);
@@ -1148,6 +1148,7 @@ body {
 /* Not available yet: dimmed, but a click still says why. */
 .retro-btn.not-yet { color: #7b8798; border: 3px solid #2b3a40; background: none; text-shadow: none; }
 .action-btn.not-yet { color: #7b8798; border: 3px solid #2b3a40; background: none; }
+.scene-spot.ready { box-shadow: 0 0 18px rgba(243,201,105,0.75); }
 .scene-spot.not-yet { border-color: #8a8468; background: rgba(8,20,22,0.35); animation: none; }
 .scene-spot.not-yet span { color: #a8a184; }
 .backdrop { position: absolute; inset: 0; pointer-events: none; }
@@ -1167,7 +1168,7 @@ body {
 /* ── Keyboard and motion ── */
 :focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  #game.shake, .fade-in, #diagnose-btn.ready, #teach-spotlight, .translating-label .dot { animation: none; }
+  #game.shake, .fade-in, #diagnose-btn.ready, .action-btn.ready, #teach-spotlight, .translating-label .dot { animation: none; }
 }
 
 /* ── Map button, path and scale strip ── */
