@@ -315,6 +315,12 @@ body {
   scrollbar-width: thin;
   scrollbar-color: rgba(74,106,138,0.5) rgba(10,10,26,0.5);
 }
+#more-wrap { position: relative; flex-shrink: 0; height: 0; z-index: 2; }
+#more-below {
+  position: absolute; right: 18px; bottom: 6px; width: 34px; height: 26px; padding: 0; cursor: pointer;
+  font: 16px/1 'VT323', monospace; color: var(--info); background: var(--panel-dark); border: 2px solid var(--info-dim);
+}
+#more-below:hover { border-color: var(--info); }
 #info-area::-webkit-scrollbar { width: 6px; }
 #info-area::-webkit-scrollbar-track { background: rgba(10,10,26,0.5); }
 #info-area::-webkit-scrollbar-thumb {

@@ -172,7 +172,8 @@
     screen = name;
     const overlay = name === 'TITLE' || name === 'VICTORY';
     menuBar.style.display = overlay ? 'none' : 'flex';
-    actionArea.style.display = name === 'INVESTIGATING' ? 'block' : 'none';   // a talk gets the whole panel
+    // Always at hand while you're free to act, as in SSS and HHH; long talks scroll above them.
+    actionArea.style.display = name === 'INVESTIGATING' || name === 'DIALOGUE' ? 'block' : 'none';
     titleScreen.classList.toggle('hidden', name !== 'TITLE');
     victoryScreen.classList.toggle('hidden', name !== 'VICTORY');
     mapView.classList.toggle('hidden', name !== 'MAP');
@@ -208,7 +209,15 @@
     void infoArea.offsetWidth;
     infoArea.classList.add('fade-in');
     infoArea.scrollTop = 0;
+    updateMore();
   }
+  // A small arrow over the action buttons while there is more to scroll down to.
+  function updateMore() {
+    const over = infoArea.scrollHeight - infoArea.clientHeight - infoArea.scrollTop;
+    $('more-below').hidden = over < 12 || !!infoArea.querySelector('.typewriter-cursor');
+  }
+  infoArea.addEventListener('scroll', updateMore);
+  new ResizeObserver(updateMore).observe(infoArea);
   function shake() {
     game.classList.remove('shake'); void game.offsetWidth; game.classList.add('shake');
     game.addEventListener('animationend', () => game.classList.remove('shake'), { once: true });
@@ -592,6 +601,7 @@
       stopTalkAnim();
       if (node.glitch) startGlitch(target, last, node.glitch, breakFrom);
       $('dialogue-after').hidden = false;
+      updateMore();
       focusFirstOption();
       STATE.caseState.textProgress[pathKey] = -1;
       saveState();
@@ -877,7 +887,7 @@
     renderInfo('<div class="info-body dialogue-text" id="dialogue-text"></div><div id="dialogue-after" hidden>' +
       optionsHtml([{ label: 'Back to Field Notes', goto: '__exit__' }]) + '</div>');
     startTalkAnim(ownerOf(who, {}));
-    typeLines($('dialogue-text'), [{ who: who, text: cs.hintText }], 0, null, () => {}, () => { stopTalkAnim(); $('dialogue-after').hidden = false; focusFirstOption(); });
+    typeLines($('dialogue-text'), [{ who: who, text: cs.hintText }], 0, null, () => {}, () => { stopTalkAnim(); $('dialogue-after').hidden = false; updateMore(); focusFirstOption(); });
   }
 
   // ── Diagnosis board ─────────────────────────────────────────────
@@ -1324,7 +1334,8 @@
     'diagnose': clickDiagnose, 'card': pickCard, 'slot': clickSlot, 'unknown': askAboutUnknown, 'submit': submitDiagnosis,
     'complete': finishCase, 'next': goToNextCase,
     'menu': () => caseMenuOpen() ? closeCaseMenu() : openCaseMenu(), 'jump': jumpToCase,
-    'help': openHelp, 'help-close': closeHelp, 'help-tab': showHelpTab, 'teach-got': Teach.dismiss
+    'help': openHelp, 'help-close': closeHelp, 'help-tab': showHelpTab, 'teach-got': Teach.dismiss,
+    'more': () => infoArea.scrollBy({ top: infoArea.clientHeight * 0.7, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   };
   let byKeyboard = false;       // after keyboard use, focus moves to the first reply
   function focusFirstOption() {
