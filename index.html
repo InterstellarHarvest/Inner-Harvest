@@ -31,25 +31,40 @@
 
     <!-- Left: where you are -->
     <div id="left-col">
-      <div id="location-banner"></div>
+      <div id="location-banner">
+        <button id="map-btn" data-act="map">Map</button>
+        <div id="location-path"></div>
+      </div>
+      <canvas id="scale-strip" width="952" height="48" role="img" aria-label="Scale"></canvas>
       <div id="scene-wrap">
         <canvas id="scene-stars" width="240" height="280"></canvas>
         <img id="scene-img" alt="">
         <img id="scene-img-b" alt="">
         <div id="scene-glow"></div>
         <canvas id="scene-particles" width="480" height="560"></canvas>
+        <canvas id="scene-move" width="480" height="532"></canvas>
+        <div id="scene-test"></div>
+        <div id="scene-spots"></div>
+        <div id="tool-tray"></div>
         <div id="scene-flash"></div>
-        <div id="scene-hint" data-act="hide-hint"></div>
       </div>
+      <div id="map-view" class="hidden"></div>
+      <div id="board" class="hidden">
+        <div id="board-slots"></div>
+        <div id="board-dot"></div>
+      </div>
+      <div id="scene-hint" role="status" data-act="hide-hint"></div>
     </div>
 
     <!-- Right: what you read and do -->
     <div id="right-col">
       <div id="speaker-bar"></div>
       <div id="info-area"></div>
+      <div id="more-wrap"><button id="more-below" data-act="more" aria-label="Scroll down" hidden>▼</button></div>
+      <div id="area-info" class="hidden"></div>
       <div id="action-area">
         <div id="action-grid"></div>
-        <button id="diagnose-btn" data-act="diagnose"></button>
+        <button id="diagnose-btn" data-act="diagnose">Build the diagnosis</button>
       </div>
     </div>
 
@@ -88,17 +103,17 @@
       <div id="help-content">
         <div class="help-tab-panel active" data-panel="how">
           <h3>YOUR SOURCES</h3>
-          <p>Each place offers a few ways to learn. Go back to any of them as often as you like.</p>
+          <p>Each place offers a few ways to learn. While you’re there, go back to any of them as often as you like.</p>
           <div class="hb-source-grid">
-            <div class="hb-source"><div class="hb-source-label"><b>TALK</b>Ask questions. How you ask can change someone's mood.</div></div>
-            <div class="hb-source"><div class="hb-source-label"><b>EXAMINE</b>Look at the plant and its parts up close.</div></div>
-            <div class="hb-source"><div class="hb-source-label"><b>READ</b>Check readings and logs.</div></div>
-            <div class="hb-source"><div class="hb-source-label"><b>HINT</b>Once per case, call for a hint from your Field Notes.</div></div>
+            <div class="hb-source"><div class="hb-source-label"><b>TALK</b>Ask, then ask again. The first answer is rarely the useful one.</div></div>
+            <div class="hb-source"><div class="hb-source-label"><b>LOOK</b>Examine the plant and its parts up close.</div></div>
+            <div class="hb-source"><div class="hb-source-label"><b>TEST</b>Pick a tool under the scene. A test that finds nothing is free.</div></div>
+            <div class="hb-source"><div class="hb-source-label"><b>HINT</b>Once per case, call Dot from your Field Notes.</div></div>
           </div>
           <h3>GETTING AROUND</h3>
-          <p>Use the <b>location bar</b> above the scene to move. A locked place is waiting on something you haven't found. Click it to see what it needs.</p>
+          <p>First learn what you can at normal size. When Dot is happy, click the plant to shrink and go inside. You stay small until the case is solved. Open the <b>map</b>, pick a place and press <b>Travel</b>. Some places let you <b>go deeper</b>. The strip above the scene shows how small you are.</p>
           <h3>THE DIAGNOSIS</h3>
-          <p>Every clue is saved in your <b>Field Notes</b>. When you have enough, choose what is wrong with the plant. A wrong answer costs points, but you can try again.</p>
+          <p>Every clue is a card in your <b>Field Notes</b>. Put three cards in order: what started it, what that did, and what you see. A <b>?</b> is a clue you still need. Each gap you get wrong costs 20 points, but only the first time, so keep trying.</p>
         </div>
         <div class="help-tab-panel" data-panel="ranks">
           <h3>RANKS</h3>
