@@ -699,6 +699,8 @@
   }
   // Dimmed while the way in is shut, plain once it opens, gold once every clue out here is found.
   const wayClass = loc => !wayOpen(loc) ? ' not-yet' : loc.enter && !extrasOutside() ? ' ready' : '';
+  // Is there any clue still to find? Ones skipped outside don't count once you can't go back.
+  const cluesLeft = () => Object.values(CASE.sources).some(s => (currentLocation().outside || !outsideSources().includes(s) || !!neededOutside()) && s.clueIds.some(id => !STATE.caseState.cluesFound.includes(id)));
   const extrasOutside = () => outsideSources().some(s => s.clueIds.some(id => !STATE.caseState.cluesFound.includes(id)));
 
   function updateScene() {
@@ -761,7 +763,9 @@
       (loc.deeper ? extra('location', loc.deeper.to, '▼', loc.deeper.button, wayClass(loc)) : '') +
       (loc.parent ? extra('location', loc.parent, '▲', 'Back out') : '');
     drawSheets(actionGrid);
-    diagnoseBtn.classList.toggle('ready', allRequiredFound());
+    // Same three looks as the way in. Dimmed, it still opens the board, to show what is missing.
+    diagnoseBtn.classList.toggle('not-yet', !allRequiredFound());
+    diagnoseBtn.classList.toggle('ready', allRequiredFound() && !cluesLeft());
   }
 
   let hintTimer = null;
