@@ -63,6 +63,7 @@
       placesSeen: [],           // location ids, so deeper places stay on the map
       slots: [],                // clue id in each gap of the diagnosis board
       slotsLocked: [],          // gaps already answered correctly
+      slotsMissed: [],          // gaps answered wrong at least once; each costs points only once
       diagnosed: false
     };
   }
@@ -999,7 +1000,7 @@
     const wrong = boardReply && boardReply.wrong;
     $('board-dot').className = wrong ? 'wrong' : '';
     $('board-dot').innerHTML = portraitHtml(ownerOf(META.handler.who, {})) + '<p>' + escHtml(boardReply ? boardReply.text : chain.intro) +
-      (wrong ? ' <span class="score-penalty">−20 points</span>' : '') + '</p>';
+      (wrong ? ' <span class="score-penalty' + (boardReply.lost ? '' : ' none') + '">' + (boardReply.lost ? '−' + boardReply.lost + ' points' : 'No more points lost') + '</span>' : '') + '</p>';
     drawSheets($('board-dot'));
 
     const missing = CASE.requiredClues.filter(id => !cs.cluesFound.includes(id)), full = chain.slots.every((s, i) => cs.slots[i]);
@@ -1041,6 +1042,8 @@
     showBoard();
   }
 
+  const MISS_COST = 20;         // points lost the first time a gap is wrong
+
   function submitDiagnosis() {
     const cs = STATE.caseState, slots = CASE.chain.slots;
     if (!allRequiredFound() || !slots.every((s, i) => cs.slots[i])) return;
@@ -1049,7 +1052,9 @@
     // Dot answers the first wrong card that has its own reply, then a right set in the wrong order.
     const own = bad.find(i => (slots[i].wrong || {})[cs.slots[i]]);
     const allBelong = slots.every(s => s.accept.some(id => cs.slots.includes(id)));
-    boardReply = { wrong: true, text: own !== undefined ? slots[own].wrong[cs.slots[own]] : allBelong ? CASE.chain.wrongOrder : slots[bad[0]].otherwise };
+    const newlyMissed = bad.filter(i => !cs.slotsMissed.includes(i));
+    cs.slotsMissed.push(...newlyMissed);
+    boardReply = { wrong: true, lost: newlyMissed.length * MISS_COST, text: own !== undefined ? slots[own].wrong[cs.slots[own]] : allBelong ? CASE.chain.wrongOrder : slots[bad[0]].otherwise };
     cs.wrongGuesses++;
     slots.forEach((s, i) => {
       if (bad.includes(i)) cs.slots[i] = null;
@@ -1111,7 +1116,7 @@
   // ── Solving, scoring and moving on ──────────────────────────────
   function caseScore() {
     const cs = STATE.caseState;
-    let score = 100 - cs.wrongGuesses * 20 + cs.bonusInsights * 5;
+    let score = 100 - cs.slotsMissed.length * MISS_COST + cs.bonusInsights * 5;
     if (allRequiredFound()) score += 25;
     const people = Object.keys(CASE.sources).filter(k => CASE.sources[k].type === 'conversation');
     if (people.every(k => !['annoyed', 'angry'].includes(moodOf(k)))) score += 10;

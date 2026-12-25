@@ -555,6 +555,7 @@ body {
 .score-penalty {
   color: #ef4444;
 }
+.score-penalty.none { color: var(--accent-dim); }
 .back-link {
   font-size: 18px;
   color: #4a6a8a;
