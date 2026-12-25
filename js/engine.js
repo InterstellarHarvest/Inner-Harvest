@@ -370,7 +370,8 @@
     const tape = target.classList.contains('tape-text');
     // Plant and fungus voices: the whole line grows in as signs, waits, then turns into words.
     const voice = lines.map(l => (IH_DATA.cast[l.who] || {}).voice);
-    let grown = 0, wait = 0;                            // signs showing on the current line; ticks left to wait
+    const beats = tape || !target.classList.contains('terminal-text');
+    let beat = 0, grown = 0, wait = 0;                            // signs showing on the current line; ticks left to wait
     const lineHtml = (i, n) => {
       const who = lines[i].who, said = letters[i].slice(0, n);
       let body = escHtml((tape && !typedAll ? breakUp(said, () => 0.12, Math.max(n - 8, breakFrom)) : said).join(''));
@@ -405,6 +406,8 @@
         if (wait-- > 0) return;
       }
       if (typedCount >= total) { finish(); return; }
+      if (beat > 0) { beat--; return; }
+      if (beats && letters[i][left] === '\n' && left) beat = 13;       // a new line is a beat: hold for a moment
       typedCount++;
       if (spot()[0] !== i) grown = 0;
       draw();

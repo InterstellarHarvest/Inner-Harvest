@@ -188,6 +188,7 @@ body {
   opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s;
   cursor: pointer;
 }
+#scene-hint, #board-dot p { white-space: pre-line; }
 #scene-hint.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
 #scene-hint .hint-key { color: var(--accent); font-family: 'Press Start 2P', cursive; font-size: 8px; letter-spacing: 1px; }
 .translating-label {
