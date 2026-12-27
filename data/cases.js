@@ -135,8 +135,9 @@ const IH_DATA = {
   //                Nobody is waiting on you (a tape, time passing, a scene you only watch): Continue.
   //                A reply must fit the next line, and must not sound like a choice that changes things.
   //              a node with no options, next or exitLabel offers the start node's options again
-  //              fx: { color, label, picture?, gauge? } plays over the scene. With a picture, a version of the
-  //              scene showing the result rises into view. With a gauge, a dial
+  //              fx: { color, label, picture?, rise?, gauge? } plays over the scene. With a picture, a version of the
+  //              scene showing the result rises into view. rise: [from, to] limits that
+  //              to where the change is, in % down the scene, so it doesn't rush by (the label hides everything below 76). With a gauge, a dial
   //              appears and its needle swings to that level, 0 (empty) to 1 (full). With neither, the
   //              scene gets a wash of color
   //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
@@ -661,11 +662,11 @@ const IH_DATA = {
                 start: { text: 'One blue drop, ready to go. Which pipe gets it?',
                   options: [{ label: 'A bright pipe on the right.', goto: 'right' }, { label: 'A dull pipe on the left.', goto: 'left' }] },
                 right: { text: [['', 'Blue rushes up the pipe and out of sight.'], ['dot', 'That’s what it’s meant to look like.']],
-                  fx: { color: '#3b8cff', label: 'Dye: rises up the right side', picture: 'sprites/scene/tomato/stem_dye_right.png' } },
+                  fx: { color: '#3b8cff', label: 'Dye: rises up the right side', picture: 'sprites/scene/tomato/stem_dye_right.png', rise: [76, 0] } },
                 left: {
                   text: [['', 'The blue climbs, slows, and stops.'],
                          ['dot', 'It got partway and quit.\nGo deeper, if you want to see where. Use the dial on your suit.\nGently.\nThe last trainee was not gentle.']],
-                  revealsClue: 'dye_stops', fx: { color: '#3b8cff', label: 'Dye: climbs the left side, then stops', picture: 'sprites/scene/tomato/stem_dye_left.png' } },
+                  revealsClue: 'dye_stops', fx: { color: '#3b8cff', label: 'Dye: climbs the left side, then stops', picture: 'sprites/scene/tomato/stem_dye_left.png', rise: [76, 40] } },
               },
             },
             stem_stain: {
@@ -722,7 +723,7 @@ const IH_DATA = {
             pipe_dye: {
               type: 'examination', tool: 'dye', speaker: 'Dye',
               nodes: { start: { text: [['', 'The blue pools against the plugs and goes no further.'], ['dot', 'You knew that already.']],
-                fx: { color: '#3b8cff', label: 'Dye: pools against the plugs', picture: 'sprites/scene/tomato/water_pipe_dye.png' }, exitLabel: 'Put it away.' } },
+                fx: { color: '#3b8cff', label: 'Dye: pools against the plugs', picture: 'sprites/scene/tomato/water_pipe_dye.png', rise: [76, 63] }, exitLabel: 'Put it away.' } },
             },
           },
         },
@@ -764,7 +765,7 @@ const IH_DATA = {
             root_dye: {
               type: 'examination', tool: 'dye', speaker: 'Dye',
               nodes: { start: { text: [['', 'The blue slides into the root hairs and away upward. The roots are drinking.'], ['dot', 'In it goes.\nTry higher up.']],
-                fx: { color: '#3b8cff', label: 'Dye: goes in and up', picture: 'sprites/scene/tomato/roots_dye.png' }, exitLabel: 'Put it away.' } },
+                fx: { color: '#3b8cff', label: 'Dye: goes in and up', picture: 'sprites/scene/tomato/roots_dye.png', rise: [76, 2] }, exitLabel: 'Put it away.' } },
             },
           },
         },

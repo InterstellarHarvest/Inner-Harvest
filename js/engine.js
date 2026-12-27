@@ -752,6 +752,7 @@
     const el = $('scene-test');
     el.style.setProperty('--fx', fx.color);
     el.innerHTML = (fx.picture ? '<img src="' + escHtml(fx.picture) + '" alt="">' : fx.gauge !== undefined ? '<canvas width="36" height="36"></canvas>' : '<i></i>') + '<b>' + escHtml(fx.label) + '</b>';
+    if (fx.rise) ['--rise-from', '--rise-to'].forEach((v, i) => el.firstChild.style.setProperty(v, fx.rise[i] + '%'));
     el.classList.add('on');
     if (fx.gauge !== undefined) FX.swingGauge(el.querySelector('canvas'), fx.gauge);
   }
