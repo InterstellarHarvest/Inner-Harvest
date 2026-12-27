@@ -1,7 +1,7 @@
 // Inner Harvest cases and game-wide settings. No logic in here.
 //
 // Story text follows the script draft for the prologue and Case 1.
-// Case 1 IS STILL PLACEHOLDER ART, except the test tools. A scene written as { label, note, color } is drawn by the
+// All of the art is in. A scene written as { label, note, color } is drawn by the
 // engine as a labeled box. To use real art, replace it with a path such as
 // 'sprites/scene/prologue/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
 // portrait box; give them sprites: { sheet: 'sprites/npc/len.png' }.
@@ -10,18 +10,7 @@
 // in the left three columns and the resting portrait at the top right. No frame list is
 // needed; the engine reads the layout from the picture's size.
 
-// Placeholder plant blueprint for Case 1, 476x556. Shapes are SVG paths.
-const PLANT = {
-  soil: 'M0 362H476',
-  leaf: ['M250 150C300 80 390 90 405 130C380 185 300 190 250 150Z', 'M240 205C190 130 100 140 80 185C110 240 195 245 240 205Z'],
-  stem: ['M236 95H254L258 360H232Z'],
-  root: ['M232 362H258C262 420 330 440 340 500C300 470 272 450 262 520H240C236 450 190 470 140 505C150 440 230 420 232 362Z'],
-};
-const MAP_LEAF = { paths: PLANT.leaf, label: [18, 70], line: '150,175 58,78', pin: [160, 186] };
-const MAP_STEM = { paths: PLANT.stem, label: [330, 268], line: '256,258 324,262', pin: [245, 300] };
-const MAP_ROOT = { paths: PLANT.root, label: [18, 410], line: '196,455 72,412', pin: [246, 430] };
-
-// “Gerald’s” map is a picture. `paths` are only the clickable areas, and `lit` is the
+// Plant maps are pictures. `paths` are only the clickable areas, and `lit` is the
 // picture laid on top while an area is pointed at or chosen. Coordinates are 476x556.
 const GERALD_LEAF = {
   lit: 'sprites/map/gerald_leaf_lit.png', label: [18, 76], line: '104,158 40,84', pin: [186, 196],
@@ -29,6 +18,19 @@ const GERALD_LEAF = {
 };
 const GERALD_ROOT = {
   lit: 'sprites/map/gerald_root_lit.png', label: [18, 410], line: '166,444 74,410', pin: [376, 424],
+  paths: ['M158 420L160 416L178 396L264 372L272 372L364 396L376 420L376 428L352 474L342 488L306 514L276 526L264 528L262 528L204 504L170 460L158 422Z'],
+};
+
+const TOMATO_LEAF = {
+  lit: 'sprites/map/tomato_leaf_lit.png', label: [18, 76], line: '108,136 40,84', pin: [366, 176],
+  paths: ['M106 226L110 208L120 194L148 172L170 170L172 170L212 172L234 180L236 182L240 188L254 218L254 226L206 250L198 250L106 232Z', 'M286 218L300 186L302 182L310 176L328 168L332 168L384 172L412 192L414 194L424 206L428 222L428 226L342 248L334 248L286 228Z', 'M286 132L300 92L302 88L314 80L324 76L330 76L382 86L400 102L412 118L420 138L418 140L350 152L348 152L286 140Z', 'M108 138L120 108L154 84L204 76L210 76L228 82L236 92L254 130L254 138L210 164L206 166L198 166L108 142Z'],
+};
+const TOMATO_STEM = {
+  lit: 'sprites/map/tomato_stem_lit.png', label: [336, 306], line: '284,300 330,300', pin: [271, 290],
+  paths: ['M258 88H284V256H296V368H246V256H258Z'],
+};
+const TOMATO_ROOT = {
+  lit: 'sprites/map/tomato_root_lit.png', label: [18, 410], line: '166,418 74,406', pin: [376, 424],
   paths: ['M158 420L160 416L178 396L264 372L272 372L364 396L376 420L376 428L352 474L342 488L306 514L276 526L264 528L262 528L204 504L170 460L158 422Z'],
 };
 
@@ -83,13 +85,13 @@ const IH_DATA = {
     dot:       { name: 'Dot', role: 'Your operator', sprites: { sheet: 'sprites/npc/dot.png' } },
     halloway:  { name: 'Director Halloway', role: 'Runs the Bureau', portrait: 'Halloway', sprites: { sheet: 'sprites/npc/halloway.png' } },
     len:       { name: 'Len', role: 'Front desk', sprites: { sheet: 'sprites/npc/len.png' } },
-    ines:      { name: 'Ines Marlow', role: 'Tomato grower', portrait: 'Ines' },
+    ines:      { name: 'Ines Marlow', role: 'Tomato grower', sprites: { sheet: 'sprites/npc/ines.png' } },
     root_cell: { name: 'Root cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant', sprites: { sheet: 'sprites/npc/root_cell.png' } },
     leaf_cell: { name: 'Leaf cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant', sprites: { sheet: 'sprites/npc/leaf_cell.png' } },
-    stem_cell: { name: 'Stem cell', role: 'Tomato stem', voice: 'plant' },
-    garda:     { name: 'Garda', role: 'Leaf pore guard cell', voice: 'plant' },
-    rhizo:     { name: 'Rhizo', role: 'Friendly root fungus', voice: 'fungus' },
-    translator:{ name: 'Translator', role: 'No speaker found' },
+    stem_cell: { name: 'Stem cell', role: 'Tomato stem', voice: 'plant', sprites: { sheet: 'sprites/npc/stem_cell.png' } },
+    garda:     { name: 'Garda', role: 'Leaf pore guard cell', voice: 'plant', sprites: { sheet: 'sprites/npc/garda.png' } },
+    rhizo:     { name: 'Rhizo', role: 'Friendly root fungus', voice: 'fungus', sprites: { sheet: 'sprites/npc/rhizo.png' } },
+    translator:{ name: 'Translator', role: 'No speaker found', sprites: { sheet: 'sprites/npc/translator.png' } },
   },
 
   // ── Cases, in play order ──
@@ -132,7 +134,8 @@ const IH_DATA = {
   //                Nobody is waiting on you (a tape, time passing, a scene you only watch): Continue.
   //                A reply must fit the next line, and must not sound like a choice that changes things.
   //              a node with no options, next or exitLabel offers the start node's options again
-  //              fx: { color, label } plays over the scene
+  //              fx: { color, label, picture? } plays over the scene. With a picture, a version of the
+  //              scene showing the result rises into view; without one, the scene gets a wash of color
   //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
   //              signal: 'slow' puts a long silence and one big vine before the first line
   //              glitch: once typed, the text breaks up and this many characters of static follow it
@@ -474,10 +477,10 @@ const IH_DATA = {
       ],
       cutscenes: {
         van: {
-          speaker: 'The van',
+          speaker: 'The van', sprites: { icon: 'sprites/object/tomato/van.png' },
           nodes: {
             start: {
-              scene: { label: 'The delivery van', note: 'CABBAGES BY POST is painted over, badly', color: '#50583c' },
+              scene: 'sprites/scene/tomato/van.png',
               text: [['', 'An old delivery van. On the side, CABBAGES BY POST is painted over, badly.'],
                      ['dot', 'Tomato grower. One plant’s failing and she’s got forty more in the same greenhouse. The SAA told her six weeks.']],
               options: [
@@ -490,17 +493,17 @@ const IH_DATA = {
           },
         },
         dropper: {
-          speaker: 'Eyedropper',
+          speaker: 'Eyedropper', sprites: { icon: 'sprites/object/tomato/eyedropper.png' },
           nodes: {
             start: {
-              scene: { label: 'Eyedropper', note: 'Hanging over the pruning cut', color: '#2c6a62' }, move: 'shrink', scale: -3,
+              scene: 'sprites/scene/tomato/eyedropper.png', move: 'shrink', scale: -3,
               text: [['', 'The lights dim. The dropper comes down.'], ['dot', 'Elbows in.']],
               exitLabel: 'Slip into the cut.',
             },
           },
         },
         arrive_pipe: {
-          speaker: 'Water pipe',
+          speaker: 'Water pipe', sprites: { icon: 'sprites/object/tomato/water_pipe.png' },
           nodes: {
             start: {
               text: [['', 'A huge tunnel with ringed walls. Pale threads cross it like cobwebs, with round amber plugs wedged between them.'],
@@ -510,17 +513,17 @@ const IH_DATA = {
           },
         },
         ending: {
-          speaker: 'The greenhouse',
+          speaker: 'The greenhouse', sprites: { icon: 'sprites/object/tomato/greenhouse.png' },
           nodes: {
             start: {
-              scene: { label: 'Inside the tomato', note: 'Dot’s voice, and the scratch of a pen', color: '#1d4d63' },
+              scene: 'sprites/scene/tomato/water_pipe.png',
               text: [['dot', 'So it isn’t overwatering.\nThe other forty get just as much, and this one’s only failing on one side.'],
                      ['dot', 'It’s a fungus. Fusarium.\nIt was asleep in the old soil. It got in at the roots and grew up the pipe until the water couldn’t get past.'],
                      ['dot', 'I’d already written “overwatered” on the report.\nIn PEN.']],
               next: 'home', exitLabel: 'Let’s go and tell Ines.',
             },
             home: {
-              scene: { label: 'The greenhouse', note: 'Full size again, beside Ines and the sick tomato', color: '#4b5a3a' }, move: 'grow', scale: 0,
+              scene: 'sprites/scene/tomato/greenhouse.png', move: 'grow', scale: 0,
               text: [['', 'You ride a droplet off a leaf on the healthy side and land in the greenhouse at full size.'],
                      ['you', 'It wasn’t the watering. A fungus was living in the old soil. It got into the roots and blocked the pipes.'],
                      ['ines', 'So it wasn’t me.']],
@@ -537,30 +540,30 @@ const IH_DATA = {
               next: 'list', exitLabel: 'Write Ines a list.',
             },
             list: {
-              scene: { label: 'Checklist', note: 'Take out the sick plant and its soil. Clean the pot and tools. Fresh soil, and a resistant variety', color: '#3b4a55' },
+              scene: 'sprites/scene/tomato/checklist.png',
               type: 'terminal',
               text: 'TO SAVE THE OTHER FORTY\n\n[ ] Take out the sick plant and its soil.\n[ ] Clean the pot and tools.\n[ ] Start again with fresh soil and a variety bred to resist this fungus.',
               next: 'later',
             },
             later: {
-              scene: { label: 'A few weeks later', note: 'A young tomato in the same spot. Its label: RESISTANT. SO AM I. INES.', color: '#3f6b3d' },
+              scene: 'sprites/scene/tomato/weeks_later.png',
               text: 'A few weeks later, a young tomato stands in the same spot, with a label: RESISTANT. SO AM I. INES.',
               exitLabel: 'What did we learn?',
             },
           },
         },
         report: {
-          speaker: 'The report',
+          speaker: 'The report', sprites: { icon: 'sprites/object/tomato/report.png' },
           nodes: {
             start: {
-              scene: { label: 'The van, at dusk', note: 'A form on a clipboard: ANYTHING UNUSUAL? A very small box', color: '#4a3b52' },
+              scene: 'sprites/scene/tomato/report.png',
               text: 'The van, at dusk. A form on a clipboard: ANYTHING UNUSUAL?\nA very small box.',
               options: [{ label: 'Leave it blank.', goto: 'blank' }, { label: 'Write “It said hello.”', goto: 'hello' }],
             },
             blank: { text: [['dot', 'You missed a box.\nI’ll put the hello in. The form does ask.']], next: 'drawer', exitLabel: 'Good night, Dot.' },
             hello: { text: [['dot', 'Good. Most people leave that box empty. I’ll file it with the others.']], next: 'drawer', exitLabel: 'Good night, Dot.' },
             drawer: {
-              scene: { label: 'Dot’s drawer', note: 'ODD THINGS, MISC. Years of paper slips, in date order', color: '#4f4534' },
+              scene: 'sprites/scene/tomato/drawer.png',
               text: 'Back at the Bureau, after you’ve gone. Dot opens a drawer labeled ODD THINGS, MISC. It’s full of paper slips, years of them, in date order. She adds one more, closes the drawer, and goes to put the kettle on.',
               exitLabel: 'Continue',
             },
@@ -570,22 +573,22 @@ const IH_DATA = {
       locations: [
         {
           id: 'greenhouse', label: 'Greenhouse', outside: true, scale: 0,
-          scene: { label: 'The greenhouse', note: 'Rows of healthy tomatoes. In front, one droops in a clay pot', color: '#46603f' },
+          scene: 'sprites/scene/tomato/greenhouse.png',
           info: 'The plant at normal size, with Ines and forty healthy tomatoes.',
           map: { box: [330, 14, 130, 34] },
           enter: {
-            to: 'stem', x: 50, y: 66, label: 'Tomato: go inside', button: 'Shrink device', cutscene: 'dropper',
+            to: 'stem', x: 51, y: 61, label: 'Tomato: go inside', button: 'Shrink device', cutscene: 'dropper',
             requires: { nodeVisited: 'ines.start' }, warn: 'It’s HER tomato.\nAsk first.',
           },
           sources: {
             tomato: {
-              type: 'examination', speaker: 'The tomato', label: 'Look at the tomato',
+              type: 'examination', speaker: 'The tomato', sprites: { icon: 'sprites/object/tomato/tomato.png' }, label: 'Look at the tomato',
               nodes: {
                 start: {
                   text: 'It droops in its clay pot. A side shoot has just been pruned.',
                   options: [{ label: 'Look at the leaves.', goto: 'leaves' }, { label: 'Check the soil.', goto: 'soil' }, { label: 'Look at the cut.', goto: 'cut' }],
                 },
-                leaves: { text: 'Yellow and limp.\nAt least, the ones facing you are.', follow: [{ label: 'Walk around the plant.', goto: 'around' }] },
+                leaves: { text: 'Yellow and limp.\nSome of them, anyway.', follow: [{ label: 'Compare the two sides.', goto: 'around' }] },
                 around: { text: 'The left side is yellow and limp. The right side still looks almost normal.', revealsClue: 'one_sided' },
                 soil: { text: [['', 'Damp, dark, and crumbly. The pot has a drain hole.'], ['dot', 'Droopy. Yellow. Wet soil.\nWell, that was quick.']] },
                 cut:  { text: [['', 'A fresh, wet cut where the side shoot was.'], ['dot', 'That’s a front door.']] },
@@ -622,10 +625,10 @@ const IH_DATA = {
           },
         },
         {
-          id: 'stem', label: 'Stem', scale: -4, map: MAP_STEM,
-          scene: { label: 'The stem', note: 'Round green cells, with wide water pipes between them. On the left side the pipes are dull and brown', color: '#35603a' },
+          id: 'stem', label: 'Stem', scale: -4, map: TOMATO_STEM,
+          scene: 'sprites/scene/tomato/stem.png',
           info: 'Bundles of water pipes run up from the roots. Sugar comes down beside them.',
-          deeper: { to: 'pipe', x: 27, y: 54, label: 'Go deeper: water pipe', button: 'Go deeper' },
+          deeper: { to: 'pipe', x: 25, y: 54, label: 'Go deeper: water pipe', button: 'Go deeper' },
           sources: {
             stem_cell: {
               type: 'conversation', who: 'stem_cell', label: 'Talk to a stem cell', temper: 'patient',
@@ -672,19 +675,19 @@ const IH_DATA = {
         {
           id: 'pipe', parent: 'stem', label: 'Water pipe', scale: -5, arrive: 'arrive_pipe',
           requires: { clueFound: 'dye_stops' }, lockHint: 'There are a lot of pipes. Find out where the water stops first, then I’ll let you near the dial.',
-          scene: { label: 'Inside the water pipe', note: 'Ringed walls. Pale threads like cobwebs, and round amber plugs', color: '#1d4d63' },
+          scene: 'sprites/scene/tomato/water_pipe.png',
           info: 'A water pipe is made of cells that died and left their walls behind. It carries water, but it has no voice.',
           leaveGuard: { source: 'past', unlessFlag: 'heard_hello', requires: { clueFound: 'blocked' }, note: 'The translator’s light blinks. Something past the blockage.' },
           sources: {
             threads: {
-              type: 'examination', speaker: 'The threads', label: 'Examine the threads',
+              type: 'examination', speaker: 'The threads', sprites: { icon: 'sprites/object/tomato/threads.png' }, label: 'Examine the threads',
               nodes: { start: { text: [['', 'The translator flickers.'], ['translator', '(chewing)'], ['dot', 'It’s not a talker, that one.']], exitLabel: 'Step back.' } },
             },
             past: {
-              type: 'examination', speaker: 'Past the blockage', label: 'Look past the blockage', requires: { clueFound: 'blocked' },
+              type: 'examination', speaker: 'Past the blockage', sprites: { icon: 'sprites/object/tomato/water_pipe.png' }, label: 'Look past the blockage', requires: { clueFound: 'blocked' },
               nodes: {
                 start: {
-                  scene: { label: 'Empty pipe', note: 'Dark. No threads. No cells. The translator’s light is out', color: '#0b1a22' },
+                  scene: 'sprites/scene/tomato/empty_pipe.png',
                   text: [['', 'You squeeze between two plugs. Beyond them the pipe is empty and dark.\nNo threads. No cells.\nThe translator’s little light goes out.'],
                          ['dot', 'Nothing alive up there. You’ll get no signal at all.']],
                   next: 'hello', auto: 3000,
@@ -709,7 +712,7 @@ const IH_DATA = {
                   options: [{ label: 'At the round amber plugs.', goto: 'plugs' }, { label: 'At the pale threads.', goto: 'threads' }, { label: 'At your sleeve.', goto: 'sleeve' }] },
                 plugs:   { text: [['', 'The plugs stay amber.'], ['dot', 'No glow.\nWhatever they are, they’re not fungus.']], fx: { color: '#e0a030', label: 'Stain: the plugs stay amber' } },
                 threads: { text: 'The threads blaze purple, all the way down toward the roots. The round plugs between them stay amber.', revealsClue: 'blocked',
-                  fx: { color: '#b05cff', label: 'Stain: threads glow purple, plugs stay amber' } },
+                  fx: { color: '#b05cff', label: 'Stain: threads glow purple, plugs stay amber', picture: 'sprites/scene/tomato/water_pipe_stained.png' } },
                 sleeve:  { text: [['', 'Your sleeve glows faintly purple.'], ['dot', 'I DID say.']], fx: { color: '#b05cff', label: 'Stain: your sleeve, glowing' } },
               },
             },
@@ -721,8 +724,8 @@ const IH_DATA = {
           },
         },
         {
-          id: 'root', label: 'Roots', scale: -4, map: MAP_ROOT,
-          scene: { label: 'The tomato’s roots', note: 'Loose soil with open gaps. A web of fine violet threads wraps the root, tidy as knitting', color: '#5a4530' },
+          id: 'root', label: 'Roots', scale: -4, map: TOMATO_ROOT,
+          scene: 'sprites/scene/tomato/roots.png',
           info: 'Fine hairs pull water in from the soil, among countless microbes. Some of them are good company.',
           sources: {
             rhizo: {
@@ -763,8 +766,8 @@ const IH_DATA = {
           },
         },
         {
-          id: 'leaf', label: 'Leaf', scale: -5, map: MAP_LEAF,
-          scene: { label: 'Under the leaf', note: 'The pores are closed, one after another, like shutters on a street', color: '#2c5a38' },
+          id: 'leaf', label: 'Leaf', scale: -5, map: TOMATO_LEAF,
+          scene: 'sprites/scene/tomato/leaf.png',
           info: 'Leaves make food from light. Tiny pores underneath let air in and water out.',
           sources: {
             garda: {
@@ -794,7 +797,7 @@ const IH_DATA = {
           },
         },
       ],
-      mapLabel: 'Plant map: tomato', mapSoil: PLANT.soil,
+      mapLabel: 'Plant map: tomato', mapImage: 'sprites/map/tomato.png',
       hints: {
         low:  'It’s a big plant from in there. Start with the roots, then see how the water’s getting on.',
         mid:  'One side’s fine and one side isn’t. Follow the water and see where it quits.',
