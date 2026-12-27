@@ -229,14 +229,21 @@
   // sprites: { sheet: 'art/npc/x.png' } or { icon: 'art/ui/y.png' }; with neither,
   // a labeled placeholder box shows.
   // A sheet's last frame is the resting portrait and the frames before it are the talking loop.
+  // The layout is HHH's: nine talking frames in the left three columns of a 384x288 sheet and
+  // the resting portrait at the top right. A single 96x96 picture is a portrait that rests only.
+  const FRAME = 96;
+  function sheetFrames(img) {
+    const cols = Math.max(1, Math.floor(img.naturalWidth / FRAME)), rows = Math.floor(img.naturalHeight / FRAME) || 1, frames = [];
+    const cell = (c, r) => ({ x: c * FRAME, y: r * FRAME, w: FRAME, h: FRAME });
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols - 1; c++) frames.push(cell(c, r));
+    return frames.concat(cell(cols - 1, 0));
+  }
   const sheetCache = {};
   function loadSheet(src) {
     if (!sheetCache[src]) {
       sheetCache[src] = new Promise((resolve, reject) => {
-        const frames = IH_FRAMES[src];
-        if (!frames) { reject(new Error('No frame list for ' + src + ' in IH_FRAMES')); return; }
         const img = new Image();
-        img.onload = () => resolve({ img: img, frames: frames.map(f => f.frame) });
+        img.onload = () => resolve({ img: img, frames: sheetFrames(img) });
         img.onerror = () => reject(new Error('Could not load ' + src));
         img.src = src;
       });
@@ -272,7 +279,7 @@
   }
   function portraitHtml(owner) {
     const s = owner.sprites || {};
-    return '<div class="speaker-portrait">' +
+    return '<div class="speaker-portrait' + (owner.voice ? ' cell' : '') + '">' +
       (s.sheet ? '<canvas id="portrait-canvas" data-sheet="' + escHtml(s.sheet) + '" width="96" height="96"></canvas>'
        : s.icon ? '<img src="' + escHtml(s.icon) + '" alt="">'
        : '<div class="portrait-box" style="--hue:' + hueOf(ownerLabel(owner)) + '"><small>' + (owner.role && owner.isPerson ? 'npc portrait' : 'picture') + '</small>' + escHtml(ownerLabel(owner)) + '</div>') + '</div>';
@@ -885,8 +892,10 @@
       '" tabindex="0" role="button" aria-label="' + escHtml(loc.label) + '">' + inner + '</g>';
     const shapes = paths => paths.map(d => '<path class="shape" d="' + d + '"/>').join('');
     let svg = '';
-    for (let i = 0; i < 560; i += 28) svg += '<path d="M' + i + ' 0V556M0 ' + i + 'H476" stroke="#123846" fill="none"/>';
-    svg += '<text class="map-title" x="14" y="26">' + escHtml(CASE.mapLabel) + ' (placeholder)</text>';
+    const picture = (src, cls) => '<image' + (cls ? ' class="' + cls + '"' : '') + ' href="' + escHtml(src) + '" width="476" height="556"/>';
+    if (CASE.mapImage) svg += picture(CASE.mapImage);
+    else for (let i = 0; i < 560; i += 28) svg += '<path d="M' + i + ' 0V556M0 ' + i + 'H476" stroke="#123846" fill="none"/>';
+    svg += '<text class="map-title" x="14" y="26">' + escHtml(CASE.mapLabel) + (CASE.mapImage ? '' : ' (placeholder)') + '</text>';
     if (CASE.mapSoil) svg += '<path d="' + CASE.mapSoil + '" stroke="#59d9ff" stroke-dasharray="6 6"/>';
     if (CASE.mapOutline) svg += CASE.mapOutline.map(d => '<path d="' + d + '" fill="none" stroke="#2b7890" stroke-width="2"/>').join('');
     CASE.locations.filter(l => l.map).forEach(loc => {
@@ -897,7 +906,7 @@
         return;
       }
       const [x, y] = m.label;
-      svg += area(loc, shapes(m.paths) + '<polyline points="' + m.line + '"/><text x="' + x + '" y="' + y + '">' + escHtml(loc.label) + '</text>');
+      svg += area(loc, (m.lit ? picture(m.lit, 'lit') + '<g class="hit">' + shapes(m.paths) + '</g>' : shapes(m.paths)) + '<polyline points="' + m.line + '"/><text x="' + x + '" y="' + y + '">' + escHtml(loc.label) + '</text>');
       // Deeper places are listed under their area once you have been there.
       CASE.locations.filter(l => l.parent === loc.id && STATE.caseState.placesSeen.includes(l.id)).forEach((sub, i) => {
         svg += area(sub, '<rect x="' + x + '" y="' + (y + 6 + i * 28) + '" width="140" height="28" fill="transparent"/><text class="sub" x="' + x + '" y="' + (y + 27 + i * 28) + '">└ ' + escHtml(sub.label) + '</text>');

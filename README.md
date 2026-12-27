@@ -5,7 +5,7 @@ A retro-pixel detective game played inside living plants, from the makers of
 [Hunger, Harvest, & History](https://github.com/InterstellarHarvest/Hunger-Harvest-History).
 
 **Status: playable test build.** The prologue and Case 1 run from start to finish with the
-draft script. The test tools have artwork. Scenes, portraits and the plant map are still labeled boxes.
+draft script. The prologue and the test tools have artwork. Case 1's scenes, new characters and plant map are still labeled boxes.
 
 To play, open `index.html` in a browser. There is nothing to install or build.
 
@@ -24,7 +24,9 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 ## Adding art
 
 In `data/cases.js`, replace a scene's `{ label, note, color }` with a picture path, and give a
-character `sprites: { sheet: 'art/npc/name.png' }` plus its frame list in `IH_FRAMES`.
+character `sprites: { sheet: 'art/npc/name.png' }`. A sheet is one 96×96 portrait, or a 384×288
+sheet laid out as in HHH: nine talking frames in the left three columns and the resting portrait
+at the top right. The engine reads the layout from the size, so no JSON file is needed.
 Anything without art keeps its labeled box.
 
 ## Notes
