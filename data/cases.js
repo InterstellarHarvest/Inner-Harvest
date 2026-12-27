@@ -80,17 +80,18 @@ const IH_DATA = {
 
   // Everyone who speaks. `portrait` is the label on their placeholder box. `voice` (plant or
   // fungus) shows their lines as leaf or spore letters first, then translates them.
+  // `pulse` is the color a cell glows while it talks; pick one that contrasts with its portrait.
   cast: {
     you:       { name: 'Dr. {name}', role: 'You', sprites: { sheet: 'sprites/npc/avon.png' } },
     dot:       { name: 'Dot', role: 'Your operator', sprites: { sheet: 'sprites/npc/dot.png' } },
     halloway:  { name: 'Director Halloway', role: 'Runs the Bureau', portrait: 'Halloway', sprites: { sheet: 'sprites/npc/halloway.png' } },
     len:       { name: 'Len', role: 'Front desk', sprites: { sheet: 'sprites/npc/len.png' } },
     ines:      { name: 'Ines Marlow', role: 'Tomato grower', sprites: { sheet: 'sprites/npc/ines.png' } },
-    root_cell: { name: 'Root cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant', sprites: { sheet: 'sprites/npc/root_cell.png' } },
-    leaf_cell: { name: 'Leaf cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant', sprites: { sheet: 'sprites/npc/leaf_cell.png' } },
-    stem_cell: { name: 'Stem cell', role: 'Tomato stem', voice: 'plant', sprites: { sheet: 'sprites/npc/stem_cell.png' } },
-    garda:     { name: 'Garda', role: 'Leaf pore guard cell', voice: 'plant', sprites: { sheet: 'sprites/npc/garda.png' } },
-    rhizo:     { name: 'Rhizo', role: 'Friendly root fungus', voice: 'fungus', sprites: { sheet: 'sprites/npc/rhizo.png' } },
+    root_cell: { name: 'Root cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant', pulse: '#ffb454', sprites: { sheet: 'sprites/npc/root_cell.png' } },
+    leaf_cell: { name: 'Leaf cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant', pulse: '#ff7ab8', sprites: { sheet: 'sprites/npc/leaf_cell.png' } },
+    stem_cell: { name: 'Stem cell', role: 'Tomato stem', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/stem_cell.png' } },
+    garda:     { name: 'Garda', role: 'Leaf pore guard cell', voice: 'plant', pulse: '#ff6b4a', sprites: { sheet: 'sprites/npc/garda.png' } },
+    rhizo:     { name: 'Rhizo', role: 'Friendly root fungus', voice: 'fungus', pulse: '#ffe08a', sprites: { sheet: 'sprites/npc/rhizo.png' } },
     translator:{ name: 'Translator', role: 'No speaker found', sprites: { sheet: 'sprites/npc/translator.png' } },
   },
 
@@ -134,8 +135,10 @@ const IH_DATA = {
   //                Nobody is waiting on you (a tape, time passing, a scene you only watch): Continue.
   //                A reply must fit the next line, and must not sound like a choice that changes things.
   //              a node with no options, next or exitLabel offers the start node's options again
-  //              fx: { color, label, picture? } plays over the scene. With a picture, a version of the
-  //              scene showing the result rises into view; without one, the scene gets a wash of color
+  //              fx: { color, label, picture?, gauge? } plays over the scene. With a picture, a version of the
+  //              scene showing the result rises into view. With a gauge, a dial
+  //              appears and its needle swings to that level, 0 (empty) to 1 (full). With neither, the
+  //              scene gets a wash of color
   //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
   //              signal: 'slow' puts a long silence and one big vine before the first line
   //              glitch: once typed, the text breaks up and this many characters of static follow it
@@ -396,7 +399,7 @@ const IH_DATA = {
                   options: [{ label: 'At a brown root tip.', goto: 'tip' }, { label: 'At a gap in the soil.', goto: 'gap' }] },
                 tip: { text: [['', 'It puffs at the root and shows nothing at all.'], ['dot', 'It sniffs AIR.\nThat’s a root.']] },
                 gap: { text: 'The gap is full of water. The sniffer puffs, and the needle barely moves.', revealsClue: 'no_oxygen',
-                  fx: { color: '#59c8e8', label: 'Oxygen gauge: nearly empty' } },
+                  fx: { color: '#59c8e8', label: 'Oxygen gauge: nearly empty', gauge: 0.06 } },
               },
             },
           },
@@ -428,7 +431,7 @@ const IH_DATA = {
             leaf_sniffer: {
               type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer',
               nodes: { start: { text: [['', 'The needle swings right up. There is plenty of air in here.'], ['dot', 'Fine up there, then. Try the other end of him.']],
-                fx: { color: '#59c8e8', label: 'Oxygen gauge: full' }, exitLabel: 'Put it away.' } },
+                fx: { color: '#59c8e8', label: 'Oxygen gauge: full', gauge: 1 }, exitLabel: 'Put it away.' } },
             },
           },
         },
@@ -658,11 +661,11 @@ const IH_DATA = {
                 start: { text: 'One blue drop, ready to go. Which pipe gets it?',
                   options: [{ label: 'A bright pipe on the right.', goto: 'right' }, { label: 'A dull pipe on the left.', goto: 'left' }] },
                 right: { text: [['', 'Blue rushes up the pipe and out of sight.'], ['dot', 'That’s what it’s meant to look like.']],
-                  fx: { color: '#3b8cff', label: 'Dye: rises up the right side' } },
+                  fx: { color: '#3b8cff', label: 'Dye: rises up the right side', picture: 'sprites/scene/tomato/stem_dye_right.png' } },
                 left: {
                   text: [['', 'The blue climbs, slows, and stops.'],
                          ['dot', 'It got partway and quit.\nGo deeper, if you want to see where. Use the dial on your suit.\nGently.\nThe last trainee was not gentle.']],
-                  revealsClue: 'dye_stops', fx: { color: '#3b8cff', label: 'Dye: climbs the left side, then stops' } },
+                  revealsClue: 'dye_stops', fx: { color: '#3b8cff', label: 'Dye: climbs the left side, then stops', picture: 'sprites/scene/tomato/stem_dye_left.png' } },
               },
             },
             stem_stain: {
@@ -719,7 +722,7 @@ const IH_DATA = {
             pipe_dye: {
               type: 'examination', tool: 'dye', speaker: 'Dye',
               nodes: { start: { text: [['', 'The blue pools against the plugs and goes no further.'], ['dot', 'You knew that already.']],
-                fx: { color: '#3b8cff', label: 'Dye: pools against the plugs' }, exitLabel: 'Put it away.' } },
+                fx: { color: '#3b8cff', label: 'Dye: pools against the plugs', picture: 'sprites/scene/tomato/water_pipe_dye.png' }, exitLabel: 'Put it away.' } },
             },
           },
         },
@@ -755,13 +758,13 @@ const IH_DATA = {
                   options: [{ label: 'At the violet threads.', goto: 'threads' }, { label: 'At a gap in the soil.', goto: 'gap' }] },
                 threads: { text: [['rhizo', 'I beg your pardon.'], ['dot', 'Not at people.']] },
                 gap: { text: [['', 'The needle climbs nearly to the top.'], ['dot', 'Plenty of oxygen.\nI’ll write that down.']], revealsClue: 'oxygen_ok',
-                  fx: { color: '#59c8e8', label: 'Oxygen gauge: nearly full' } },
+                  fx: { color: '#59c8e8', label: 'Oxygen gauge: nearly full', gauge: 0.9 } },
               },
             },
             root_dye: {
               type: 'examination', tool: 'dye', speaker: 'Dye',
               nodes: { start: { text: [['', 'The blue slides into the root hairs and away upward. The roots are drinking.'], ['dot', 'In it goes.\nTry higher up.']],
-                fx: { color: '#3b8cff', label: 'Dye: goes in and up' }, exitLabel: 'Put it away.' } },
+                fx: { color: '#3b8cff', label: 'Dye: goes in and up', picture: 'sprites/scene/tomato/roots_dye.png' }, exitLabel: 'Put it away.' } },
             },
           },
         },
@@ -792,7 +795,7 @@ const IH_DATA = {
             leaf_sniffer: {
               type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer',
               nodes: { start: { text: [['', 'The needle settles in the middle. Nothing strange in the air.'], ['dot', 'That tells us it’s a leaf.']],
-                fx: { color: '#59c8e8', label: 'Oxygen gauge: ordinary' }, exitLabel: 'Put it away.' } },
+                fx: { color: '#59c8e8', label: 'Oxygen gauge: ordinary', gauge: 0.5 }, exitLabel: 'Put it away.' } },
             },
           },
         },

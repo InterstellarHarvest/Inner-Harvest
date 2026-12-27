@@ -279,7 +279,7 @@
   }
   function portraitHtml(owner) {
     const s = owner.sprites || {};
-    return '<div class="speaker-portrait' + (owner.voice ? ' cell' : '') + '">' +
+    return '<div class="speaker-portrait' + (owner.voice ? ' cell' : '') + '"' + (owner.pulse ? ' style="--pulse:' + escHtml(owner.pulse) + '"' : '') + '>' +
       (s.sheet ? '<canvas id="portrait-canvas" data-sheet="' + escHtml(s.sheet) + '" width="96" height="96"></canvas>'
        : s.icon ? '<img src="' + escHtml(s.icon) + '" alt="">'
        : '<div class="portrait-box" style="--hue:' + hueOf(ownerLabel(owner)) + '"><small>' + (owner.role && owner.isPerson ? 'npc portrait' : 'picture') + '</small>' + escHtml(ownerLabel(owner)) + '</div>') + '</div>';
@@ -747,12 +747,13 @@
     if (!STATE.caseState.tools.includes(src.tool)) { showHint(escHtml(tool.name), escHtml(tool.locked)); return; }
     enterSource(key);
   }
-  // A test shows its own picture of the result if it has one, or else a color wash, and a line saying what happens.
+  // A test shows its own picture of the result, a gauge, or else a color wash, and a line saying what happens.
   function showTestEffect(fx) {
     const el = $('scene-test');
     el.style.setProperty('--fx', fx.color);
-    el.innerHTML = (fx.picture ? '<img src="' + escHtml(fx.picture) + '" alt="">' : '<i></i>') + '<b>' + escHtml(fx.label) + '</b>';
+    el.innerHTML = (fx.picture ? '<img src="' + escHtml(fx.picture) + '" alt="">' : fx.gauge !== undefined ? '<canvas width="36" height="36"></canvas>' : '<i></i>') + '<b>' + escHtml(fx.label) + '</b>';
     el.classList.add('on');
+    if (fx.gauge !== undefined) FX.swingGauge(el.querySelector('canvas'), fx.gauge);
   }
   function hideTestEffect() { $('scene-test').classList.remove('on'); }
 

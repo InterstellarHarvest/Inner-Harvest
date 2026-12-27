@@ -487,5 +487,29 @@ window.IH_FX = (function () {
   }
   function stopAll() { stopMove(); stopAmbient(); stopLiving(); setStars(null); }
 
-  return { showLocation, stopAll, moveTo, MOVE_MS, scaleTo, playFlash, startBackdrop, stopBackdrop };
+  // Gas sniffer dial: the needle swings from empty to `level` (0 to 1), overshoots and settles.
+  function swingGauge(canvas, level) {
+    const c = canvas.getContext('2d'), face = new Image(), MS = 1500;
+    const draw = at => {
+      const a = Math.PI * (0.96 - 0.92 * at);
+      c.clearRect(0, 0, 36, 36);
+      c.drawImage(face, 0, 0);
+      c.fillStyle = '#a8361f';
+      for (let r = 2; r <= 9; r += 0.5) c.fillRect(17 + Math.round(Math.cos(a) * r), 21 - Math.round(Math.sin(a) * r), 1, 1);
+      c.fillStyle = '#14120c';
+      c.fillRect(16, 20, 3, 3);
+    };
+    face.onload = () => {
+      if (reduceMotion()) { draw(level); return; }
+      const t0 = performance.now();
+      (function step(now) {
+        const t = Math.min(1, Math.max(0, now - t0) / MS);
+        draw(Math.max(0, Math.min(1, level * (1 - Math.exp(-5 * t) * Math.cos(11 * t) * (1 - t)))));
+        if (t < 1 && canvas.isConnected) requestAnimationFrame(step);
+      })(t0);
+    };
+    face.src = 'sprites/ui/gauge.png';
+  }
+
+  return { swingGauge, showLocation, stopAll, moveTo, MOVE_MS, scaleTo, playFlash, startBackdrop, stopBackdrop };
 })();
