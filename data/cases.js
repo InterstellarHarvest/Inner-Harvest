@@ -1,7 +1,7 @@
 // Inner Harvest cases and game-wide settings. No logic in here.
 //
 // Story text follows the script draft for the prologue and Case 1.
-// ALL ART IS PLACEHOLDER. A scene written as { label, note, color } is drawn by the
+// ART IS PLACEHOLDER, except the test tools. A scene written as { label, note, color } is drawn by the
 // engine as a labeled box. To use real art, replace it with a path such as
 // 'art/scene/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
 // portrait box; give them sprites: { sheet: 'art/npc/len.png' } once a sheet exists.
@@ -46,11 +46,12 @@ const IH_DATA = {
     // The voice behind the one-use hint call, the diagnosis board and the "?" cards.
     handler: { who: 'dot', callLabel: 'Call Dot for a hint', icon: '📡' },
     // Test tools. Where each one works is set per location (see `tool` under sources).
+    // `icon` is a 96x96 picture. Art for seven tools no case uses yet is also in art/tool.
     tools: {
-      sniffer: { name: 'Gas sniffer', locked: 'You don\u2019t have this one yet.' },
-      dye:     { name: 'Dye',         locked: 'It would work here, but you don\u2019t have any. Someone who grows flowers might.',
+      sniffer: { name: 'Gas sniffer', icon: 'art/tool/gas_sniffer.png', locked: 'You don\u2019t have this one yet.' },
+      dye:     { name: 'Dye',         icon: 'art/tool/dye.png', locked: 'It would work here, but you don\u2019t have any. Someone who grows flowers might.',
                  nudge: 'We\u2019ll be following the water in there. Ask around about where it goes. Someone up here may have just the thing.' },
-      stain:   { name: 'Stain',       locked: 'Dot hasn\u2019t handed this one over yet.' },
+      stain:   { name: 'Stain',       icon: 'art/tool/stain.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
     },
     // Tips shown the first time each thing matters.
     teaches: {
@@ -380,8 +381,8 @@ const IH_DATA = {
                 start: { text: 'The sniffer blinks, ready. Where do you point it?',
                   options: [{ label: 'At a brown root tip.', goto: 'tip' }, { label: 'At a gap in the soil.', goto: 'gap' }] },
                 tip: { text: [['', 'It puffs at the root and shows nothing at all.'], ['dot', 'It sniffs AIR.\nThat’s a root.']] },
-                gap: { text: 'The gap is full of water. The sniffer puffs, and shows a nearly empty bar.', revealsClue: 'no_oxygen',
-                  fx: { color: '#59c8e8', label: 'Oxygen bar: nearly empty' } },
+                gap: { text: 'The gap is full of water. The sniffer puffs, and the needle barely moves.', revealsClue: 'no_oxygen',
+                  fx: { color: '#59c8e8', label: 'Oxygen gauge: nearly empty' } },
               },
             },
           },
@@ -412,8 +413,8 @@ const IH_DATA = {
             },
             leaf_sniffer: {
               type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer',
-              nodes: { start: { text: [['', 'The bar fills right up. There is plenty of air in here.'], ['dot', 'Fine up there, then. Try the other end of him.']],
-                fx: { color: '#59c8e8', label: 'Oxygen bar: full' }, exitLabel: 'Put it away.' } },
+              nodes: { start: { text: [['', 'The needle swings right up. There is plenty of air in here.'], ['dot', 'Fine up there, then. Try the other end of him.']],
+                fx: { color: '#59c8e8', label: 'Oxygen gauge: full' }, exitLabel: 'Put it away.' } },
             },
           },
         },
@@ -739,8 +740,8 @@ const IH_DATA = {
                 start: { text: 'The sniffer blinks, ready. Where do you point it?',
                   options: [{ label: 'At the violet threads.', goto: 'threads' }, { label: 'At a gap in the soil.', goto: 'gap' }] },
                 threads: { text: [['rhizo', 'I beg your pardon.'], ['dot', 'Not at people.']] },
-                gap: { text: [['', 'The bar fills nearly to the top.'], ['dot', 'Plenty of oxygen.\nI’ll write that down.']], revealsClue: 'oxygen_ok',
-                  fx: { color: '#59c8e8', label: 'Oxygen bar: nearly full' } },
+                gap: { text: [['', 'The needle climbs nearly to the top.'], ['dot', 'Plenty of oxygen.\nI’ll write that down.']], revealsClue: 'oxygen_ok',
+                  fx: { color: '#59c8e8', label: 'Oxygen gauge: nearly full' } },
               },
             },
             root_dye: {
@@ -776,8 +777,8 @@ const IH_DATA = {
             },
             leaf_sniffer: {
               type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer',
-              nodes: { start: { text: [['', 'The bar settles in the middle. Nothing strange in the air.'], ['dot', 'That tells us it’s a leaf.']],
-                fx: { color: '#59c8e8', label: 'Oxygen bar: ordinary' }, exitLabel: 'Put it away.' } },
+              nodes: { start: { text: [['', 'The needle settles in the middle. Nothing strange in the air.'], ['dot', 'That tells us it’s a leaf.']],
+                fx: { color: '#59c8e8', label: 'Oxygen gauge: ordinary' }, exitLabel: 'Put it away.' } },
             },
           },
         },

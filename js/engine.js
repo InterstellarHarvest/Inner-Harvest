@@ -118,7 +118,9 @@
         if (!given.includes(n.revealsClue)) given.push(n.revealsClue);
         clueSource[n.revealsClue] = clueSource[n.revealsClue] || id;
       });
-      sources[id] = Object.assign({}, src, { id: id, clueIds: given }, more);
+      // A test shows its tool's picture unless it brings its own.
+      const icon = src.tool && META.tools[src.tool].icon;
+      sources[id] = Object.assign(icon ? { sprites: { icon: icon } } : {}, src, { id: id, clueIds: given }, more);
     };
     data.locations.forEach(loc => Object.keys(loc.sources || {}).forEach(id => add(id, loc.sources[id], { locationId: loc.id })));
     Object.keys(data.cutscenes || {}).forEach(id => add('cut_' + id, data.cutscenes[id], { type: 'cutscene' }));
@@ -728,7 +730,8 @@
     return list.map(s => {
       const owned = STATE.caseState.tools.includes(s.tool);
       return '<button class="tool-btn' + (owned ? '' : ' not-yet') + '" data-act="tool" data-arg="' + escHtml(s.id) + '">' +
-        escHtml(META.tools[s.tool].name) + (testDone(s) ? '<span class="check">✓</span>' : '') + '</button>';
+        (META.tools[s.tool].icon ? '<img src="' + escHtml(META.tools[s.tool].icon) + '" alt="">' : '') +
+        '<span>' + escHtml(META.tools[s.tool].name) + '</span>' + (testDone(s) ? '<span class="check">✓</span>' : '') + '</button>';
     }).join('');
   }
   function useTool(key) {
