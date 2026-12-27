@@ -747,11 +747,11 @@
     if (!STATE.caseState.tools.includes(src.tool)) { showHint(escHtml(tool.name), escHtml(tool.locked)); return; }
     enterSource(key);
   }
-  // Until there is art for each test, the scene gets a color wash and a line saying what happens.
+  // A test shows its own picture of the result if it has one, or else a color wash, and a line saying what happens.
   function showTestEffect(fx) {
     const el = $('scene-test');
     el.style.setProperty('--fx', fx.color);
-    el.innerHTML = '<i></i><b>' + escHtml(fx.label) + '</b>';
+    el.innerHTML = (fx.picture ? '<img src="' + escHtml(fx.picture) + '" alt="">' : '<i></i>') + '<b>' + escHtml(fx.label) + '</b>';
     el.classList.add('on');
   }
   function hideTestEffect() { $('scene-test').classList.remove('on'); }

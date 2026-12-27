@@ -1,7 +1,7 @@
 // Inner Harvest cases and game-wide settings. No logic in here.
 //
 // Story text follows the script draft for the prologue and Case 1.
-// Only Rhizo in Case 1 is still without art. A scene written as { label, note, color } is drawn by the
+// All of the art is in. A scene written as { label, note, color } is drawn by the
 // engine as a labeled box. To use real art, replace it with a path such as
 // 'sprites/scene/prologue/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
 // portrait box; give them sprites: { sheet: 'sprites/npc/len.png' }.
@@ -90,7 +90,7 @@ const IH_DATA = {
     leaf_cell: { name: 'Leaf cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant', sprites: { sheet: 'sprites/npc/leaf_cell.png' } },
     stem_cell: { name: 'Stem cell', role: 'Tomato stem', voice: 'plant', sprites: { sheet: 'sprites/npc/stem_cell.png' } },
     garda:     { name: 'Garda', role: 'Leaf pore guard cell', voice: 'plant', sprites: { sheet: 'sprites/npc/garda.png' } },
-    rhizo:     { name: 'Rhizo', role: 'Friendly root fungus', voice: 'fungus' },
+    rhizo:     { name: 'Rhizo', role: 'Friendly root fungus', voice: 'fungus', sprites: { sheet: 'sprites/npc/rhizo.png' } },
     translator:{ name: 'Translator', role: 'No speaker found', sprites: { sheet: 'sprites/npc/translator.png' } },
   },
 
@@ -134,7 +134,8 @@ const IH_DATA = {
   //                Nobody is waiting on you (a tape, time passing, a scene you only watch): Continue.
   //                A reply must fit the next line, and must not sound like a choice that changes things.
   //              a node with no options, next or exitLabel offers the start node's options again
-  //              fx: { color, label } plays over the scene
+  //              fx: { color, label, picture? } plays over the scene. With a picture, a version of the
+  //              scene showing the result rises into view; without one, the scene gets a wash of color
   //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
   //              signal: 'slow' puts a long silence and one big vine before the first line
   //              glitch: once typed, the text breaks up and this many characters of static follow it
@@ -711,7 +712,7 @@ const IH_DATA = {
                   options: [{ label: 'At the round amber plugs.', goto: 'plugs' }, { label: 'At the pale threads.', goto: 'threads' }, { label: 'At your sleeve.', goto: 'sleeve' }] },
                 plugs:   { text: [['', 'The plugs stay amber.'], ['dot', 'No glow.\nWhatever they are, they’re not fungus.']], fx: { color: '#e0a030', label: 'Stain: the plugs stay amber' } },
                 threads: { text: 'The threads blaze purple, all the way down toward the roots. The round plugs between them stay amber.', revealsClue: 'blocked',
-                  fx: { color: '#b05cff', label: 'Stain: threads glow purple, plugs stay amber' } },
+                  fx: { color: '#b05cff', label: 'Stain: threads glow purple, plugs stay amber', picture: 'sprites/scene/tomato/water_pipe_stained.png' } },
                 sleeve:  { text: [['', 'Your sleeve glows faintly purple.'], ['dot', 'I DID say.']], fx: { color: '#b05cff', label: 'Stain: your sleeve, glowing' } },
               },
             },
