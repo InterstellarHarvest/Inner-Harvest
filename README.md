@@ -4,8 +4,8 @@ A retro-pixel detective game played inside living plants, from the makers of
 [Space Sprout Sleuth](https://github.com/InterstellarHarvest/Space-Sprout-Sleuth) and
 [Hunger, Harvest, & History](https://github.com/InterstellarHarvest/Hunger-Harvest-History).
 
-**Status: engine base.** The game runs from start to finish with one placeholder case.
-All story text, names and gray artwork are stand-ins.
+**Status: playable test build.** The prologue and Case 1 run from start to finish with the
+draft script. There is no artwork yet: scenes, portraits and the plant map are labeled boxes.
 
 To play, open `index.html` in a browser. There is nothing to install or build.
 
@@ -15,11 +15,17 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 |---|---|
 | `data/cases.js` | Cases, ranks, tips and other wording. The comments list every setting a case can use. |
 | `js/engine.js` | Game rules, dialogue, saving and screens |
-| `js/effects.js` | Scene effects: breathing scenes, glow, water, drifting specks, stars, travel flash |
+| `js/effects.js` | Placeholder scenes, travel and shrinking animations, the scale strip, and scene effects such as glow and water |
 | `css/style.css` | Layout and looks. The color palette is at the top. |
 | `index.html` | Page layout and handbook text |
-| `art/` | Scenes (240×280), portraits (96×96 frames), icons and badges |
-| `fonts/` | Press Start 2P and VT323, both under the SIL Open Font License |
+| `art/` | Icons and badges. New scenes should be 240×266, and portraits 96×96 frames. |
+| `fonts/` | Press Start 2P, VT323 and Workbench (the orientation tape), all under the SIL Open Font License |
+
+## Adding art
+
+In `data/cases.js`, replace a scene's `{ label, note, color }` with a picture path, and give a
+character `sprites: { sheet: 'art/npc/name.png' }` plus its frame list in `IH_FRAMES`.
+Anything without art keeps its labeled box.
 
 ## Notes
 
