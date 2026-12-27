@@ -1249,7 +1249,7 @@
     victoryScreen.innerHTML =
       '<canvas class="backdrop" width="960" height="640"></canvas>' +
       '<div class="victory-title">' + escHtml(META.ending.title) + '</div>' +
-      '<div class="hb-sprite" style="' + badgeStyle(STATE.rank, 96) + '"></div>' +
+      '<div class="hb-sprite" style="' + badgeStyle(STATE.rank, 128) + '"></div>' +
       '<div class="victory-rank" style="color:' + rank.color + '">' + escHtml(STATE.playerName) + ' — ' + escHtml(rank.name) + '</div>' +
       '<div class="victory-score">Total Score: ' + STATE.totalScore + '</div>' +
       '<div class="victory-breakdown">' + CASES.map(c => {

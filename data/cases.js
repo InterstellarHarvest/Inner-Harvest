@@ -36,7 +36,7 @@ const IH_DATA = {
   meta: {
     accent: '#35c9a0',                     // travel flash; the rest of the palette is in css/style.css
     defaultPlayerName: 'Avon',             // {name} in any text becomes the player's name
-    badgeSheet: 'sprites/ui/placeholder_badges.png',   // one row of square badges, lowest rank first
+    badgeSheet: 'sprites/ui/badges.png',   // one row of square badges, lowest rank first
     ranks: [
       { name: 'Probationary Produce', color: '#8a9c96' },
       { name: 'Stem Cellist',         color: '#6fc3a8' },
