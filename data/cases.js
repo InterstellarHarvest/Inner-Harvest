@@ -38,12 +38,12 @@ const IH_DATA = {
     defaultPlayerName: 'Avon',             // {name} in any text becomes the player's name
     badgeSheet: 'sprites/ui/placeholder_badges.png',   // one row of square badges, lowest rank first
     ranks: [
-      { name: 'Rank One',   color: '#8a9c96' },
-      { name: 'Rank Two',   color: '#6fc3a8' },
-      { name: 'Rank Three', color: '#35c9a0' },
-      { name: 'Rank Four',  color: '#7fd66a' },
-      { name: 'Rank Five',  color: '#c6de6a' },
-      { name: 'Rank Six',   color: '#f3e29a' },
+      { name: 'Probationary Produce', color: '#8a9c96' },
+      { name: 'Stem Cellist',         color: '#6fc3a8' },
+      { name: 'Root Canal Inspector', color: '#35c9a0' },
+      { name: 'Undercover Clover',    color: '#7fd66a' },
+      { name: 'Head of Lettuce',      color: '#c6de6a' },
+      { name: 'Supreme Bean',         color: '#f3e29a' },
     ],
     // How far a character's mood must drop before they are annoyed, then shut you out (null = never).
     tempers: {
