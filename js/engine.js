@@ -44,7 +44,7 @@
     return d.innerHTML.replace(/"/g, '&quot;');
   }
   const paragraphs = str => escHtml(str).replace(/\n/g, '<br>');
-  const FIELD_NOTES_ICON = '<img class="fn-icon" src="art/ui/icon_field_notes.png" alt="">';
+  const FIELD_NOTES_ICON = '<img class="fn-icon" src="sprites/ui/icon_field_notes.png" alt="">';
   const notesLink = '<button class="back-link" data-act="notes">← ' + FIELD_NOTES_ICON + ' Field Notes</button>';
 
   // ── State and saving ────────────────────────────────────────────
@@ -226,7 +226,7 @@
   }
 
   // ── Portraits ───────────────────────────────────────────────────
-  // sprites: { sheet: 'art/npc/x.png' } or { icon: 'art/ui/y.png' }; with neither,
+  // sprites: { sheet: 'sprites/npc/x.png' } or { icon: 'sprites/ui/y.png' }; with neither,
   // a labeled placeholder box shows.
   // A sheet's last frame is the resting portrait and the frames before it are the talking loop.
   // The layout is HHH's: nine talking frames in the left three columns of a 384x288 sheet and

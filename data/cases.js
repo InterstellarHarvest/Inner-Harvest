@@ -3,8 +3,8 @@
 // Story text follows the script draft for the prologue and Case 1.
 // Case 1 IS STILL PLACEHOLDER ART, except the test tools. A scene written as { label, note, color } is drawn by the
 // engine as a labeled box. To use real art, replace it with a path such as
-// 'art/scene/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
-// portrait box; give them sprites: { sheet: 'art/npc/len.png' }.
+// 'sprites/scene/prologue/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
+// portrait box; give them sprites: { sheet: 'sprites/npc/len.png' }.
 //
 // A sheet is either one 96x96 portrait, or the 384x288 layout from HHH: nine talking frames
 // in the left three columns and the resting portrait at the top right. No frame list is
@@ -24,11 +24,11 @@ const MAP_ROOT = { paths: PLANT.root, label: [18, 410], line: '196,455 72,412', 
 // “Gerald’s” map is a picture. `paths` are only the clickable areas, and `lit` is the
 // picture laid on top while an area is pointed at or chosen. Coordinates are 476x556.
 const GERALD_LEAF = {
-  lit: 'art/map/gerald_leaf_lit.png', label: [18, 76], line: '104,158 40,84', pin: [186, 196],
+  lit: 'sprites/map/gerald_leaf_lit.png', label: [18, 76], line: '104,158 40,84', pin: [186, 196],
   paths: ['M248 132L256 110L268 96L302 58L304 58L308 70L316 98L316 128L312 138L308 146L304 152L274 188L272 190L270 190L256 166L248 150Z', 'M102 158L104 156L120 150L126 148L152 144L184 144L192 146L208 152L218 158L234 174L240 190L240 226L236 228L166 196L102 160Z', 'M292 210L294 200L302 186L310 178L320 170L328 164L340 158L356 152L366 150L396 150L416 156L422 158L422 160L362 210L346 218L294 242L292 240Z', 'M98 252L104 244L118 230L134 222L142 220L152 218L180 218L188 220L200 226L210 236L216 246L218 254L218 266L214 266L168 264L98 254Z', 'M318 268L322 254L324 250L330 242L332 240L338 236L348 230L356 228L378 228L402 236L408 240L418 248L424 256L424 258L358 270L320 270Z', 'M132 318L134 314L138 308L152 294L156 292L170 286L190 286L204 292L208 294L212 298L220 308L222 312L222 316L194 322L184 322L132 320Z', 'M306 316L310 308L320 298L326 294L330 292L338 290L354 290L362 292L374 298L386 310L390 316L390 318L340 322L306 322Z'],
 };
 const GERALD_ROOT = {
-  lit: 'art/map/gerald_root_lit.png', label: [18, 410], line: '166,444 74,410', pin: [376, 424],
+  lit: 'sprites/map/gerald_root_lit.png', label: [18, 410], line: '166,444 74,410', pin: [376, 424],
   paths: ['M158 420L160 416L178 396L264 372L272 372L364 396L376 420L376 428L352 474L342 488L306 514L276 526L264 528L262 528L204 504L170 460L158 422Z'],
 };
 
@@ -36,7 +36,7 @@ const IH_DATA = {
   meta: {
     accent: '#35c9a0',                     // travel flash; the rest of the palette is in css/style.css
     defaultPlayerName: 'Avon',             // {name} in any text becomes the player's name
-    badgeSheet: 'art/ui/placeholder_badges.png',   // one row of square badges, lowest rank first
+    badgeSheet: 'sprites/ui/placeholder_badges.png',   // one row of square badges, lowest rank first
     ranks: [
       { name: 'Rank One',   color: '#8a9c96' },
       { name: 'Rank Two',   color: '#6fc3a8' },
@@ -57,12 +57,12 @@ const IH_DATA = {
     // The voice behind the one-use hint call, the diagnosis board and the "?" cards.
     handler: { who: 'dot', callLabel: 'Call Dot for a hint', icon: '📡' },
     // Test tools. Where each one works is set per location (see `tool` under sources).
-    // `icon` is a 96x96 picture. Art for seven tools no case uses yet is also in art/tool.
+    // `icon` is a 96x96 picture. Art for seven tools no case uses yet is also in sprites/tool.
     tools: {
-      sniffer: { name: 'Gas sniffer', icon: 'art/tool/gas_sniffer.png', locked: 'You don\u2019t have this one yet.' },
-      dye:     { name: 'Dye',         icon: 'art/tool/dye.png', locked: 'It would work here, but you don\u2019t have any. Someone who grows flowers might.',
+      sniffer: { name: 'Gas sniffer', icon: 'sprites/tool/gas_sniffer.png', locked: 'You don\u2019t have this one yet.' },
+      dye:     { name: 'Dye',         icon: 'sprites/tool/dye.png', locked: 'It would work here, but you don\u2019t have any. Someone who grows flowers might.',
                  nudge: 'We\u2019ll be following the water in there. Ask around about where it goes. Someone up here may have just the thing.' },
-      stain:   { name: 'Stain',       icon: 'art/tool/stain.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
+      stain:   { name: 'Stain',       icon: 'sprites/tool/stain.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
     },
     // Tips shown the first time each thing matters.
     teaches: {
@@ -79,13 +79,13 @@ const IH_DATA = {
   // Everyone who speaks. `portrait` is the label on their placeholder box. `voice` (plant or
   // fungus) shows their lines as leaf or spore letters first, then translates them.
   cast: {
-    you:       { name: 'Dr. {name}', role: 'You', sprites: { sheet: 'art/npc/avon.png' } },
-    dot:       { name: 'Dot', role: 'Your operator', sprites: { sheet: 'art/npc/dot.png' } },
-    halloway:  { name: 'Director Halloway', role: 'Runs the Bureau', portrait: 'Halloway', sprites: { sheet: 'art/npc/halloway.png' } },
-    len:       { name: 'Len', role: 'Front desk', sprites: { sheet: 'art/npc/len.png' } },
+    you:       { name: 'Dr. {name}', role: 'You', sprites: { sheet: 'sprites/npc/avon.png' } },
+    dot:       { name: 'Dot', role: 'Your operator', sprites: { sheet: 'sprites/npc/dot.png' } },
+    halloway:  { name: 'Director Halloway', role: 'Runs the Bureau', portrait: 'Halloway', sprites: { sheet: 'sprites/npc/halloway.png' } },
+    len:       { name: 'Len', role: 'Front desk', sprites: { sheet: 'sprites/npc/len.png' } },
     ines:      { name: 'Ines Marlow', role: 'Tomato grower', portrait: 'Ines' },
-    root_cell: { name: 'Root cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant', sprites: { sheet: 'art/npc/root_cell.png' } },
-    leaf_cell: { name: 'Leaf cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant', sprites: { sheet: 'art/npc/leaf_cell.png' } },
+    root_cell: { name: 'Root cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant', sprites: { sheet: 'sprites/npc/root_cell.png' } },
+    leaf_cell: { name: 'Leaf cell', role: 'In \u201cGerald\u201d the plant', voice: 'plant', sprites: { sheet: 'sprites/npc/leaf_cell.png' } },
     stem_cell: { name: 'Stem cell', role: 'Tomato stem', voice: 'plant' },
     garda:     { name: 'Garda', role: 'Leaf pore guard cell', voice: 'plant' },
     rhizo:     { name: 'Rhizo', role: 'Friendly root fungus', voice: 'fungus' },
@@ -159,15 +159,15 @@ const IH_DATA = {
       ],
       cutscenes: {
         orientation: {
-          speaker: 'Orientation tape', sprites: { icon: 'art/object/tape.png' },
+          speaker: 'Orientation tape', sprites: { icon: 'sprites/object/prologue/tape.png' },
           nodes: {
             start: {
-              scene: 'art/scene/training_screen.png', type: 'tape', glitch: 40, steady: 'We just liked the word.',
+              scene: 'sprites/scene/prologue/training_screen.png', type: 'tape', glitch: 40, steady: 'We just liked the word.',
               text: 'WELCOME TO THE CELLULAR INVESTIGATION BUREAU.\n\nWe are not a government bureau.\nWe just liked the word.\n\nToday you will be made very small. This is completely— completely— complete',
               next: 'form',
             },
             form: {
-              scene: 'art/scene/safety_form.png',
+              scene: 'sprites/scene/prologue/safety_form.png',
               text: [['', 'TAPE ENDS. A safety form slides in, with a coffee ring over the middle.'],
                      ['', '“I understand that while shrunk I must never, under any circumstances, (coffee ring). Sign here.”']],
               options: [
@@ -183,10 +183,10 @@ const IH_DATA = {
           },
         },
         dock: {
-          speaker: 'Loading dock', sprites: { icon: 'art/object/loading_dock.png' },
+          speaker: 'Loading dock', sprites: { icon: 'sprites/object/prologue/loading_dock.png' },
           nodes: {
             start: {
-              scene: 'art/scene/loading_dock.png',
+              scene: 'sprites/scene/prologue/loading_dock.png',
               text: [['', 'The machine fills an old dock. Two memos are taped to it.'],
                      ['', '“We don’t know why the translator works.\nPlease stop asking the moss.”'],
                      ['', '“Side effects may include a mild rash and referring to yourself as ‘we.’ We are looking into it.”']],
@@ -214,7 +214,7 @@ const IH_DATA = {
               ],
             },
             drop: {
-              scene: 'art/scene/water_drop.png', move: 'shrink', scale: -3,
+              scene: 'sprites/scene/prologue/water_drop.png', move: 'shrink', scale: -3,
               text: [['', 'The lights dim across the building. You’re floating in a drop of water. A giant eye looks in.'],
                      ['dot', 'There you are. Hold on to something.'],
                      ['', 'You look around.\nIt’s a drop of water.'],
@@ -222,14 +222,14 @@ const IH_DATA = {
               next: 'dropper', exitLabel: 'Hold on to nothing.',
             },
             dropper: {
-              scene: 'art/scene/eyedropper_pot.png', move: 'wobble',
+              scene: 'sprites/scene/prologue/eyedropper.png', move: 'wobble',
               text: 'The eyedropper lifts you up, carries you to the lobby, and lets go over the soil in “Gerald’s” pot. You sink past grains the size of houses.',
               exitLabel: 'Sink.',
             },
           },
         },
         arrive_roots: {
-          speaker: 'Roots', sprites: { icon: 'art/object/roots.png' },
+          speaker: 'Roots', sprites: { icon: 'sprites/object/prologue/roots.png' },
           nodes: {
             start: {
               text: [['', 'You stop at a forest of pale threads. Fine root hairs stretch into the soil, and every gap between the grains is full of still water. Some root tips are brown.'],
@@ -253,10 +253,10 @@ const IH_DATA = {
           },
         },
         ending: {
-          speaker: 'The lobby', sprites: { icon: 'art/object/lobby.png' },
+          speaker: 'The lobby', sprites: { icon: 'sprites/object/prologue/lobby.png' },
           nodes: {
             start: {
-              scene: 'art/scene/lobby.png', move: 'grow', scale: 0,
+              scene: 'sprites/scene/prologue/lobby.png', move: 'grow', scale: 0,
               text: [['', 'You ride a droplet off the edge of a leaf. You’re standing in the lobby, damp.'],
                      ['you', 'Everyone’s been watering him.\nAll FOUR of you.'],
                      ['', 'Len and the Director look at each other.'],
@@ -265,7 +265,7 @@ const IH_DATA = {
               next: 'sign', exitLabel: 'That’s the trouble.',
             },
             sign: {
-              scene: 'art/scene/lobby_one_can.png',
+              scene: 'sprites/scene/prologue/lobby_one_can.png',
               text: [['', 'Three cans go in a cupboard. Dot tips out the saucer and tapes up a sign: ONE PERSON. WHEN DRY. NOT YOU, DIRECTOR.'],
                      ['dot', 'He’s lost some roots. Give him a few weeks to grow new ones.\nYou passed, by the way.']],
               options: [
@@ -278,10 +278,10 @@ const IH_DATA = {
           },
         },
         phone: {
-          speaker: 'The phone', sprites: { icon: 'art/object/phone.png' },
+          speaker: 'The phone', sprites: { icon: 'sprites/object/prologue/phone.png' },
           nodes: {
             start: {
-              scene: 'art/scene/front_desk_phone.png',
+              scene: 'sprites/scene/prologue/front_desk_phone.png',
               text: [['', 'The phone rings. Len answers it.'], ['len', 'Bureau, we grow tomatoes.\nOh.\nYOU grow tomatoes.']],
               exitLabel: 'Take the case.',
             },
@@ -291,7 +291,7 @@ const IH_DATA = {
       locations: [
         {
           id: 'lobby', label: 'Lobby', outside: true, scale: 0,
-          scene: 'art/scene/lobby.png',
+          scene: 'sprites/scene/prologue/lobby.png',
           info: 'The plant at normal size, and the people who love him too much.',
           map: { box: [330, 14, 130, 34] },
           enter: {
@@ -300,7 +300,7 @@ const IH_DATA = {
           },
           sources: {
             gerald: {
-              type: 'examination', speaker: '“Gerald”', sprites: { icon: 'art/object/gerald.png' }, label: 'Look at “Gerald”',
+              type: 'examination', speaker: '“Gerald”', sprites: { icon: 'sprites/object/prologue/gerald.png' }, label: 'Look at “Gerald”',
               nodes: {
                 start: {
                   text: '“Gerald” is a peace lily in a very large pot. His leaves hang straight down.',
@@ -356,7 +356,7 @@ const IH_DATA = {
         },
         {
           id: 'root', label: 'Roots', scale: -4, arrive: 'arrive_roots', map: GERALD_ROOT,
-          scene: 'art/scene/gerald_roots.png',
+          scene: 'sprites/scene/prologue/roots.png',
           info: 'Fine hairs pull water in from the soil. Roots are alive, so they need air as well.',
           leaveGuard: { source: 'fourth_can', unlessFlag: 'heard_we', requires: { nodeVisited: 'root_cell.start' } },
           sources: {
@@ -400,7 +400,7 @@ const IH_DATA = {
         },
         {
           id: 'leaf', label: 'Leaf', scale: -5, map: GERALD_LEAF,
-          scene: 'art/scene/gerald_leaf.png',
+          scene: 'sprites/scene/prologue/leaf.png',
           info: 'Leaves make the plant’s food from light. They stay firm only when enough water reaches them.',
           sources: {
             leaf_cell: {
@@ -430,7 +430,7 @@ const IH_DATA = {
           },
         },
       ],
-      mapLabel: 'Plant map: “Gerald”', mapImage: 'art/map/gerald.png',
+      mapLabel: 'Plant map: “Gerald”', mapImage: 'sprites/map/gerald.png',
       hints: {
         low:  'He looks thirsty. Go and see if the soil agrees.',
         mid:  'Roots need more than water. Try the sniffer down there.',
