@@ -360,8 +360,8 @@ body {
   border-bottom: 2px solid rgba(74,106,138,0.3);
 }
 .speaker-portrait {
-  width: 96px;
-  height: 96px;
+  width: 102px;    /* 96x96 art plus the 3px border */
+  height: 102px;
   background: linear-gradient(180deg, var(--panel) 0%, var(--panel-dark) 100%);
   border: 3px outset #444;
   box-shadow: inset 0 0 8px rgba(0,0,0,0.5);
@@ -1212,12 +1212,15 @@ body {
 }
 #tool-tray:empty { display: none; }
 .tool-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
   flex: 1 1 0; min-width: 0; height: 46px; cursor: pointer; font-family: 'VT323', monospace; font-size: 21px; line-height: 1;
   color: var(--accent-light); background: var(--accent-bg-lit); border: 2px outset var(--accent);
 }
 .tool-btn:hover { background: #1f4a41; }
 .tool-btn.not-yet { color: #8ba79f; background: none; border: 2px dashed #5b7a72; }
-.tool-btn .check { color: #4ade80; margin-left: 6px; }
+.tool-btn .check { color: #4ade80; }
+.tool-btn img { width: 32px; height: 32px; image-rendering: pixelated; flex-shrink: 0; }
+.tool-btn.not-yet img { filter: grayscale(1); opacity: 0.55; }
 #scene-test { position: absolute; inset: 0; z-index: 15; display: none; pointer-events: none; }
 #scene-test.on { display: block; }
 #scene-test i { position: absolute; inset: 0; background: linear-gradient(0deg, var(--fx) 0%, transparent 85%); animation: test-rise 1.6s ease-out both; }
@@ -1239,6 +1242,10 @@ body {
 .map-area polyline { fill: none; stroke: #59d9ff; stroke-width: 1.5; }
 .map-area:hover .shape, .map-area.on .shape, .map-area:focus-visible .shape { fill: rgba(53,201,160,0.55); stroke: #fff; }
 .map-area:hover text, .map-area.on text, .map-area:focus-visible text { fill: #fff; }
+#map-view image { image-rendering: pixelated; }
+.map-area .lit { opacity: 0; pointer-events: none; }
+.map-area:hover .lit, .map-area.on .lit, .map-area:focus-visible .lit { opacity: 1; }
+#map-view .map-area .hit .shape { fill: transparent; stroke: none; }
 #map-view .map-area .sub { font-size: 21px; fill: #8fd6c2; }
 .map-you { pointer-events: none; animation: map-you 1s ease-in-out infinite alternate; }
 #map-view .map-you text { fill: #14201c; font-size: 20px; }
@@ -1263,6 +1270,9 @@ body {
 }
 .portrait-box small { font-size: 14px; color: rgba(255,255,255,0.7); }
 .speaker-portrait.talking .portrait-box { animation: box-talk 0.5s steps(2) infinite; }
+/* Cells have no mouth to move, so they glow gently while they talk */
+.speaker-portrait.cell.talking canvas { animation: cell-talk 0.9s steps(4) infinite alternate; }
+@keyframes cell-talk { to { filter: brightness(1.3); } }
 @keyframes box-talk { to { background: hsl(var(--hue, 160) 38% 38%); } }
 .icon-box {
   width: 32px; height: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; line-height: 1;
@@ -1326,5 +1336,5 @@ body {
 .board-need { font-size: 19px; color: #8898a8; line-height: 1.1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .tape-text, .scene-spot, #scene-test i, .map-you, .sign, .speaker-portrait.talking .portrait-box { animation: none; }
+  .tape-text, .scene-spot, #scene-test i, .map-you, .sign, .speaker-portrait.talking .portrait-box, .speaker-portrait.cell.talking canvas { animation: none; }
 }
