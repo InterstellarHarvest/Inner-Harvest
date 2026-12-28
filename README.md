@@ -16,6 +16,8 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `data/cases.js` | Cases, ranks, tips and other wording. The comments list every setting a case can use. |
 | `js/engine.js` | Game rules, dialogue, saving and screens |
 | `js/effects.js` | Placeholder scenes, travel and shrinking animations, the scale strip, and scene effects such as glow and water |
+| `data/live.js` | What moves in each picture |
+| `js/live.js` | The moving effects themselves: lamps, bubbles, swaying crops, drips, steam and so on |
 | `js/route.js` | The delivery map between cases: the road, the stops, the places and the van |
 | `css/transitions.css` | Looks of the score, rank up, delivery map and final screens |
 | `css/style.css` | Layout and looks. The color palette is at the top. |
@@ -35,6 +37,7 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `sprites/map/route.png` | The paper delivery map between cases | 240×266 |
 | `sprites/map/van.png` | The van on that map, shown at 1x | 80×48 |
 | `sprites/map/` | The places on it (`bureau`, `greenhouse`, `rooftop`, `florist`, `cornfield`, `plaza`), before and after side by side, 16 px apart | See `PLACES` in `js/route.js` |
+| `sprites/fx/` | Stencils that keep an effect inside one part of a picture, and a few patches of bare background | 240×266 |
 | `sprites/ui/` | Icons and badges | |
 
 File names are lowercase with underscores, no spaces, and use the names from the game: `gerald.png`,
@@ -49,11 +52,24 @@ Anything without art keeps its labeled box.
 ## Adding live effects
 
 Light and movement are drawn over the art while the game runs, not painted into copies of it.
-Give a place `livingBg` (breathing glow, light falling on the picture) or `ambientFx` (motes, drips,
-rippling water, a flickering lamp). A cutscene step takes the same settings in `sceneFx`; they last
-until the next picture or the next `sceneFx`, and `sceneFx: {}` switches them off. `sceneFxAfter` waits
-until the step's words are out. The settings are
-listed in `js/effects.js`. Case 5's roots and dark lobby are examples.
+
+**For a picture.** Add its path to `data/live.js` with a list of effects, and it moves that way wherever it is
+shown: as a place, in a cutscene or as a test result. The effects and their settings are listed in `js/live.js`.
+To keep an effect inside one part of a picture, add a stencil to `sprites/fx/`: white where the effect may show,
+see-through elsewhere.
+
+**For a story moment.** A step can send a `cue` (or `cueAfter`, once its words are out), and an effect can wait for
+that cue or stop at it. Dot's slips on the rug and the lights going out are examples. `windup` plays a cue in the
+old picture before the scene changes, and `move: 'slow'` turns one picture into the next.
+
+**For the translator's light.** Give a place `livingBg` (breathing glow, light falling on the picture) or `ambientFx`
+(motes, drips, rippling water, a flickering lamp). A cutscene step takes the same settings in `sceneFx`; they last
+until the next picture or the next `sceneFx`, and `sceneFx: {}` switches them off. `sceneFxAfter` waits until the
+step's words are out. These are listed in `js/effects.js`. They lie under the effects from `data/live.js`, so use one
+or the other for a picture.
+
+Some pictures are still on purpose, because the stillness is a clue. The top of `data/live.js` lists them. Players who
+turn motion off in their system settings get still pictures.
 
 ## Adding a case to the delivery map
 

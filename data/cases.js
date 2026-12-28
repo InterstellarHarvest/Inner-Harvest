@@ -232,7 +232,11 @@ const IH_DATA = {
   //              nodes begin at `start`. On a return visit a character opens with `again`, or with
   //              `done` once every question on offer has been heard to the end
   //   nodes:     { text, options? | follow? | next? | exitLabel?, revealsClue?, givesTool?, setsFlag?, moodShift?,
-  //                locksSource?, fx?, glow?, signal?, scene?, move?, scale?, auto?, glitch?, steady?, blink?, remember?, countsAs?, type?, teach? }
+  //                locksSource?, fx?, glow?, signal?, scene?, move?, scale?, auto?, glitch?, steady?, blink?, remember?, countsAs?, type?, teach?,
+  //                sceneFx?, sceneFxAfter?, cue?, cueAfter?, windup? }
+  //              cue tells the moving parts of the picture (data/live.js) that something happens; cueAfter does it once
+  //              the words are out, and '-name' takes a cue back. windup: { cue, ms } plays it in the old picture
+  //              first, before the change to this step's `scene`. move: 'slow' turns one picture into the next over a few seconds
   //              text is a string, or a list of [who, line] pairs; who '' is a stage direction
   //              A BEAT in speech or narration is a new line (\n), which also pauses the typing:
   //                'Bureau, we grow tomatoes.\nOh.\nYOU grow tomatoes.'
@@ -247,11 +251,12 @@ const IH_DATA = {
   //                Nobody is waiting on you (a tape, time passing, a scene you only watch): Continue.
   //                A reply must fit the next line, and must not sound like a choice that changes things.
   //              a node with no options, next or exitLabel offers the start node's options again
-  //              fx: { color, label, picture?, rise?, across?, labelHigh?, gauge?, needle?, count? } plays over the scene. With a picture, a version of the
+  //              fx: { color, label, picture?, rise?, across?, labelHigh?, gauge?, needle?, count?, live? } plays over the scene. With a picture, a version of the
   //              scene showing the result rises into view. rise: [from, to] limits that
   //              to where the change is, in % down the scene, so it doesn't rush by (the label hides everything below 76;
   //              labelHigh: true moves the label to the top). across: 'right' or 'left' brings it in that way instead. With a gauge, a dial
-  //              appears and its needle swings to that level, 0 (empty) to 1 (full); gaugeFrom: 0.5 starts it halfway. With a needle, a
+  //              appears and its needle swings to that level, 0 (empty) to 1 (full); gaugeFrom: 0.5 starts it halfway, and gaugeEnd: 'tremble' or 'bend' is
+  //              what the needle does when it gets there. With a needle, a
   //              compass appears and points that way, in degrees: 0 is right, 90 is up. With a count, a
   //              counter runs up to that number. With none of these, the
   //              scene gets a wash of color
@@ -340,7 +345,7 @@ const IH_DATA = {
               ],
             },
             drop: {
-              scene: 'sprites/scene/prologue/water_drop.png', move: 'shrink', scale: -3,
+              scene: 'sprites/scene/prologue/water_drop.png', move: 'shrink', scale: -3, windup: { cue: 'charge', ms: 1900 },   // the coils light up and the lights dip
               text: [['', 'The lights dim across the building. You’re floating in a drop of water. A giant eye looks in.'],
                      ['dot', 'There you are. Hold on to something.'],
                      ['', 'You look around.\nIt’s a drop of water.'],
@@ -795,7 +800,7 @@ const IH_DATA = {
             stem_stain: {
               type: 'examination', tool: 'stain', speaker: 'Stain',
               nodes: { start: { text: [['', 'A faint purple glow, somewhere behind the pipe wall. Nothing clear from out here.'], ['dot', 'Get inside the pipe with it.']],
-                fx: { color: '#b05cff', label: 'Stain: a faint glow inside the pipe' }, exitLabel: 'Put it away.' } },
+                fx: { color: '#b05cff', label: 'Stain: a faint glow inside the pipe', live: 'stain_behind' }, exitLabel: 'Put it away.' } },
             },
           },
         },
@@ -1364,7 +1369,7 @@ const IH_DATA = {
                 start: { text: 'The new bottle is loaded. Where do you aim?',
                   options: [{ label: 'At the thin wall.', goto: 'wall' }, { label: 'At the middle of the room.', goto: 'middle' }, { label: 'At your sleeve.', goto: 'sleeve' }] },
                 wall:   { text: [['', 'Green light blazes on the far side, where the crowd is. It stops dead at the wall.'], ['dot', 'That’s outside.\nWhat about in?']], fx: { color: '#5fe07a', label: 'Stain: green outside, nothing inside', picture: 'sprites/scene/ch2/bump_stain.png' } },
-                middle: { text: [['', 'The Stain drifts down over everything. Nothing lights up. The walls stay white.'], ['dot', 'Nobody home.']], revealsClue: 'empty_bump', fx: { color: '#e8e4d8', label: 'Stain: nothing lights up' } },
+                middle: { text: [['', 'The Stain drifts down over everything. Nothing lights up. The walls stay white.'], ['dot', 'Nobody home.']], revealsClue: 'empty_bump', fx: { color: '#e8e4d8', label: 'Stain: nothing lights up', live: 'stain_nothing' } },
                 sleeve: { text: [['', 'Your sleeve glows green.'], ['dot', 'Every time.']], fx: { color: '#5fe07a', label: 'Stain: your sleeve, glowing' } },
               },
             },
@@ -1771,7 +1776,7 @@ const IH_DATA = {
                 ethylene: {
                   text: [['', 'The needle climbs to the end and stays there, trembling.'],
                          ['dot', 'Not the last owner, then.\nIt’s a gas.\nYou can’t see it.\nA flower makes a little when it gets old.\nThat isn’t a little.']],
-                  revealsClue: 'ethylene', fx: { color: '#ff7a5a', label: 'Ethylene dial: all the way up', gauge: 1 },
+                  revealsClue: 'ethylene', fx: { color: '#ff7a5a', label: 'Ethylene dial: all the way up', gauge: 1, gaugeEnd: 'tremble' },
                 },
               },
             },
@@ -1814,7 +1819,7 @@ const IH_DATA = {
                 dark:   { text: [['', 'Nothing lights up. The label says HOW TO GROW A ROOT.'], ['dot', 'Every cell gets the full set.\nMost of it never comes up.']], fx: { color: '#8a7fa8', label: 'Gene reader: switched off' } },
                 row: {
                   text: [['', 'Red lights run all the way down it: CURL. SOFTEN. WILT.\nThe last one says MAKE MORE ETHYLENE.'], ['dot', 'So it passes it on.\nLike a chain letter.']],
-                  revealsClue: 'genes', fx: { color: '#ff4a3a', label: 'Gene reader: the whole row is on', picture: 'sprites/scene/ch3/nucleus_read.png' },
+                  revealsClue: 'genes', fx: { color: '#ff4a3a', label: 'Gene reader: the whole row is on', picture: 'sprites/scene/ch3/nucleus_read.png', across: 'right' },
                 },
                 eileen: { text: [['', 'Nothing.'], ['eileen', 'I’m not a gene.\nI’m STAFF.']], fx: { color: '#e8d890', label: 'Gene reader: not a gene' } },
               },
@@ -2012,7 +2017,7 @@ const IH_DATA = {
           speaker: 'The translator', sprites: { icon: 'sprites/npc/translator_amber.png' },
           nodes: {
             start: {
-              scene: 'sprites/scene/ch4/roots.png', scale: -4,
+              scene: 'sprites/scene/ch4/roots.png', scale: -4, cue: 'quiet',
               text: 'Rhizo’s threads go still. It takes a moment to notice why.\nThe hum in the ground has stopped.\nUp in the shed, for the first time in sixty years, the radio has nothing to say.',
               next: 'out', auto: 3200,
             },
@@ -2030,7 +2035,7 @@ const IH_DATA = {
             what:  { text: [['', 'Nobody answers.'], ['rhizo', 'It did not finish.\nPerhaps it is waiting to hear if it may.']], next: 'manners', exitLabel: 'Then who was it?' },
             thief: { text: [['rhizo', 'No.\nA thief does not ask.\nThat one asked.']], next: 'manners', exitLabel: 'Then who was it?' },
             manners: {
-              setsFlag: 'heard_may',
+              setsFlag: 'heard_may', cueAfter: '-quiet',
               text: [['rhizo', 'I have been in the ground a long time.\nWhoever that was has better manners than most of it.'],
                      ['', 'The amber light goes out. The hum comes back, in the middle of a sentence about barley.'],
                      ['dot', '(writing) “May we.”\nNo question mark.\nThree blinks.\nI counted.']],
@@ -2086,7 +2091,7 @@ const IH_DATA = {
               next: 'blue', exitLabel: 'Look closer.',
             },
             blue: {
-              scene: 'sprites/scene/ch4/shoots_blue.png',
+              scene: 'sprites/scene/ch4/shoots_blue.png', move: 'slow',
               text: [['', 'As the lantern light falls on them, they slowly turn blue.'],
                      ['husk', '(whispering) Is that the dye?'],
                      ['you', 'It isn’t the dye.'],
@@ -2784,12 +2789,13 @@ const IH_DATA = {
             pile: { text: [['dot', 'That’s “Nobody.”\nThings that got said when nobody was there.']], options: [{ label: 'That’s a lot of slips.', goto: 'lot' }, { label: 'Can you lay them out?', goto: 'rug' }] },
             lot:  { text: [['dot', 'That’s only “Nobody.”\nYou should see “Cabbages.”']], options: [{ label: 'Who’s “Nobody”?', goto: 'pile', requires: { not: { nodeVisited: 'cut_slips.pile' } } }, { label: 'Can you lay them out?', goto: 'rug' }] },
             rug: {
-              scene: 'sprites/scene/ch5/rug.png',
+              scene: 'sprites/scene/ch5/rug.png', cue: 'first_row',
               text: [['', 'She lays the “Nobody” pile out by date, on Len’s good rug. The rug is five slips wide.'],
                      ['', '“Hello.”\n“We heard you.”\n“are growing things.”\n“May we”\n“visit?”']],
               next: 'rows',
             },
             rows: {
+              cue: 'more_rows',
               text: [['', 'She starts a new row.'],
                      ['', '“Hello.”\n“We heard you.”\n“are growing things.”\n“May we”\n“visit?”'],
                      ['', 'And another.\nAnd another.\nThe rows run off the end of the rug, across the lobby, and under the front desk.'],
@@ -2866,7 +2872,7 @@ const IH_DATA = {
             },
             pending: {
               scene: 'sprites/scene/ch4/drawer.png',
-              text: 'Later, after you’ve gone. The slips are back in their drawer, in date order. The letter is in a tray marked PENDING. Dot turns off the lights and goes to put the kettle on.',
+              cueAfter: 'lights_out', text: 'Later, after you’ve gone. The slips are back in their drawer, in date order. The letter is in a tray marked PENDING. Dot turns off the lights and goes to put the kettle on.',
               next: 'trophy',
             },
             trophy: {
@@ -3156,7 +3162,7 @@ const IH_DATA = {
                 start: { text: 'Two dials, IRON and ACID, and a faint smell of soy milk. What do you do?', options: [{ label: 'Read the IRON dial.', goto: 'iron' }, { label: 'Read the ACID dial.', goto: 'acid' }, { label: 'Test a nail.', goto: 'nail' }] },
                 iron: {
                   text: [['', 'The needle goes all the way around, hits the end, and hums.'], ['dot', 'There’s more iron down there than there is in the van.\nThe van’s mostly paint.']],
-                  revealsClue: 'soil_iron', fx: { color: '#d8743a', label: 'IRON needle: hits the end', gauge: 1 },
+                  revealsClue: 'soil_iron', fx: { color: '#d8743a', label: 'IRON needle: hits the end', gauge: 1, gaugeEnd: 'tremble' },
                 },
                 acid: {
                   text: 'You wait for the needle to go up.\nIt goes down.\nIt passes the middle and keeps going, to the end marked ALKALINE.',
@@ -3165,7 +3171,7 @@ const IH_DATA = {
                 },
                 ceiling: {
                   text: [['', 'It goes further. There’s no more dial, so it bends.'], ['dot', 'That’s not dirt.\nThat’s practically SOAP.']],
-                  revealsClue: 'alkaline', fx: { color: '#9a8ae0', label: 'ACID needle: off the end of ALKALINE', gauge: 0, gaugeFrom: 0.12 },
+                  revealsClue: 'alkaline', fx: { color: '#9a8ae0', label: 'ACID needle: off the end of ALKALINE', gauge: 0, gaugeFrom: 0.12, gaugeEnd: 'bend' },
                 },
                 nail: { text: [['', 'It’s iron.'], ['dot', 'Well, that’s the tool working.']], fx: { color: '#d8743a', label: 'IRON needle: yes', gauge: 1 } },
               },

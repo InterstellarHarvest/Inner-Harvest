@@ -10,7 +10,14 @@ window.IH_FX = (function () {
   const sceneImgB = $('scene-img-b');
   const glowEl    = $('scene-glow');
   const starsCvs  = $('scene-stars');
-  const partCvs   = $('scene-particles');   // 480×560: twice the 240×280 scene art
+  const partCvs   = $('scene-particles');   // 480×532: twice the 240×266 scene art
+
+  const LIVE = window.IH_LIVE;
+  const live = LIVE.player($('scene-live'));
+  let gate = () => true;                    // the engine's answer to a layer's `requires` rule
+  const liveKey = src => (src || '').replace('sprites/scene/', '').replace('.png', '');
+  // Start what moves in this picture (see data/live.js).
+  const playLive = (src, cue) => live.play(src, IH_LIVE_FX[liveKey(src)], { cue, gate: r => gate(r) });
 
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const hexToRgb = h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255); };
@@ -88,13 +95,15 @@ window.IH_FX = (function () {
   //       'shrink'  a mosaic like the SNES's: the picture steps through bigger and bigger blocks
   //                 while it zooms into opts.x, opts.y (percent) and darkens, then the new one resolves
   //       'grow'    the same, backwards
+  //       'slow'    one picture turns into the next while its effects carry on
+  // opts.cue goes to the new picture's effects.
   // onDone runs once the new scene is in place. Players who turn motion off get the fade.
   const moveCvs = $('scene-move');
-  const MOVE_MS = { cut: 260, wobble: 900, shrink: 1500, grow: 1300 };
+  const MOVE_MS = { cut: 260, slow: 3400, wobble: 900, shrink: 1500, grow: 1300 };
   let moveRAF = null, moveGen = 0;
 
   // Copy a picture into a canvas the size of the scene window, cropped the way CSS "cover" does.
-  function grab(img) {
+  function grab(img, plain) {
     const cv = document.createElement('canvas'), c = cv.getContext('2d');
     cv.width = VIEW_W; cv.height = VIEW_H;
     c.fillStyle = '#0a0e1a'; c.fillRect(0, 0, VIEW_W, VIEW_H);
@@ -102,6 +111,8 @@ window.IH_FX = (function () {
     const k = Math.max(VIEW_W / img.naturalWidth, VIEW_H / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
     c.imageSmoothingEnabled = k < 1;
     c.drawImage(img, (VIEW_W - w) / 2, (VIEW_H - h) / 2, w, h);
+    c.imageSmoothingEnabled = false;
+    if (!plain && img === sceneImg && $('scene-live').style.display === 'block') c.drawImage($('scene-live'), 0, 0, VIEW_W, VIEW_H);   // as it looks right now
     return cv;
   }
 
@@ -111,18 +122,23 @@ window.IH_FX = (function () {
   function moveToCanvas(cv, mode, opts, onDone) {
     const gen = ++moveGen;
     if (moveRAF) cancelAnimationFrame(moveRAF);
-    stopAmbient(); stopLiving();
-    run(grab(sceneImg.classList.contains('loaded') ? sceneImg : null), copy(cv), reduceMotion() ? 'cut' : mode, opts || {}, gen, () => { moveCvs.style.display = 'none'; onDone(); });
+    const from = grab(sceneImg.classList.contains('loaded') ? sceneImg : null);
+    stopAmbient(); stopLiving(); live.stop();
+    run(from, copy(cv), reduceMotion() ? 'cut' : mode, opts || {}, gen, () => { moveCvs.style.display = 'none'; onDone(); });
   }
   function moveTo(scene, mode, opts, onDone) {
     const src = sceneSrc(scene), gen = ++moveGen, o = opts || {};
     if (moveRAF) cancelAnimationFrame(moveRAF);
-    const old = o.from ? copy(o.from) : grab(sceneImg.classList.contains('loaded') ? sceneImg : null);
+    const old = o.from ? copy(o.from) : grab(sceneImg.classList.contains('loaded') ? sceneImg : null, mode === 'slow');
     const pic = new Image();
     pic.onload = pic.onerror = () => {
       if (gen !== moveGen) return;
+      const next = grab(pic), how = reduceMotion() ? 'cut' : mode;
       stopAmbient(); stopLiving();
-      run(old, grab(pic), reduceMotion() ? 'cut' : mode, o, gen, () => { moveCvs.style.display = 'none'; onDone(); });
+      if (how !== 'slow') live.stop();
+      $('scene-live').style.zIndex = how === 'slow' ? 13 : '';       // the lantern goes on flickering over the change
+      if (!reduceMotion()) LIVE.firstFrame(next.getContext('2d'), src, IH_LIVE_FX[liveKey(src)] || [], o.cue);
+      run(old, next, how, o, gen, () => { $('scene-live').style.zIndex = ''; if (how === 'slow') live.stop(); playLive(src, o.cue); moveCvs.style.display = 'none'; onDone(); });
       setScene(scene);
     };
     pic.src = src;
@@ -158,7 +174,7 @@ window.IH_FX = (function () {
           const sy = Math.max(0, Math.min(H - BAND, at < H ? at : at - H));
           ctx.drawImage(img, 0, sy, W, BAND, ripple * sway - sway, y, W + sway * 2, BAND);
         }
-      } else if (mode === 'cut') {
+      } else if (mode === 'cut' || mode === 'slow') {
         ctx.globalAlpha = 1; ctx.drawImage(a, 0, 0);
         ctx.globalAlpha = p; ctx.drawImage(b, 0, 0); ctx.globalAlpha = 1;
       } else {
@@ -387,8 +403,7 @@ window.IH_FX = (function () {
         while (motes.length < m.count) motes.push({ x: anyX(), y: lerp(y0, y1, Math.random()), ph: Math.random() * Math.PI * 2,
           vy: 0.3 + Math.random() * 0.9, r: m.size * (0.6 + Math.random() * 0.9) });
         ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = ctx.shadowColor = 'rgb(' + hexToRgb(m.color) + ')';
-        ctx.shadowBlur = m.size * 2.2;
+        ctx.fillStyle = 'rgb(' + hexToRgb(m.color) + ')';
         motes.forEach(p => {
           p.y -= m.speed * dt * p.vy; p.x += Math.sin(t * 0.6 + p.ph) * m.drift * dt;
           if (p.y < y0 - 4) { p.y = y1 + 4; p.x = anyX(); } else if (p.y > y1 + 4) { p.y = y0 - 4; p.x = anyX(); }
@@ -396,9 +411,9 @@ window.IH_FX = (function () {
           const a = edge * m.opacity * (1 - m.twinkle * 0.5 * (1 + Math.sin(t * 2 + p.ph)));
           if (a <= 0) return;
           ctx.globalAlpha = Math.min(1, a);
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+          const side = p.r > 1.8 ? 4 : 2; ctx.fillRect(Math.round(p.x / 2) * 2, Math.round(p.y / 2) * 2, side, side);   // one or two scene pixels
         });
-        ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
         applyMask(ctx, motesMask, m.invert, W, H);
       }
       if (fx.flow) {
@@ -506,6 +521,7 @@ window.IH_FX = (function () {
   // Everything a location can switch on, in one call.
   function showLocation(loc) {
     setScene(loc.scene);
+    playLive(sceneSrc(loc.scene));
     setSceneFx(loc);
     setStars(loc.starWindow || null);
   }
@@ -516,27 +532,36 @@ window.IH_FX = (function () {
     // Rising particles and ambient effects share one canvas, so shimmer wins.
     if (loc.ambientFx && !(loc.livingBg && loc.livingBg.shimmer)) startAmbient(loc.ambientFx);
   }
-  function stopAll() { stopMove(); stopAmbient(); stopLiving(); setStars(null); }
+  function stopAll() { stopMove(); stopAmbient(); stopLiving(); live.stop(); setStars(null); }
 
   // Gas sniffer dial: the needle swings from `from` (empty if left out) to `level` (0 to 1), overshoots and settles.
-  function swingGauge(canvas, level, from = 0) {
+  // end: 'tremble' keeps it shaking there, and 'bend' pushes it on until the tip curls.
+  function swingGauge(canvas, level, from = 0, end = '') {
     const c = canvas.getContext('2d'), face = new Image(), MS = 1500;
-    const draw = at => {
+    const draw = (at, bend = 0) => {
       const a = Math.PI * (0.96 - 0.92 * at);
       c.clearRect(0, 0, 36, 36);
       c.drawImage(face, 0, 0);
       c.fillStyle = '#a8361f';
-      for (let r = 2; r <= 9; r += 0.5) c.fillRect(17 + Math.round(Math.cos(a) * r), 21 - Math.round(Math.sin(a) * r), 1, 1);
+      let x = Math.cos(a) * 2, y = Math.sin(a) * 2;
+      for (let r = 2; r <= 9; r += 0.5) {
+        c.fillRect(17 + Math.round(x), 21 - Math.round(y), 1, 1);
+        const turn = a + bend * Math.max(0, r - 3.5) * 0.36;
+        x += Math.cos(turn) * 0.5; y += Math.sin(turn) * 0.5;
+      }
       c.fillStyle = '#14120c';
       c.fillRect(16, 20, 3, 3);
     };
     face.onload = () => {
-      if (reduceMotion()) { draw(level); return; }
+      if (reduceMotion()) { draw(level, end === 'bend' ? 1 : 0); return; }
       const t0 = performance.now();
       (function step(now) {
         const t = Math.min(1, Math.max(0, now - t0) / MS);
         draw(Math.max(0, Math.min(1, level + (from - level) * Math.exp(-5 * t) * Math.cos(11 * t) * (1 - t))));
-        if (t < 1 && canvas.isConnected) requestAnimationFrame(step);
+        const after = (now - t0 - MS) / 1000;
+        if (after > 0 && end === 'tremble') draw(Math.max(0, Math.min(1, level - 0.035 + 0.035 * Math.sin(now / 21) * Math.sin(now / 130))));
+        if (after > 0 && end === 'bend') draw(level, Math.min(1, after / 0.9) + 0.05 * Math.sin(now / 24));
+        if ((t < 1 || end) && canvas.isConnected) requestAnimationFrame(step);
       })(t0);
     };
     face.src = 'sprites/ui/gauge.png';
@@ -584,5 +609,13 @@ window.IH_FX = (function () {
     })(t0);
   }
 
-  return { swingGauge, swingNeedle, runCounter, showLocation, setSceneFx, stopAll, moveTo, moveToCanvas, MOVE_MS, scaleTo, startBackdrop, stopBackdrop };
+  // What moves in a test result, drawn over its picture once the picture has swept in.
+  function playResult(canvas, picture, name, wait) {
+    const p = LIVE.player(canvas);
+    setTimeout(() => { if (canvas.isConnected) p.play(picture || sceneImg.wantSrc, IH_LIVE_FX[name || liveKey(picture)], { gate: r => gate(r) }); }, reduceMotion() ? 0 : wait);
+    return p;
+  }
+  const hasLive = key => !!IH_LIVE_FX[key];
+
+  return { playResult, hasLive, liveKey, cue: names => live.cue(names), setGate: f => { gate = f; }, swingGauge, swingNeedle, runCounter, showLocation, setSceneFx, stopAll, moveTo, moveToCanvas, MOVE_MS, scaleTo, startBackdrop, stopBackdrop };
 })();
