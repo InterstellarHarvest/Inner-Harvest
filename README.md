@@ -5,7 +5,7 @@ A retro-pixel detective game played inside living plants, from the makers of
 [Hunger, Harvest, & History](https://github.com/InterstellarHarvest/Hunger-Harvest-History).
 
 **Status: playable test build.** The prologue, Case 1 and Case 2 run from start to finish.
-The prologue and Case 1 have all their artwork. In Case 2, the inside of the root bump still shows a labeled box.
+The prologue, Case 1 and Case 2 have all their artwork.
 
 To play, open `index.html` in a browser. There is nothing to install or build.
 

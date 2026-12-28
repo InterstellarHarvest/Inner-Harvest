@@ -966,7 +966,7 @@ const IH_DATA = {
           },
         },
         arrive_bump: {
-          speaker: 'Root bump',
+          speaker: 'Root bump', sprites: { icon: 'sprites/object/ch2/bump.png' },
           nodes: {
             start: {
               text: [['', 'A round white room, swept and ready. The shelves are stacked with starch. Through a thin patch in the wall you can see a crowd of bacteria outside, and one of them is waving.'],
@@ -1249,12 +1249,12 @@ const IH_DATA = {
         {
           id: 'bump', parent: 'root', label: 'Root bump', scale: -5, arrive: 'arrive_bump',
           requires: { nodeVisited: ['baci.start', 'root_hair.bump'] }, lockHint: 'You can’t just walk into somebody’s bump.\nAsk around first.',
-          scene: { label: 'Inside the root bump', note: 'A round white room, swept and ready. Nobody has moved in.', color: '#6a665c' },
+          scene: 'sprites/scene/ch2/bump.png',
           info: 'This is a nodule, a room a root builds for its partner bacteria. A working one is pink or red inside.',
           leaveGuard: { source: 'listen', unlessFlag: 'heard_you', requires: { clueFound: 'empty_bump' }, note: 'The translator’s light flickers.' },
           sources: {
             room: {
-              type: 'examination', speaker: 'The room', label: 'Look around the room',
+              type: 'examination', speaker: 'The room', sprites: { icon: 'sprites/object/ch2/bump.png' }, label: 'Look around the room',
               nodes: {
                 start: {
                   text: 'Everything has been laid out for a guest.\nNothing has been touched.',
@@ -1266,7 +1266,7 @@ const IH_DATA = {
               },
             },
             listen: {
-              type: 'examination', speaker: 'The empty room', label: 'Listen to the empty room',
+              type: 'examination', speaker: 'The empty room', sprites: { icon: 'sprites/object/ch2/bump.png' }, label: 'Listen to the empty room',
               requires: { clueFound: 'empty_bump', not: { flagSet: 'heard_you' } },
               nodes: {
                 start: { text: 'The room is quiet. Even the crowd outside has stopped.\nThe translator’s little light goes out.', next: 'amber', auto: 2600 },
@@ -1292,7 +1292,7 @@ const IH_DATA = {
               nodes: {
                 start: { text: 'The new bottle is loaded. Where do you aim?',
                   options: [{ label: 'At the thin wall.', goto: 'wall' }, { label: 'At the middle of the room.', goto: 'middle' }, { label: 'At your sleeve.', goto: 'sleeve' }] },
-                wall:   { text: [['', 'Green light blazes on the far side, where the crowd is. It stops dead at the wall.'], ['dot', 'That’s outside.\nWhat about in?']], fx: { color: '#5fe07a', label: 'Stain: green outside, nothing inside' } },
+                wall:   { text: [['', 'Green light blazes on the far side, where the crowd is. It stops dead at the wall.'], ['dot', 'That’s outside.\nWhat about in?']], fx: { color: '#5fe07a', label: 'Stain: green outside, nothing inside', picture: 'sprites/scene/ch2/bump_stain.png' } },
                 middle: { text: [['', 'The Stain drifts down over everything. Nothing lights up. The walls stay white.'], ['dot', 'Nobody home.']], revealsClue: 'empty_bump', fx: { color: '#e8e4d8', label: 'Stain: nothing lights up' } },
                 sleeve: { text: [['', 'Your sleeve glows green.'], ['dot', 'Every time.']], fx: { color: '#5fe07a', label: 'Stain: your sleeve, glowing' } },
               },
