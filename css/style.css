@@ -1154,7 +1154,7 @@ body {
 /* ── Keyboard and motion ── */
 :focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  #game.shake, .fade-in, #diagnose-btn.ready, .action-btn.ready, #teach-spotlight, .translating-label .dot { animation: none; }
+  #game.shake, .fade-in, #diagnose-btn.ready, .action-btn.ready, #teach-spotlight, .translating-label .dot, .speaker-portrait.blinking > * { animation: none; }
 }
 
 /* ── Map button, path and scale strip ── */
@@ -1271,6 +1271,8 @@ body {
 .speaker-portrait.cell.talking canvas { animation: cell-talk 0.6s steps(4) infinite alternate; }
 .speaker-portrait.cell.talking { animation: cell-halo 0.6s steps(4) infinite alternate; }
 .speaker-portrait.cell.talking::before { animation: cell-light 0.6s steps(4) infinite alternate; }
+.speaker-portrait.blinking > * { animation: light-blink 0.8s steps(1) var(--blinks) 0.6s; }
+@keyframes light-blink { 0%, 100% { filter: none; } 50% { filter: brightness(0.25); } }
 @keyframes cell-talk {
   from { filter: brightness(1) drop-shadow(0 0 0 var(--pulse)); }
   to { filter: brightness(1.2) drop-shadow(2px 0 0 var(--pulse)) drop-shadow(-2px 0 0 var(--pulse)) drop-shadow(0 2px 0 var(--pulse)) drop-shadow(0 -2px 0 var(--pulse)); }

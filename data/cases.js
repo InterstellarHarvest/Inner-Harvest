@@ -1,7 +1,7 @@
 // Inner Harvest cases and game-wide settings. No logic in here.
 //
-// Story text follows the scripts for the prologue and Cases 1 to 3.
-// The prologue and Cases 1 to 3 have all their art. A scene written as { label, note, color }
+// Story text follows the scripts for the prologue and Cases 1 to 4.
+// The prologue and Cases 1 to 3 have all their art; Case 4's is still to come. A scene written as { label, note, color }
 // is drawn by the engine as a labeled box. To use real art, replace it with a path such as
 // 'sprites/scene/prologue/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
 // portrait box; give them sprites: { sheet: 'sprites/npc/len.png' }.
@@ -52,6 +52,30 @@ const CARNATION_STEM = {
   paths: ['M102 258L132 176L204 164L266 162L272 162L336 184L368 230L368 324L246 366L244 488L238 494L230 500L228 366L110 306Z'],
 };
 // Questions that stay on offer until the player moves on.
+// The corn's map has no picture yet, so its areas are drawn as plain shapes.
+const CORN_LEAF = {
+  label: [18, 76], line: '150,150 40,84', pin: [330, 150],
+  paths: ['M232 120L238 44L246 120V372H232Z', 'M232 330L190 262L126 236L84 262L124 252L176 280L220 350Z', 'M246 300L288 232L352 206L394 232L354 222L302 250L258 320Z',
+    'M232 230L194 162L138 136L98 160L138 152L182 180L222 250Z', 'M246 200L284 132L338 106L378 130L340 122L296 150L256 220Z'],
+};
+const CORN_ROOT = {
+  label: [18, 410], line: '160,430 74,406', pin: [352, 440],
+  paths: ['M228 374H250L300 396L356 404L374 420L316 416L286 410L330 456L346 492L302 446L264 414L276 470L268 520L254 466L240 412L226 470L206 516L210 464L218 412L176 450L136 486L156 446L196 408L150 418L106 416L130 402L184 394Z', 'M292 420a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z'],
+};
+// Case 4 shows this placeholder scene more than once.
+const CORN_ROOT_BOX = { label: 'The roots', note: 'Thick pale roots in dark, wet soil. A pale lump halfway along one of them. Violet threads, neatly folded, waiting.', color: '#43342c' };
+// Questions that stay on offer until the player moves on.
+const CORN_ASK = [
+  { label: 'Whose ears?', goto: 'ears' },
+  { label: 'Who’s the farmer?', goto: 'farmer' },
+  { label: 'What did the SAA tell him?', goto: 'saa' },
+  { label: 'Have we got a brick?', goto: 'brick' },
+  { label: 'Get the machine.', goto: '__exit__' },
+];
+const NICK_CALL = [
+  { label: 'No. She was calling Rhizo.', goto: 'rhizo' },
+  { label: 'You never checked who it was for.', goto: 'check' },
+];
 const FLORIST_ASK = [
   { label: 'Who’s the florist?', goto: 'florist' },
   { label: 'What did the SAA tell her?', goto: 'saa' },
@@ -95,7 +119,7 @@ const IH_DATA = {
     // The voice behind the one-use hint call, the diagnosis board and the "?" cards.
     handler: { who: 'dot', callLabel: 'Call Dot for a hint', icon: '📡' },
     // Test tools. Where each one works is set per location (see `tool` under sources).
-    // `icon` is a 96x96 picture. Art for three tools no case uses yet is also in sprites/tool.
+    // `icon` is a 96x96 picture. Art for one tool no case uses yet is also in sprites/tool.
     tools: {
       sniffer: { name: 'Gas sniffer', icon: 'sprites/tool/gas_sniffer.png', locked: 'You don\u2019t have this one yet.' },
       dye:     { name: 'Dye',         icon: 'sprites/tool/dye.png', locked: 'It would work here, but you don\u2019t have any. Someone who grows flowers might.',
@@ -105,6 +129,9 @@ const IH_DATA = {
                  nudge: 'Eda\u2019s got something for testing soy milk. It isn\u2019t fussy about what it tests.' },
       tracer:  { name: 'Signal tracer', icon: 'sprites/tool/signal_tracer.png', locked: 'It needs something that\u2019s holding still. That petal isn\u2019t.' },
       reader:  { name: 'Gene reader', icon: 'sprites/tool/gene_reader.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
+      probe:   { name: 'Soil probe', icon: 'sprites/tool/soil_probe.png', locked: 'You don\u2019t have this one yet. Husk\u2019s grandmother did.',
+                 nudge: 'Husk has a probe.\nAsk if the soil\u2019s dry, and then ask nicely.' },
+      tag:     { name: 'Molecule tag', icon: 'sprites/tool/molecule_tag.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
       stain:   { name: 'Stain',       icon: 'sprites/tool/stain.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
     },
     // Tips shown the first time each thing matters.
@@ -118,7 +145,7 @@ const IH_DATA = {
     },
     ending: { title: 'Lettuce Rejoice', note: 'You’ve finished the test build. More cases are germinating.' },
     caseCount: 5,                          // numbered cases planned, for "Case 1 of 5"
-    laterStops: ['Cornfield', 'Plaza'],   // map stops of cases not written yet; take one out when its case is added
+    laterStops: ['Plaza'],   // map stops of cases not written yet; take one out when its case is added
   },
 
   // Everyone who speaks. `portrait` is the label on their placeholder box. `voice` (plant, fungus
@@ -144,6 +171,10 @@ const IH_DATA = {
     petula:    { name: 'Petula', role: 'Petal cell, resigned', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/petula.png' } },
     stan:      { name: 'Stan', role: 'Stem cell', voice: 'plant', pulse: '#ff9ad0', sprites: { sheet: 'sprites/npc/stan.png' } },
     eileen:    { name: 'Eileen', role: 'Switches', voice: 'plant', pulse: '#ff6b4a', sprites: { sheet: 'sprites/npc/eileen.png' } },
+    husk:      { name: 'Kernel Husk', role: 'Corn farmer' },
+    sue:       { name: 'Sue Crose', role: 'Leaf cell, sugar dispatch', portrait: 'Sue', voice: 'plant', pulse: '#ff9ad0' },
+    nick:      { name: 'Nick Sapp', role: 'Houseguest', portrait: 'Nick', voice: 'plant', pulse: '#59c8ff' },
+    radio:     { name: 'The radio', role: 'GROWING THINGS' },
     translator:{ name: 'Translator', role: 'No speaker found', sprites: { sheet: 'sprites/npc/translator.png' } },
     translator_amber: { name: 'Translator', role: 'No speaker found', light: '#f6ad13', sprites: { sheet: 'sprites/npc/translator_amber.png' } },
   },
@@ -158,6 +189,8 @@ const IH_DATA = {
   //   stop: { place, after }: the case's stop on the delivery map: its name, and how things turned
   //              out there. `drive` is the cutscene on the way to it, and `home` the one for the
   //              drive back when there is no newer case
+  //   beforeEnding: { cutscene, unlessFlag }: a cutscene the story can't do without. If the player
+  //              solves the case without hearing it, it plays just before the ending
   //   cutscenes: { name: { speaker, nodes } }   the same nodes as sources, below
   //   locations: { id, label, scene, scale, info, sources, map?, parent?, subtitle?, requires?, lockHint?,
   //                outside?, enter?, deeper?, arrive?, leaveGuard?, livingBg?, ambientFx?, starWindow? }
@@ -169,14 +202,15 @@ const IH_DATA = {
   //                         tool given at the outside location is found; Dot uses their `nudge` lines.
   //              deeper     { to, x, y, label }                x and y are percent of the scene
   //              arrive     cutscene played the first time you get there
-  //              leaveGuard { source, unlessFlag, requires? }  plays before you may leave
+  //              leaveGuard { source, unlessFlag, requires?, atOnce? }  plays before you may leave.
+  //                         With atOnce it doesn't wait for that: it plays here as soon as `requires` is met
   //   sources:   { type, who | speaker, label, tool?, temper?, startMood?, requires?, bye?, nodes }
   //              type is conversation, examination, terminal, archive or tape (an old recording)
   //              tool puts it in the tool tray instead of the button grid
   //              nodes begin at `start`. On a return visit a character opens with `again`, or with
   //              `done` once every question on offer has been heard to the end
   //   nodes:     { text, options? | follow? | next? | exitLabel?, revealsClue?, givesTool?, setsFlag?, moodShift?,
-  //                locksSource?, fx?, glow?, signal?, scene?, move?, scale?, auto?, glitch?, steady?, countsAs?, type?, teach? }
+  //                locksSource?, fx?, glow?, signal?, scene?, move?, scale?, auto?, glitch?, steady?, blink?, remember?, countsAs?, type?, teach? }
   //              text is a string, or a list of [who, line] pairs; who '' is a stage direction
   //              A BEAT in speech or narration is a new line (\n), which also pauses the typing:
   //                'Bureau, we grow tomatoes.\nOh.\nYOU grow tomatoes.'
@@ -202,6 +236,8 @@ const IH_DATA = {
   //              signal: 'slow' puts a long silence and one big vine before the first line
   //              glitch: once typed, the text breaks up and this many characters of static follow it
   //              steady: letters up to the end of this phrase never change; the damage grows after it
+  //              blink: the picture beside the text goes dark and comes back this many times
+  //              remember: { name: value } is kept in the save as STATE.remembered for later cases
   //              countsAs: 'source.step' marks another step as heard too, so it isn't offered as new
   //              auto: go to `next` by itself after this many milliseconds
   // The effect settings are described in js/effects.js, the requires rules in js/engine.js.
@@ -1570,19 +1606,6 @@ const IH_DATA = {
             },
           },
         },
-        // Only until Case 4 is built. Its last speech then opens Case 4's drive.
-        home: {
-          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
-          nodes: {
-            start: {
-              text: [['', 'The next morning. The van isn’t on the hill where you left it. It’s back outside the florist’s.'],
-                     ['you', 'Did we leave the brick in Ines’s door?'],
-                     ['dot', 'We left the brick in Ines’s door.']],
-              next: 'corn', exitLabel: 'Where to now?',
-            },
-            corn: { text: [['dot', 'Home.\nA farmer rang about some corn.\nWhispered the whole call.\nSaid it was on account of the ears.']], exitLabel: 'Home, then.' },
-          },
-        },
       },
       locations: [
         {
@@ -1853,6 +1876,623 @@ const IH_DATA = {
         title: 'Passing Gas',
         body: 'Plants use a gas called ethylene as a signal. In ripening fruit it means “ripen,” and the fruit then gives off even more. In a carnation it switches on the genes that age the petals, so they curl inward and wilt. Growers call this “sleepiness.” In a closed room, a few crates of ripe fruit can reach every flower at once. Keeping flowers very cold, and keeping fruit out, slows it down.',
         funFact: 'In 1908, two scientists showed that ethylene in the gas used for lamps was making carnations age too soon.',
+      },
+    },
+
+    // ════════════════════════════════════════════════════════════════
+    // CASE 4 — AN EAR FOR TROUBLE
+    // ════════════════════════════════════════════════════════════════
+    {
+      id: 'corn',
+      tag: 'Case 4',
+      name: 'An Ear for Trouble',
+      stop: { place: 'Cornfield', after: 'The thieves are gone and the rest of the corn is standing up. The beans are keeping watch. The radio is still talking.' },
+      intro: 'track', ending: 'ending', epilogue: 'report',
+      beforeEnding: { cutscene: 'may_we', unlessFlag: 'heard_may' },   // for a player who solves it without going back to the roots
+      startTools: ['dye'],
+      clues: [
+        { id: 'rolled',     text: 'The corn is knee high in August. Its leaves are rolled up tight, even at night.', nudge: 'Look at the corn.\nThen ask yourself what time it is.' },
+        { id: 'tomatoes',   text: 'Tomatoes wilted and died in this same patch last year.', nudge: 'Something was in that patch before the corn.\nAsk Husk.\nQuietly.' },
+        { id: 'wet',        text: 'The Soil probe finds plenty of water around the roots.', nudge: 'Husk has a probe.\nAsk if the soil’s dry, and then ask nicely.' },
+        { id: 'clear',      text: 'Blue Dye runs through the leaf’s water pipes without a stop. The pipes are clear.', nudge: 'You’ve still got Ines’s Dye.\nTry it in the leaf.' },
+        { id: 'no_sugar',   text: 'Sue sends sugar down to the roots every day. The roots say it never arrives.', nudge: 'There’s somebody in that leaf with a complaint.\nLet her make it.' },
+        { id: 'turns_off',  text: 'Most of the Dye turns off halfway along the root, into a pale lump.', nudge: 'Water goes in at the root and doesn’t come out at the leaf.\nPut some color in it.' },
+        { id: 'overheard',  text: 'The corn called for Rhizo. Dusty seeds in the soil heard it first, and sprouted.', nudge: 'There’s an old friend waiting by the roots.\nAsk what for.' },
+        { id: 'tagged',     text: 'The tagged sugar from the leaf has ended up inside Nick.', nudge: 'Tag one in the leaf.\nThen go and see who’s got it.' },
+        { id: 'purple',     text: 'The bottom leaves have purple edges.', bonus: true },
+        { id: 'plow',       text: 'Husk bought a secondhand plow this spring. It still had another field’s dirt on it.', bonus: true },
+      ],
+      cutscenes: {
+        drive: {
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
+          nodes: {
+            start: {
+              text: [['', 'The next morning. The van isn’t on the hill where you left it. It’s back outside the florist’s.'],
+                     ['you', 'Did we leave the brick in Ines’s door?'],
+                     ['dot', 'We left the brick in Ines’s door.']],
+              next: 'corn', exitLabel: 'Where to now?',
+            },
+            corn: {
+              text: [['', 'By the time the houses run out, it’s getting dark.'],
+                     ['dot', 'Corn.\nIt’s wilting.\nThe farmer whispered the whole call.\nSaid it was on account of the ears.']],
+              options: CORN_ASK,
+            },
+            ears:    { text: [['dot', 'I did ask.\nHe said, “Exactly.”']], options: CORN_ASK },
+            farmer:  { text: [['dot', 'Kernel Husk.']], options: [{ label: 'He’s a colonel?', goto: 'colonel' }].concat(CORN_ASK) },
+            colonel: { text: [['dot', 'No.\nIt’s his name.\nWith a K.\nHis mother grew corn too.']], options: CORN_ASK },
+            saa:     { text: [['dot', '“Speak up.”\nSo he hung up.']], options: CORN_ASK },
+            brick:   { text: [['dot', 'We’ve got TWO bricks.\nI’ve learned.']], options: CORN_ASK },
+          },
+        },
+        track: {
+          speaker: 'The cornfield',
+          nodes: {
+            start: {
+              scene: { label: 'The dirt track', note: 'Tall black corn on both sides. One farmhouse, one shed with a tall mast, and one lantern, coming closer.', color: '#232c40' },
+              text: [['', 'The end of a long dirt track. Corn stands on both sides, black against the last of the light. There is one farmhouse, one shed with a tall mast, and nobody else for miles. From the shed comes a warm, cheerful voice.'],
+                     ['radio', '...and that’s the wheat.\nTurning now to corn.\nCorn is growing.']],
+              next: 'lantern', exitLabel: 'Walk toward the voice.',
+            },
+            lantern: {
+              text: [['', 'A lantern swings toward you between the rows. The man holding it has a finger to his lips.'],
+                     ['dot', '(whispering) Why are we whispering?'],
+                     ['husk', '(whispering) EARS.']],
+              exitLabel: 'Follow the lantern.',
+            },
+          },
+        },
+        dropper: {
+          speaker: 'Eyedropper',
+          nodes: {
+            start: {
+              scene: { label: 'Eyedropper', note: 'Your water drop, on the lip of a rolled-up corn leaf. A long green slide into the dark.', color: '#2a4438' }, move: 'shrink', scale: -3,
+              text: [['', 'The machine hums between the rows. The lantern dims. So does the farmhouse. The radio slows to a growl, then picks itself up again.'],
+                     ['', 'The eyedropper comes down and sets your water drop on the lip of a rolled-up leaf. From here it’s a long green slide into the dark.'],
+                     ['dot', 'Elbows in.\nI’d normally say mind the step.\nThere isn’t one.']],
+              exitLabel: 'Let go.',
+            },
+          },
+        },
+        arrive_leaf: {
+          speaker: 'Leaf',
+          nodes: {
+            start: {
+              text: [['', 'You slide to a stop inside the leaf. Rings of plump green cells are packed around long, clear pipes, like petals around a drain. It ought to be roomy. But the whole leaf has rolled itself up, and the ceiling is touching the floor.'],
+                     ['dot', '(whispering) You can talk in there.\nHe says the LEAVES are fine.']],
+              exitLabel: 'Look around.',
+            },
+          },
+        },
+        arrive_roots: {
+          speaker: 'Roots',
+          nodes: {
+            start: {
+              text: [['', 'Thick pale roots run through dark, wet soil. The water shines on every grain. Down here the radio is only a hum, but you can feel it in the ground. Violet threads sit neatly folded at one side, like someone in a waiting room. Halfway along the root is a pale lump that doesn’t match anything.'],
+                     ['dot', 'Plenty of water.\nPlenty of root.\nSo what’s it waiting for?']],
+              exitLabel: 'Look around.',
+            },
+          },
+        },
+        arrive_join: {
+          speaker: 'The join',
+          nodes: {
+            start: {
+              text: [['', 'You squeeze in between two cells that used to be neighbors. Something pale and thick has pushed through the wall of the root and grown straight into its pipes. On one side is the corn, thin and dry. On the other is a round white room, dripping wet and stacked to the roof with sugar. Somebody has put up a shelf.'],
+                     ['dot', 'Well, SOMEBODY’S comfortable.']],
+              exitLabel: 'Look around.',
+            },
+          },
+        },
+        // The odd moment. It plays at the roots as soon as the player has both clues it needs.
+        may_we: {
+          speaker: 'The translator', sprites: { icon: 'sprites/npc/translator_amber.png' },
+          nodes: {
+            start: {
+              scene: CORN_ROOT_BOX, scale: -4,
+              text: 'Rhizo’s threads go still. It takes a moment to notice why.\nThe hum in the ground has stopped.\nUp in the shed, for the first time in sixty years, the radio has nothing to say.',
+              next: 'out', auto: 3200,
+            },
+            out:   { text: 'The translator’s light goes out.', next: 'amber', auto: 2400 },
+            amber: { text: 'Then it comes back on.\nAmber.', next: 'blink', auto: 2200 },
+            blink: { text: 'It blinks three times.', blink: 3, next: 'may', auto: 3200 },
+            may:   { text: [['translator_amber', 'May we']], signal: 'slow', next: 'who', auto: 3600 },
+            who: {
+              text: [['', 'And that’s all.'],
+                     ['rhizo', '...Was that you, small one?'],
+                     ['you', 'No.'],
+                     ['nick', '(muffled, through the wall) Wasn’t me!\nI’d never ASK!']],
+              options: [{ label: 'May you WHAT?', goto: 'what' }, { label: 'Is it another thief?', goto: 'thief' }],
+            },
+            what:  { text: [['', 'Nobody answers.'], ['rhizo', 'It did not finish.\nPerhaps it is waiting to hear if it may.']], next: 'manners', exitLabel: 'Then who was it?' },
+            thief: { text: [['rhizo', 'No.\nA thief does not ask.\nThat one asked.']], next: 'manners', exitLabel: 'Then who was it?' },
+            manners: {
+              setsFlag: 'heard_may',
+              text: [['rhizo', 'I have been in the ground a long time.\nWhoever that was has better manners than most of it.'],
+                     ['', 'The amber light goes out. The hum comes back, in the middle of a sentence about barley.'],
+                     ['dot', '(writing) “May we.”\nNo question mark.\nThree blinks.\nI counted.']],
+              options: [{ label: 'The radio stopped, too.', goto: 'radio' }, { label: 'It’s asking for something.', goto: 'asking' }],
+            },
+            radio:  { text: [['dot', 'Loose wire, I expect.']], exitLabel: 'Carry on.' },
+            asking: { text: [['dot', 'Aren’t they all.']], exitLabel: 'Carry on.' },
+          },
+        },
+        ending: {
+          speaker: 'The roots',
+          nodes: {
+            start: {
+              scene: CORN_ROOT_BOX, scale: -4,
+              text: [['', 'At the roots. Rhizo is on one side of the wall and Nick is on the other. Both have been listening.'],
+                     ['dot', 'So it isn’t the tomato wilt.\nThat only wants tomatoes.'],
+                     ['dot', 'It’s a weed.\nWITCHWEED.\nIt grows on other plants’ roots, underground, where nobody looks.']],
+              next: 'heard', exitLabel: 'And it was listening.',
+            },
+            heard: {
+              text: [['dot', 'The corn called for Rhizo, and the witchweed heard.\nIt woke up, plugged itself in, and helped itself.'],
+                     ['dot', 'I left the report blank this time.\nFirst one I’ve got right.']],
+              next: 'nick', exitLabel: 'Look through the wall.',
+            },
+            nick: {
+              text: [['nick', 'So she WASN’T calling me.']],
+              options: [{ label: 'And you are?', goto: 'meet', requires: { not: { nodeVisited: 'nick.start' } } }].concat(NICK_CALL),
+            },
+            meet:  { text: [['nick', 'Nick Sapp!\nI’m a houseguest!\nMind the wall.\nI came through it.']], options: NICK_CALL },
+            rhizo: { text: [['nick', 'But I came so QUICKLY.']], next: 'nine', exitLabel: 'You did.' },
+            check: { text: [['nick', 'I heard “find me.”\nI didn’t hear a NAME.']], next: 'nine', exitLabel: 'She didn’t say one.' },
+            nine: {
+              text: [['nick', 'I waited nine years in that dirt.\nNot a sound.\nThen somebody called.\nA seed my size packs light, you know.\nOnce I wake up, I’ve got a few days to find a root.\nThat’s all the lunch I’ve got.']],
+              next: 'asked', exitLabel: 'So you took hers.',
+            },
+            asked: {
+              text: [['rhizo', 'You might have asked.'],
+                     ['nick', 'Would she have said yes?'],
+                     ['rhizo', 'No.'],
+                     ['', 'A long pause.'],
+                     ['rhizo', 'But you would have ASKED.']],
+              next: 'let_go', exitLabel: 'Nick, can you let go of the root?',
+            },
+            let_go: {
+              text: [['nick', 'I don’t think I can.\nI don’t know which bit is me any more.']],
+              options: [{ label: 'I’m sorry, Nick.', goto: 'sorry' }, { label: 'You really did bring a straw.', goto: 'straw' }],
+            },
+            sorry: { text: [['nick', 'Don’t be.\nBest three weeks of my life.\nRunning WATER.']], next: 'field', exitLabel: 'Goodbye, Nick.' },
+            straw: { text: [['nick', 'I THOUGHT somebody would notice.']], next: 'field', exitLabel: 'Goodbye, Nick.' },
+            field: {
+              scene: { label: 'The shoots', note: 'One small corn plant, dug up. A cluster of thick white shoots is stuck to its roots, slowly turning blue in the lantern light.', color: '#3a3428' }, move: 'grow', scale: 0,
+              text: [['', 'You ride a droplet out of the leaf and land in the field at full size. Dot has dug up one small plant. A cluster of thick white shoots is stuck to its roots. As the lantern light falls on them, they slowly turn blue.'],
+                     ['husk', '(whispering) Is that the dye?'],
+                     ['you', 'It isn’t the dye.'],
+                     ['dot', 'It really isn’t.\nThey do that in air.\nInes is going to be unbearable.']],
+              next: 'witchweed', exitLabel: 'Show Husk the roots.',
+            },
+            witchweed: {
+              text: [['you', 'It’s witchweed.\nIts seeds were in the soil.\nThey heard your corn calling, and they plugged into its roots.'],
+                     ['husk', 'They HEARD it?']],
+              next: 'fifty', exitLabel: 'They heard it.',
+            },
+            fifty: {
+              text: [['husk', 'Fifty years I’ve whispered.\nMy mother whispered.\nFifty years they’ve laughed at me in town.'],
+                     ['', 'And then, out loud, for the first time in his life:'],
+                     ['husk', 'AND IT WAS THE CORN THAT WAS LOUD?'],
+                     ['', 'Somewhere across the field, an owl leaves.']],
+              options: [
+                { label: 'You were right that something was listening.', goto: 'right' },
+                { label: 'The seeds may have come in on the plow.', goto: 'plow', requires: { clueFound: 'plow' } },
+                { label: 'It was short of minerals. That’s why it called so loudly.', goto: 'minerals', requires: { clueFound: 'purple' } },
+              ],
+            },
+            right:    { text: [['husk', '(whispering again) I’d like that in writing.']], next: 'save', exitLabel: 'About this corn...' },
+            plow:     { text: [['husk', '...It wasn’t free dirt.']], next: 'save', exitLabel: 'About this corn...' },
+            minerals: { text: [['husk', 'It could have asked ME.\nI was standing right HERE.']], next: 'save', exitLabel: 'About this corn...' },
+            save: {
+              text: [['husk', 'Can you save it?'],
+                     ['you', 'Not this patch.\nThey can’t be unplugged.\nBut they haven’t flowered yet, so they haven’t dropped any new seeds.\nStop them here, and you keep the rest of the field.']],
+              next: 'list', exitLabel: 'Write Husk a list.',
+            },
+            list: {
+              scene: { label: 'The checklist', note: 'TO GET RID OF A HOUSEGUEST, with four empty boxes.', color: '#5a4a34' },
+              type: 'terminal',
+              text: 'TO GET RID OF A HOUSEGUEST\n\n[ ] Report it. Let the inspectors clear the patch before anything flowers.\n[ ] Keep the soil here. Clean every boot, tire and secondhand plow.\n[ ] Grow soybeans here for the next few years. They wake the seeds, but the seeds can’t plug in.\n[ ] Feed the soil, so the next corn doesn’t have to shout.',
+              next: 'report_it', exitLabel: 'Hand it to Husk.',
+            },
+            report_it: { text: [['husk', 'Report it to WHO?'], ['dot', 'The SAA, I’m afraid.\nYou’ll have to speak up.']], next: 'later' },
+            later: {
+              scene: { label: 'The next summer', note: 'Waist-high soybeans where the sick patch was, and tall corn all around. A sign: SUPPLIED BY SOY WHAT.', color: '#3f6a3a' },
+              text: [['', 'The next summer. Where the sick patch was, there are soybeans, waist high and very green. A sign says SUPPLIED BY SOY WHAT. Beyond them the corn stands over everybody’s heads. Husk is walking between the rows, talking in a perfectly normal voice. Behind his back, he is holding a finger to his lips.'],
+                     ['radio', 'Beans are growing.\nCorn is growing.']],
+              exitLabel: 'What did we learn?',
+            },
+          },
+        },
+        report: {
+          speaker: 'The report', sprites: { icon: 'sprites/object/ch1/report.png' },
+          nodes: {
+            start: {
+              scene: { label: 'The form on the hood', note: 'ANYTHING UNUSUAL? The box has its own page now. Across the field, a dish on its back, and a sky full of stars.', color: '#1e2440' },
+              text: [['', 'Back at the van, that same night. The engine is off. The form is on the hood: ANYTHING UNUSUAL? The box has its own page now. Across the dark field, the radio is signing off.'],
+                     ['radio', 'That’s all the news from the ground.\nWherever you are, thank you for listening.\nThis has been GROWING THINGS.']],
+              next: 'stars', exitLabel: 'Look over at the shed.',
+            },
+            stars: {
+              text: 'You look at the shed.\nThen at the dish on its back.\nThen, for quite a long time, at the stars.',
+              options: [{ label: 'Dot, what did the translator say in the van?', goto: 'said' }, { label: 'Dot, how far does a radio go?', goto: 'far' }],
+            },
+            said: { text: [['dot', '“Are growing things.”\nWhy?']], next: 'line', exitLabel: '...No reason.' },
+            far:  { text: [['dot', 'Until something stops it, I should think.\nWhy?']], next: 'line', exitLabel: '...No reason.' },
+            line: {
+              text: [['dot', 'There’s a new line on the form.\n“In your opinion, was it a THIEF or a GUEST?”\nThe Director put it in this morning.\nShe’s been reading my slips.']],
+              options: [{ label: 'Write “Thief.”', goto: 'thief' }, { label: 'Write “Guest.”', goto: 'guest' }, { label: 'Write “It hasn’t come in yet.”', goto: 'not_yet' }],
+            },
+            thief:   { remember: { visitor: 'thief' }, text: [['dot', '(writing) Thief.\nIt’s got a funny way of going about it.']], next: 'lobby', exitLabel: 'Put the pen down.' },
+            guest:   { remember: { visitor: 'guest' }, text: [['dot', '(writing) Guest.\nI’ll see if we’ve got biscuits.']], next: 'lobby', exitLabel: 'Put the pen down.' },
+            not_yet: { remember: { visitor: 'not_yet' }, text: [['dot', '(writing) That’s true.\nIt’s still on the step.']], next: 'lobby', exitLabel: 'Put the pen down.' },
+            lobby: {
+              scene: { label: 'The lobby at midnight', note: 'Every light is on. A stepladder and a tape measure at the front door, and chalk marks for a great many locks.', color: '#4a3450' },
+              text: [['', 'Back at the Bureau. It’s nearly midnight, and every light in the lobby is on. Halloway is up a stepladder with a tape measure, measuring the front door.'],
+                     ['halloway', 'Dr. {name}!\nIt wasn’t a prank.\nI telephoned the SAA and SHOUTED at them.']],
+              next: 'they_said', exitLabel: 'What did they say?',
+            },
+            they_said: { text: [['halloway', 'They said, “Who is this?”']], next: 'she_said', exitLabel: 'What did you say?' },
+            she_said: {
+              text: [['halloway', 'I said, “We grow tomatoes.”\nAnd I hung up.'],
+                     ['', 'She lowers the tape measure.'],
+                     ['halloway', 'So it’s not them.\nIt’s INVADERS.']],
+              next: 'outside', exitLabel: 'Invaders from where?',
+            },
+            outside: {
+              text: [['halloway', 'OUTSIDE.'],
+                     ['dot', 'Outside what?'],
+                     ['halloway', 'The BUILDING, Dot!\nIt says hello.\nIt says it HEARD us.\nNow it wants to know if it MAY.']],
+              options: [{ label: 'That’s quite polite, for an invader.', goto: 'polite' }, { label: 'What if we just said yes?', goto: 'yes' }],
+            },
+            polite: { text: [['halloway', 'That’s how they get IN.']], next: 'lock', exitLabel: 'So what do we do?' },
+            yes:    { text: [['halloway', 'Yes to WHAT?\nNobody signs a thing until they’ve read the end of it.']], next: 'lock', exitLabel: 'So what do we do?' },
+            lock: {
+              text: [['halloway', 'We need a bigger lock.\nOn EVERY door.'],
+                     ['dot', 'The loading dock hasn’t got a door.'],
+                     ['halloway', 'Then get it a door!\nAnd put a lock on it!']],
+              next: 'drawer', exitLabel: 'Good night, Director.',
+            },
+            drawer: {
+              scene: 'sprites/scene/ch1/drawer.png',
+              text: 'Later, after you’ve gone. Dot has been given the first of the new locks. It’s the size of a loaf of bread.\nShe opens the drawer labeled ODD THINGS, MISC. and files the new slip behind the last one.\n“Hello.” “We heard you.” “are growing things.” “May we”\nShe tries the lock on the drawer. It doesn’t fit. She uses it to prop the drawer open, and goes to put the kettle on.',
+              exitLabel: 'Continue',
+            },
+          },
+        },
+        // Only until Case 5 is built. Its last speech then opens Case 5's drive.
+        home: {
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
+          nodes: {
+            start: {
+              text: [['', 'The next morning. The van smells faintly of corn. Both bricks are still in it.'],
+                     ['you', 'Where to?'],
+                     ['dot', 'Back to work.\nWe’ve had a call about a tree.']],
+              next: 'us', exitLabel: 'Who from?',
+            },
+            us:      { text: [['dot', 'Us.\nIt’s OUR tree.\nThe Founder’s Oak, down at the plaza.\nIt’s gone yellow.']], next: 'shortly', exitLabel: 'What did we tell ourselves?' },
+            shortly: { text: [['dot', '“Shortly.”']], exitLabel: 'Home, then.' },
+          },
+        },
+      },
+      locations: [
+        {
+          id: 'field', label: 'Field', outside: true, scale: 0,
+          scene: { label: 'The field', note: 'Corn over your head on every side. In the middle, a sunken patch where it is only knee high. A lantern on a fence post. A red light on the mast.', color: '#26382e' },
+          info: 'The corn at normal size, with Husk, a lantern and a great many ears.',
+          map: { box: [330, 14, 130, 34] },
+          enter: {
+            to: 'leaf', x: 50, y: 60, label: 'Corn: go inside', button: 'Shrink device', cutscene: 'dropper',
+            requires: { nodeVisited: 'husk.start' }, warn: 'Ask him first.\nQuietly.',
+          },
+          sources: {
+            corn: {
+              type: 'examination', speaker: 'The corn', label: 'Look at the corn',
+              nodes: {
+                start: {
+                  text: 'Everything outside the patch is over your head.\nEverything inside it looks like it’s trying not to be noticed.',
+                  options: [{ label: 'Look at the leaves.', goto: 'leaves' }, { label: 'Hold the lantern near the ground.', goto: 'lantern' }, { label: 'Look for bugs, bites or spots.', goto: 'bugs' }],
+                },
+                leaves:  { text: 'They are curled up lengthwise, like rolled umbrellas.', follow: [{ label: 'Is that normal?', goto: 'normal' }] },
+                normal:  { text: [['dot', '(whispering) Corn rolls up when it’s thirsty.\nMostly at noon.\nBy night it ought to let go.']], revealsClue: 'rolled' },
+                lantern: { text: 'The lowest leaves aren’t only green.\nSomething has colored them.', follow: [{ label: 'Look at the edges.', goto: 'edges' }] },
+                edges:   { text: [['', 'Purple, from the tip inward, as if they’d been dipped in ink.'], ['dot', 'That’s pretty.\nIt’s never good when it’s pretty.']], revealsClue: 'purple' },
+                bugs:    { text: [['', 'Nothing. Not a hole, not a spot, not a single thing out of place.'], ['dot', 'Whatever it is, it isn’t up here.']] },
+              },
+            },
+            husk: {
+              type: 'conversation', who: 'husk', label: 'Talk to Husk', temper: 'prickly',
+              nodes: {
+                again: { text: 'Anything?\nJust nod.' },
+                done:  { text: 'That’s all I know.\nAnd now THEY know it too.' },
+                start: {
+                  text: [['', 'A big man with a small voice. He has a corn husk tucked in his hatband, and felt slippers on over his boots.'],
+                         ['husk', '(whispering) Evening.\nMind what you say.\nThey’re ALL ears.']],
+                  options: [
+                    { label: 'What happened to this patch?', goto: 'patch' },
+                    { label: 'Is the soil dry?', goto: 'dry' },
+                    { label: 'Is anything new on the farm this year?', goto: 'new' },
+                    { label: 'CAN YOU SPEAK UP?', goto: 'loud' },
+                    { label: 'Why do you whisper?', goto: 'whisper' },
+                  ],
+                },
+                patch: { text: 'Came up fine.\nThen it stopped.\nThen it curled.\nI water it, and it curls HARDER.', follow: [{ label: 'What grew here last year?', goto: 'last_year' }] },
+                last_year: { text: 'Tomatoes.\nJust in this patch.\nThey wilted and died, the lot of them.\nI took it personally.', next: 'quick', exitLabel: 'I’m sorry for your loss.' },
+                quick:     { text: [['dot', 'Wilting.\nIn a patch where tomatoes wilted.\nWell, that was quick.']], revealsClue: 'tomatoes' },
+                dry: {
+                  text: 'That’s just it.\nIt’s DAMP.\nI’ve got a Soil probe.\nIt was my grandmother’s.',
+                  follow: [
+                    { label: 'May I borrow it?', goto: 'borrow', requires: { moodIsNot: 'annoyed' } },
+                    { label: 'May I borrow it?', goto: 'refuse', requires: { not: { moodIsNot: 'annoyed' } } },
+                  ],
+                },
+                borrow:  { text: [['husk', 'You asked nicely.\nMost don’t.'], ['', 'Dot shrinks it to match.']], givesTool: 'probe' },
+                refuse:  { text: 'It’s a QUIET probe.', options: [{ label: 'Please. I’ll be quiet with it.', goto: 'quiet' }, { label: 'Never mind.', goto: '__exit__' }] },
+                quiet:   { text: [['', 'He hands it over.\nDot shrinks it to match.']], givesTool: 'probe', moodShift: 1 },
+                new:     { text: 'No.\nWell.\nA plow.', follow: [{ label: 'A new plow?', goto: 'plow' }] },
+                plow:    { text: 'New to ME.\nCame from a fellow who’d given up farming.\nStill had his field stuck to it.\nI thought, free dirt.', revealsClue: 'plow' },
+                loud:    { text: [['', 'Every leaf in the field seems to turn.'], ['husk', '(whispering) Now they KNOW.']], moodShift: -1 },
+                whisper: { text: 'My mother whispered.\nHer mother whispered.\nYou don’t raise a thing with that many ears and tell it your BUSINESS.', follow: [{ label: 'Has it ever told anyone?', goto: 'told' }] },
+                told:    { text: 'Not that I’ve heard.' },
+              },
+            },
+            radio: {
+              type: 'examination', speaker: 'The radio', label: 'Listen to the radio', bye: 'Leave it talking.',
+              nodes: {
+                start: {
+                  text: [['', 'The voice comes from a loudspeaker on the shed. It has not taken a breath since you arrived.'],
+                         ['radio', 'You’re listening to GROWING THINGS.\nBeans are growing.\nBarley is growing.\nTomatoes are growing, and good for them.']],
+                  options: [{ label: 'Who is that?', goto: 'who' }, { label: 'You whisper, but you leave THAT on?', goto: 'that' }, { label: 'Is the dish meant to point that way?', goto: 'dish' }],
+                },
+                who:     { text: [['husk', 'Nobody.\nIt’s a machine.\nMy grandfather built it to read out the crop reports.\nIt’s gone all night, every night, for sixty years.']], follow: [{ label: 'Who listens to it?', goto: 'listens' }] },
+                listens: { text: [['husk', 'Nobody’s ever written in.']] },
+                that:    { text: [['husk', 'That’s not ME talking.']] },
+                dish: {
+                  text: [['', 'At the top of the mast, a big dish is tipped right over on its back, facing the stars.'],
+                         ['husk', 'Storm did that, before I was born.\nIt used to point at town.\nNow it points straight up.']],
+                  follow: [{ label: 'What’s up there?', goto: 'up' }],
+                },
+                up:      { text: [['husk', 'Nothing.\nLovely clear signal, though.']] },
+              },
+            },
+            field_probe: {
+              type: 'examination', tool: 'probe', speaker: 'Soil probe',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'It has one long spike and three needles: WATER, SALT and HEAT. Where do you push it in?',
+                  options: [{ label: 'Push it into the track.', goto: 'track' }, { label: 'Push it in deep, next to a sick plant.', goto: 'deep' }, { label: 'Push it into the fence post.', goto: 'post' }] },
+                track: { text: [['', 'The needle barely moves.'], ['dot', 'Dry as a biscuit.\nBut nobody’s planted the road.']], fx: { color: '#c9a36a', label: 'WATER needle: nearly empty', gauge: 0.06 } },
+                deep: {
+                  text: [['', 'The WATER needle swings up past halfway and stays there. SALT stays at nothing. HEAT says it’s a warm night.'],
+                         ['dot', 'So there’s a drink down there.\nIt isn’t getting it.']],
+                  revealsClue: 'wet', fx: { color: '#59c8e8', label: 'WATER needle: past halfway', gauge: 0.68 },
+                },
+                post: { text: [['husk', '(whispering) That’s a post.']], fx: { color: '#c9a36a', label: 'WATER needle: it’s a post', gauge: 0 } },
+              },
+            },
+            field_dye: {
+              type: 'examination', tool: 'dye', speaker: 'Dye',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'A label is tied to the bottle: “IT WASN’T THE DYE. Love, Ines.”', options: [{ label: 'Pour some on the soil.', goto: 'soil' }] },
+                soil:  { text: [['dot', 'Now it’s blue dirt.\nTry it on the inside.']], fx: { color: '#3b8cff', label: 'Dye: blue dirt' } },
+              },
+            },
+          },
+        },
+        {
+          id: 'leaf', label: 'Leaf', scale: -4, arrive: 'arrive_leaf', map: CORN_LEAF,
+          scene: { label: 'Inside the leaf', note: 'Rings of plump green cells around long, clear pipes. The leaf has rolled up so tight that the ceiling touches the floor.', color: '#2f5a34' },
+          info: 'Corn leaves make sugar from light and send it down to the roots. When water runs short, the leaf rolls up to lose less of it.',
+          sources: {
+            sue: {
+              type: 'conversation', who: 'sue', label: 'Talk to Sue', temper: 'professional',
+              nodes: {
+                again: { text: 'Is it about the parcel?\nIt’s always about the parcel.' },
+                done:  { text: 'That’s all I’ve got on file.\nPlease rate your experience.' },
+                start: {
+                  text: 'Sugar dispatch, Sue Crose speaking.\nIf it’s about a missing parcel, join the queue.',
+                  options: [
+                    { label: 'What do you send?', goto: 'send' },
+                    { label: 'Why is the leaf rolled up?', goto: 'rolled' },
+                    { label: 'Is something stuck in the pipes?', goto: 'pipes' },
+                    { label: 'Maybe you forgot to send it.', goto: 'forgot' },
+                  ],
+                },
+                send:   { text: 'Sugar.\nI make it all day, and I send it down to the roots.\nIt’s first class.', follow: [{ label: 'And it gets there?', goto: 'there' }] },
+                there:  { text: 'It LEAVES here.\nI have the receipts.\nThen the roots write back and say, “What sugar?”\nEvery day!', revealsClue: 'no_sugar', next: 'tag', exitLabel: 'I’ll look into it.' },
+                tag:    { text: [['dot', 'I’ve got something for that.\nMolecule tag.\nYou clip it on one bit of sugar, and it lights up wherever the sugar goes.\nLike a luggage label.\nBut it works.']], givesTool: 'tag' },
+                rolled: { text: 'No water.\nI put in for some.\nThey sent me a DRIP.' },
+                pipes:  { text: 'In MY pipes?\nLook at them.\nYou could eat your lunch off them.\nIf there were any lunch.' },
+                forgot: { text: 'I have forgotten NOTHING.\nI have it in TRIPLICATE.', moodShift: -1 },
+              },
+            },
+            leaf_dye: {
+              type: 'examination', tool: 'dye', speaker: 'Dye',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'One drop is plenty in here. Where do you put it?', options: [{ label: 'Put a drop in the pipe.', goto: 'pipe' }, { label: 'Put a drop on Sue.', goto: 'sue' }] },
+                pipe: {
+                  text: [['', 'A thin blue thread runs the whole length of the leaf, end to end, and never once stops. The walls are smooth and bare.'],
+                         ['dot', 'No plugs.\nNo threads.\nIt’s just not very MUCH.']],
+                  revealsClue: 'clear', fx: { color: '#3b8cff', label: 'Dye: runs all the way through' },
+                },
+                sue: { text: [['sue', 'That is going in the COMPLAINT.']], fx: { color: '#3b8cff', label: 'Dye: on Sue' } },
+              },
+            },
+            leaf_tag: {
+              type: 'examination', tool: 'tag', speaker: 'Molecule tag',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The Molecule tag clicks, ready. What do you clip it to?', options: [{ label: 'Clip it to a water drop.', goto: 'drop' }, { label: 'Clip it to a sugar.', goto: 'sugar' }] },
+                drop: { text: [['', 'The drop evaporates.\nThe tag falls on the floor.'], ['dot', 'Something that’s going DOWN, maybe.']], fx: { color: '#59c8e8', label: 'Tag: on the floor' } },
+                sugar: {
+                  text: [['', 'It snaps shut and glows gold. Sue stamps it. The sugar drops into the down pipe and is gone.'],
+                         ['sue', 'First class!\nYou SAW me!'],
+                         ['dot', 'Off it goes.\nLet’s see where it turns up.']],
+                  setsFlag: 'sugar_tagged', fx: { color: '#f3c969', label: 'Tag: one sugar, on its way down' },
+                },
+              },
+            },
+          },
+        },
+        {
+          id: 'root', label: 'Roots', scale: -4, arrive: 'arrive_roots', map: CORN_ROOT,
+          scene: CORN_ROOT_BOX,
+          info: 'Roots take in water and minerals. When corn needs help finding minerals, its roots let out a signal to call a friendly fungus.',
+          deeper: { to: 'join', x: 50, y: 52, label: 'Go deeper: the join', button: 'Go deeper' },
+          leaveGuard: { source: 'may_we', unlessFlag: 'heard_may', requires: { clueFound: ['overheard', 'tagged'] }, atOnce: true },
+          sources: {
+            rhizo: {
+              type: 'conversation', who: 'rhizo', label: 'Talk to Rhizo', temper: 'prickly',
+              nodes: {
+                again: { text: 'Still waiting.\nIt is no trouble.\nIt is a GREAT deal of trouble.' },
+                done:  { text: 'I have said it all, small one.\nSome of it twice.' },
+                start: {
+                  text: [['rhizo', 'Small one.\nYou are a long way from the tomatoes.'], ['you', 'So are you.'], ['rhizo', 'I travel light.']],
+                  options: [
+                    { label: 'What are you doing here?', goto: 'waiting' },
+                    { label: 'Is this the stranger from the greenhouse?', goto: 'stranger' },
+                    { label: 'Did you take the corn’s sugar?', goto: 'accuse' },
+                    { label: 'Can’t you just go in?', goto: 'go_in' },
+                  ],
+                },
+                waiting:  { text: 'Waiting.\nI was CALLED.', follow: [{ label: 'Who called you?', goto: 'called' }] },
+                called:   { text: 'The corn.\nShe was short of minerals, so she called.\n“Come and find me.”\nI set out at once.\nI am not quick.', follow: [{ label: 'And when you got here?', goto: 'got_here' }] },
+                got_here: { text: 'There was somebody in my place.\nThere are seeds in this soil, small as dust.\nI had passed them, and they were asleep.\nThen she called again, LOUDER.\nThey were nearer.', revealsClue: 'overheard' },
+                stranger: { text: 'No.\nThat one cares only for tomatoes.\nIt is asleep over there.\nIt has not so much as looked at the corn.' },
+                accuse:   { text: [['rhizo', 'I TRADE.'], ['', 'The threads fold themselves tighter.'], ['rhizo', 'I have not been offered so much as a chair.']], moodShift: -1 },
+                go_in:    { text: 'One waits to be let in.\nShe is busy being robbed.' },
+              },
+            },
+            root_dye: {
+              type: 'examination', tool: 'dye', speaker: 'Dye',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The Dye is ready. Where do you put it?', options: [{ label: 'Put a drop in at the root tip.', goto: 'tip' }, { label: 'Put a drop on Rhizo.', goto: 'rhizo' }] },
+                tip: {
+                  text: [['', 'Blue slides into the root and sets off toward the stem. Halfway there, most of it swerves. It pours sideways into the pale lump, and only a thin blue thread carries on up.'],
+                         ['dot', 'That’s not a leak.\nLeaks don’t have a FAVORITE.']],
+                  revealsClue: 'turns_off', fx: { color: '#3b8cff', label: 'Dye: most of it turns off into the lump' },
+                },
+                rhizo: { text: [['rhizo', 'I am violet.\nI have ALWAYS been violet.']], fx: { color: '#3b8cff', label: 'Dye: on Rhizo' } },
+              },
+            },
+            root_probe: {
+              type: 'examination', tool: 'probe', speaker: 'Soil probe',
+              nodes: { start: { text: [['', 'The WATER needle swings up, exactly as it did from above.'], ['dot', 'Still wet.\nStill not the problem.']],
+                fx: { color: '#59c8e8', label: 'WATER needle: past halfway', gauge: 0.68 }, exitLabel: 'Put it away.' } },
+            },
+            root_tag: {
+              type: 'examination', tool: 'tag', speaker: 'Molecule tag',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The reader on the Molecule tag hums, looking for its other half.', options: [
+                  { label: 'Watch the root.', goto: 'spark', requires: { flagSet: 'sugar_tagged' } },
+                  { label: 'Watch the root.', goto: 'nothing', requires: { not: { flagSet: 'sugar_tagged' } } }] },
+                spark: { text: [['', 'A gold spark comes down the root, reaches the pale lump, turns left and vanishes.'], ['dot', 'That’s our parcel.\nThat’s not our ADDRESS.']],
+                  fx: { color: '#f3c969', label: 'Tag: turned left at the lump' } },
+                nothing: { text: [['dot', 'It’s got nothing to look for.\nGo up to the leaf and tag something first.']], fx: { color: '#8a9c96', label: 'Tag: no signal' } },
+              },
+            },
+          },
+        },
+        {
+          id: 'join', parent: 'root', label: 'The join', scale: -5, arrive: 'arrive_join',
+          requires: { clueFound: 'turns_off' }, lockHint: 'That’s one lump on a very long root.\nShow me something’s going on in there first.',
+          scene: { label: 'The join', note: 'On one side the corn, thin and dry. On the other a round white room, dripping wet and stacked to the roof with sugar. Somebody has put up a shelf.', color: '#5a5470' },
+          info: 'Something from outside has joined its own pipes to the root’s. Water going up and sugar coming down can both turn off here.',
+          sources: {
+            nick: {
+              type: 'conversation', who: 'nick', label: 'Talk to Nick', temper: 'patient',
+              nodes: {
+                again: { text: 'Back so soon?\nHave some water.\nIt isn’t mine.' },
+                done:  { text: 'Stay as long as you like!\nI’m going to.' },
+                start: {
+                  text: 'Come in, come in!\nNick Sapp.\nMind the wall.\nI came through it.',
+                  options: [
+                    { label: 'Do you live here?', goto: 'live' },
+                    { label: 'Whose sugar is that?', goto: 'sugar' },
+                    { label: 'Are you a fungus?', goto: 'fungus' },
+                    { label: 'Did you ask before you came in?', goto: 'ask' },
+                    { label: 'You’re a thief.', goto: 'accuse' },
+                  ],
+                },
+                live:    { text: 'I’m a houseguest!\nLovely place.\nRunning water.', follow: [{ label: 'Who invited you?', goto: 'invited' }] },
+                invited: { text: 'SHE did!\n“Come and find me,” she said.\nSo I did.\nI was only next door.', follow: [{ label: 'She wasn’t talking to you.', goto: 'not_you' }] },
+                not_you: { text: 'She didn’t SAY.\nShe said it to the whole soil.' },
+                sugar:   { text: 'That?\nIt keeps turning up.\nFirst class, too.' },
+                fungus:  { text: 'A FUNGUS?\nI’m a PLANT!\nI’ll have leaves, when I get up there.\nI’ll have FLOWERS.\nRed ones!' },
+                ask:     { text: [['', 'He has honestly never thought about it.'], ['nick', 'Was I meant to ask?']] },
+                accuse:  { text: 'I am a GUEST.\nI brought a STRAW.', moodShift: -1 },
+              },
+            },
+            join_tag: {
+              type: 'examination', tool: 'tag', speaker: 'Molecule tag',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The reader hums. Which way do you hold it?', options: [
+                  { label: 'Hold it up to the corn’s side.', goto: 'corn', requires: { flagSet: 'sugar_tagged' } },
+                  { label: 'Hold it up to the white room.', goto: 'white', requires: { flagSet: 'sugar_tagged' } },
+                  { label: 'Hold it up.', goto: 'nothing', requires: { not: { flagSet: 'sugar_tagged' } } }] },
+                corn:    { text: 'Dark.\nOne empty sugar wrapper drifts past.', fx: { color: '#8a9c96', label: 'Tag: no signal' } },
+                white: {
+                  text: [['', 'A gold light is shining from the middle of the pile. It’s your tag. It still has Sue’s stamp on it.'], ['nick', 'Ooh, is that one yours?']],
+                  revealsClue: 'tagged', fx: { color: '#f3c969', label: 'Tag: found, in the middle of the pile' },
+                },
+                nothing: { text: [['dot', 'It’s got nothing to look for.\nGo up to the leaf and tag something first.']], fx: { color: '#8a9c96', label: 'Tag: no signal' } },
+              },
+            },
+            join_dye: {
+              type: 'examination', tool: 'dye', speaker: 'Dye',
+              nodes: { start: { text: [['', 'The blue pours through the hole in the root and into Nick’s room without slowing down.'], ['nick', 'Blue!\nI’ve never had BLUE.']],
+                fx: { color: '#3b8cff', label: 'Dye: straight into the white room' }, exitLabel: 'Put it away.' } },
+            },
+          },
+        },
+      ],
+      mapLabel: 'Plant map: corn', mapSoil: 'M0 372H476',
+      hints: {
+        low:  'It’s thirsty, and it’s standing in a drink.\nFollow the water and see where it goes.',
+        mid:  'Things keep leaving and not arriving.\nWater going up, sugar going down.\nWhere would they meet?',
+        full: 'You’ve got everything you need.\nStart in the soil, then the root, then the leaves.',
+      },
+      chain: {
+        intro: 'Three gaps.\nWhat started it, what that did, and what Husk saw from the track.\nYou can say it out loud.\nI’ll write quietly.',
+        wrongOrder: 'All true.\nNow tell it from the beginning.',
+        slots: [
+          { label: 'What started it', accept: ['overheard'], otherwise: 'That’s true, but it isn’t the start.\nWhat came before?',
+            wrong: {
+              tomatoes: [
+                { requires: { clueFound: 'clear' }, text: 'The wilt fills a pipe with threads.\nWhat did you see in those pipes?' },
+                { requires: { clueFound: 'overheard' }, text: 'Rhizo’s met that one.\nAsk again who it cares for.' },
+                { text: 'Then there’ll be something in the pipes.\nGo and look.' },
+              ],
+              plow: 'Free dirt.\nWhat was IN it?\nAnd what woke it up?',
+              purple: 'So it was short of something.\nWhat does a root do about that?',
+              wet: 'That sounds like good news to me.\nWhat went wrong?',
+              turns_off: 'That’s where it’s going.\nHow did that lump come to be there?',
+              tagged: 'That’s where it’s going.\nHow did that lump come to be there?',
+              no_sugar: 'That’s a complaint.\nI want to know who it’s ABOUT.',
+            } },
+          { label: 'What that did', accept: ['turns_off', 'tagged'], otherwise: 'That doesn’t join the two ends up.\nWhat went on inside that root?',
+            wrong: {
+              tomatoes: 'That’s last year.\nWhat’s happening down there tonight?',
+              overheard: 'That’s how they woke up.\nWhat did they do next?',
+              no_sugar: 'She’s sure it left.\nYou can find out where it went.',
+              clear: 'So nothing’s in the way.\nThen where does the water go?',
+              wet: 'Outside the root, yes.\nWhat happens once it’s in?',
+            } },
+          { label: 'What Husk sees', accept: ['rolled'], otherwise: 'True, but Husk can’t see that from the track.\nWhat made him call us?',
+            wrong: {
+              purple: 'True, but that isn’t why he rang.\nWhat’s the whole patch doing?',
+              wet: 'He told us that himself.\nBut what worried him?',
+            } },
+        ],
+      },
+      explanation: {
+        title: 'Wiretap Root',
+        body: 'Many plants, corn included, send chemical signals into the soil to attract friendly fungi, which trade minerals for sugar. Witchweed seeds can lie asleep for ten years or more, waiting for the same signals. When they sense them, they sprout, grow into the root and join their own pipes to it. The crop is robbed of water and food underground, so it can wilt in damp soil weeks before the weed can be seen.',
+        funFact: 'When witchweed first turned up in American corn in the 1950s, experts looked for a disease and found nothing. A graduate student from India spotted the weed on the roots, because they had seen it at home.',
       },
     },
   ],

@@ -76,6 +76,7 @@
       results: [],              // { caseId, score, wrongGuesses, lines } per solved case
       totalScore: 0,
       tipsSeen: [],             // tutorial tips already shown
+      remembered: {},           // answers a later case may bring up (a step's `remember`)
       rank: 0
     };
   }
@@ -568,6 +569,7 @@
     }
     if (node.locksSource !== undefined) st.locked = node.locksSource;
     if (node.setsFlag) setFlag(node.setsFlag);
+    if (node.remember) Object.assign(STATE.remembered, node.remember);
     saveState();
   }
 
@@ -615,7 +617,7 @@
     const node = src.nodes[nodeId], been = path || [];
     if (!node || been.includes(nodeId)) return true;
     // In a cutscene the listed choices sit side by side or lead onward; they aren't under this one.
-    const under = node.follow || (src.type !== 'cutscene' && node.options) || [];
+    const talk = src.type !== 'cutscene', under = node.follow || (talk && node.options) || (talk && node.next && [{ goto: node.next }]) || [];
     return STATE.caseState.nodesVisited[src.id].includes(nodeId) &&
       under.every(o => !meetsRequirements(o.requires) || explored(src, o.goto, been.concat(nodeId)));
   }
@@ -670,6 +672,8 @@
       '<div id="dialogue-after" hidden>' + after + '</div>');
     updateActionButtons();
     if (node.fx) showTestEffect(node.fx);
+    const picture = speakerBar.querySelector('.speaker-portrait');
+    if (picture) { picture.classList.toggle('blinking', !!node.blink); picture.style.setProperty('--blinks', node.blink || 0); }
 
     const target = $('dialogue-text'), gen = renderGen;
     // A broken tape stays word-perfect up to the end of the `steady` phrase.
@@ -806,9 +810,13 @@
 
   // ── Moving around ───────────────────────────────────────────────
   // Something may still have to happen before you leave a place. Runs `go` afterwards.
-  function beforeLeaving(go) {
+  function guardDue() {
     const g = currentLocation().leaveGuard;
-    if (!g || hasFlag(g.unlessFlag) || !meetsRequirements(g.requires)) { go(); return; }
+    return g && !hasFlag(g.unlessFlag) && meetsRequirements(g.requires) ? g : null;
+  }
+  function beforeLeaving(go) {
+    const g = guardDue();
+    if (!g) { go(); return; }
     if (g.note) showHint('Wait', escHtml(g.note));
     playCutscene(CASE.sources[g.source] ? g.source : 'cut_' + g.source, go);
   }
@@ -955,6 +963,8 @@
     leavePanel();
     cutsceneDone = null;
     if (sceneBorrowed) showLocation();
+    const due = guardDue();
+    if (due && due.atOnce) { beforeLeaving(showFieldNotes); return; }
     setScreen('INVESTIGATING');
     renderNotes();
     updateActionButtons();
@@ -1178,6 +1188,8 @@
     $('location-subtitle').textContent = currentLocation().label;
     saveState();
     if (!CASE.ending || hasFlag('ending_seen')) { showSolved(); return; }
+    const first = CASE.beforeEnding;
+    if (first && !hasFlag(first.unlessFlag)) { playCutscene('cut_' + first.cutscene, playEnding); return; }
     playCutscene('cut_' + CASE.ending, () => { setFlag('ending_seen'); showSolved(); });
   }
 
