@@ -25,8 +25,8 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 
 | Folder | What goes in it | Size (px) |
 |---|---|---|
-| `sprites/scene/<case>/` | Scenes, one folder per case, such as `prologue` | 240×266 |
-| `sprites/object/<case>/` | Pictures of things and places shown beside the text | 96×96 |
+| `sprites/scene/<chapter>/` | Scenes, one folder per chapter: `prologue`, `ch1`, `ch2` and so on | 240×266 |
+| `sprites/object/<case>/` | Pictures of things and places shown beside the text, one folder per case, such as `tomato` | 96×96 |
 | `sprites/npc/` | Everyone who speaks, people and cells | 96×96, or a 384×288 talking sheet |
 | `sprites/tool/` | Test tools | 96×96 |
 | `sprites/map/` | Plant maps, plus a `_lit` layer for each part that lights up | 238×278 |
