@@ -34,18 +34,14 @@ const TOMATO_ROOT = {
   paths: ['M158 420L160 416L178 396L264 372L272 372L364 396L376 420L376 428L352 474L342 488L306 514L276 526L264 528L262 528L204 504L170 460L158 422Z'],
 };
 
-// The soybean's map has no picture yet, so its areas are drawn as plain shapes.
 const BEAN_LEAF = {
-  label: [18, 76], line: '132,170 40,84', pin: [340, 150],
-  paths: ['M238 92L206 70L212 40L238 24L264 40L270 70Z', 'M230 180L176 176L132 150L120 122L160 118L206 140Z', 'M246 180L300 176L344 150L356 122L316 118L270 140Z', 'M230 282L170 292L122 276L104 246L150 234L204 250Z', 'M246 282L306 292L354 276L372 246L326 234L272 250Z'],
+  lit: 'sprites/map/bean_leaf_lit.png', label: [18, 76], line: '112,138 40,84', pin: [394, 232],
+  paths: ['M200 88L204 84L264 56L272 56L332 84L336 88L336 94L334 98L330 104L312 122L304 126L298 128L238 128L232 126L224 122L206 104L202 98L200 94Z', 'M124 208L120 204L102 142L102 136L106 132L166 88L172 88L176 90L188 102L194 110L196 114L198 120L198 138L196 144L186 172L180 184L164 200L152 206L144 208Z', 'M430 138L434 142L434 148L418 210L414 214L394 214L386 212L376 208L370 204L358 192L354 186L352 182L340 150L338 144L338 126L340 120L344 112L350 104L360 94L364 92L370 92Z', 'M100 238L100 228L104 224L110 220L124 214L132 212L156 212L170 218L178 224L206 246L220 260L222 264L224 270L224 286L222 296L220 300L216 304L144 304L140 300Z', 'M394 310L320 310L316 306L314 302L312 292L312 276L314 270L316 266L330 252L358 230L366 224L380 218L404 218L412 220L426 226L432 230L436 234L436 244L398 306Z'],
 };
 const BEAN_ROOT = {
-  label: [18, 410], line: '196,430 74,406', pin: [330, 424],
-  paths: ['M230 376H246L254 420L300 440L252 446L244 504L234 504L226 446L176 440L222 420Z', 'M252 414a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z'],
+  lit: 'sprites/map/bean_root_lit.png', label: [18, 410], line: '146,414 74,406', pin: [376, 424],
+  paths: ['M376 402L394 420L392 440L382 466L360 494L356 498L288 526L266 530L248 524L180 492L176 488L154 460L144 432L142 412L146 408L160 396L264 368L272 368Z'],
 };
-// Case 2 shows these two placeholder scenes more than once.
-const ROOF_BOX  = { label: 'The roof', note: 'Rows of planters under a wide evening sky. The soybeans are short and pale. A brass plaque by the stairs.', color: '#4a4a5a' };
-const ROOTS_BOX = { label: 'The bean’s roots', note: 'Straight root hairs, a crowd of little rod-shaped bacteria, and one round, pale bump.', color: '#4a3428' };
 // Questions that stay on offer until the player moves on.
 const DRIVE_ASK = [
   { label: 'Whose roof?', goto: 'whose' },
@@ -123,10 +119,10 @@ const IH_DATA = {
     stem_cell: { name: 'Stem cell', role: 'Tomato stem', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/stem_cell.png' } },
     garda:     { name: 'Garda', role: 'Leaf pore guard cell', voice: 'plant', pulse: '#ff6b4a', sprites: { sheet: 'sprites/npc/garda.png' } },
     rhizo:     { name: 'Rhizo', role: 'Friendly root fungus', voice: 'fungus', pulse: '#ffe08a', sprites: { sheet: 'sprites/npc/rhizo.png' } },
-    eda:       { name: 'Eda Mamet', role: 'Rooftop bean grower' },
-    old_leaf:  { name: 'Leaf cell', role: 'Bottom leaf of a bean', voice: 'plant', pulse: '#ff9ad0' },
-    root_hair: { name: 'Root hair', role: 'The bean\u2019s caller', voice: 'plant', pulse: '#ffb454' },
-    baci:      { name: 'Baci', role: 'Clover\u2019s bacterium', voice: 'bacteria', pulse: '#7fe0ff' },
+    eda:       { name: 'Eda Mamet', role: 'Rooftop bean grower', sprites: { sheet: 'sprites/npc/eda.png' } },
+    old_leaf:  { name: 'Leaf cell', role: 'Bottom leaf of a bean', voice: 'plant', pulse: '#ff9ad0', sprites: { sheet: 'sprites/npc/old_leaf.png' } },
+    root_hair: { name: 'Root hair', role: 'The bean\u2019s caller', voice: 'plant', pulse: '#ffb454', sprites: { sheet: 'sprites/npc/root_hair.png' } },
+    baci:      { name: 'Baci', role: 'Clover\u2019s bacterium', voice: 'bacteria', pulse: '#7fe0ff', sprites: { sheet: 'sprites/npc/baci.png' } },
     translator:{ name: 'Translator', role: 'No speaker found', sprites: { sheet: 'sprites/npc/translator.png' } },
     translator_amber: { name: 'Translator', role: 'No speaker found', light: '#f6ad13', sprites: { sheet: 'sprites/npc/translator_amber.png' } },
   },
@@ -938,10 +934,10 @@ const IH_DATA = {
           },
         },
         dropper: {
-          speaker: 'Eyedropper',
+          speaker: 'Eyedropper', sprites: { icon: 'sprites/object/ch2/eyedropper.png' },
           nodes: {
             start: {
-              scene: { label: 'Eyedropper', note: 'Your water drop, on the pale underside of a leaf, next to an open pore.', color: '#2f4a4a' }, move: 'shrink', scale: -3,
+              scene: 'sprites/scene/ch2/eyedropper.png', move: 'shrink', scale: -3,
               text: [['', 'The machine stands between two planters. The lights dim across the building, including some that haven’t worked since 2041.'],
                      ['', 'The eyedropper comes down and sets your water drop on the underside of a pale leaf, next to an open pore.'],
                      ['dot', 'Elbows in. It’s like posting a letter.']],
@@ -950,7 +946,7 @@ const IH_DATA = {
           },
         },
         arrive_leaf: {
-          speaker: 'Leaf',
+          speaker: 'Leaf', sprites: { icon: 'sprites/object/ch2/leaf.png' },
           nodes: {
             start: {
               text: [['', 'Rows of tall green cells, most of them washed out to a weak yellow. Bright light pours through the roof of the leaf.'],
@@ -960,7 +956,7 @@ const IH_DATA = {
           },
         },
         arrive_roots: {
-          speaker: 'Roots',
+          speaker: 'Roots', sprites: { icon: 'sprites/object/ch2/roots.png' },
           nodes: {
             start: {
               text: [['', 'Long root hairs reach out into dark soil, every one of them straight. Between the grains, thousands of little rod-shaped bacteria mill about like guests at a party where nobody has been introduced. On the root behind them is one round, pale bump.'],
@@ -980,10 +976,10 @@ const IH_DATA = {
           },
         },
         ending: {
-          speaker: 'The beans',
+          speaker: 'The beans', sprites: { icon: 'sprites/object/ch2/beans.png' },
           nodes: {
             start: {
-              scene: ROOTS_BOX, scale: -4,
+              scene: 'sprites/scene/ch2/roots.png', scale: -4,
               text: [['', 'By the roots. Baci has been listening.'],
                      ['dot', 'So it isn’t 2041 again.\nThe bacteria are fine.\nThere are millions of them.'],
                      ['dot', 'They’re just clover’s.\nA clover calls one way and a bean calls another.\nNobody down there knows bean, so nobody moved in, and nobody made it any food.'],
@@ -998,7 +994,7 @@ const IH_DATA = {
             match: { text: [['baci', 'I’ve been saying good morning to it for MONTHS.'], ['root_hair', 'That was “good morning”?\nThat’s rather sweet.']], next: 'corner', exitLabel: 'There’s a clover seedling in the corner, you know.' },
             corner: { text: [['baci', 'There’s a WHAT?'], ['', 'He is already gone.']], next: 'roof', exitLabel: 'Let’s go and tell Eda.' },
             roof: {
-              scene: ROOF_BOX, move: 'grow', scale: 0,
+              scene: 'sprites/scene/ch2/roof.png', move: 'grow', scale: 0,
               text: [['', 'You ride a droplet off the leaf and land on the roof at full size.'],
                      ['eda', 'Is it the sanitizer?\nIt’s the sanitizer.\nI’ve done a 2041.'],
                      ['you', 'Your soil is full of bacteria, and they’re healthy.\nBut they’re clover’s.\nBeans need a different kind.'],
@@ -1009,23 +1005,23 @@ const IH_DATA = {
             anyone: { text: [['eda', 'Thank you. I’d like that on a plaque.']], next: 'save', exitLabel: 'About these beans...' },
             save:   { text: [['eda', 'Can you save them?'], ['you', 'Yes.\nThis time, yes.']], next: 'list', exitLabel: 'Write Eda a list.' },
             list: {
-              scene: { label: 'The checklist', note: 'TO FEED A BEAN, with three empty boxes.', color: '#5a4a34' },
+              scene: 'sprites/scene/ch2/checklist.png',
               type: 'terminal',
               text: 'TO FEED A BEAN\n\n[ ] Give these plants some nitrogen fertilizer now.\n[ ] Next time, coat the seeds with soybean bacteria before planting.\n[ ] Give the clover its own planter. Its staff are already trained.',
               next: 'later',
             },
             later: {
-              scene: { label: 'Seven weeks later', note: 'Green beans, a root covered in pink bumps, and a patch of clover with a sign: BACI (PROBABLY).', color: '#3a5a3a' },
+              scene: 'sprites/scene/ch2/weeks_later.png',
               text: 'Seven weeks later. The old beans are green to the ground. Eda has pulled up one plant from her new sowing to show you the root, covered in fat pink bumps. In the next planter is a very happy patch of clover, with a tiny sign: BACI (PROBABLY).',
               exitLabel: 'What did we learn?',
             },
           },
         },
         report: {
-          speaker: 'The report', sprites: { icon: 'sprites/object/ch1/report.png' },
+          speaker: 'The report', sprites: { icon: 'sprites/object/ch2/report.png' },
           nodes: {
             start: {
-              scene: { label: 'The report', note: 'The bottom of the stairs, evening. ANYTHING UNUSUAL? Someone has made the box bigger with a ruler.', color: '#3f3a4a' },
+              scene: 'sprites/scene/ch2/report.png',
               text: 'Bottom of the stairs, evening. The form again: ANYTHING UNUSUAL?\nThe box is bigger than last time. Someone has extended it with a ruler.',
               options: [{ label: 'Write “It said, ‘We heard you.’”', goto: 'heard' }, { label: 'Write “An echo.”', goto: 'echo' }],
             },
@@ -1053,7 +1049,7 @@ const IH_DATA = {
       locations: [
         {
           id: 'roof', label: 'Roof', outside: true, scale: 0,
-          scene: ROOF_BOX,
+          scene: 'sprites/scene/ch2/roof.png',
           info: 'The beans at normal size, ten floors up, with Eda and a plaque.',
           map: { box: [330, 14, 130, 34] },
           enter: {
@@ -1062,7 +1058,7 @@ const IH_DATA = {
           },
           sources: {
             beans: {
-              type: 'examination', speaker: 'The soybeans', label: 'Look at the beans',
+              type: 'examination', speaker: 'The soybeans', sprites: { icon: 'sprites/object/ch2/beans.png' }, label: 'Look at the beans',
               nodes: {
                 start: {
                   text: 'Soybeans, knee high.\nThey ought to be waist high by now.',
@@ -1108,7 +1104,7 @@ const IH_DATA = {
               },
             },
             plaque: {
-              type: 'examination', speaker: 'The plaque', label: 'Read the plaque',
+              type: 'examination', speaker: 'The plaque', sprites: { icon: 'sprites/object/ch2/plaque.png' }, label: 'Read the plaque',
               nodes: {
                 start: {
                   text: [['', 'Polished brass. Somebody cares about it.'],
@@ -1138,7 +1134,7 @@ const IH_DATA = {
         },
         {
           id: 'leaf', label: 'Leaf', scale: -4, arrive: 'arrive_leaf', map: BEAN_LEAF,
-          scene: { label: 'Inside the leaf', note: 'Tall cells, washed out to a weak yellow. Bright light from above.', color: '#5f6a3a' },
+          scene: 'sprites/scene/ch2/leaf.png',
           info: 'Leaves turn light into sugar. They need nitrogen to build the green machinery that does it.',
           sources: {
             old_leaf: {
@@ -1177,7 +1173,7 @@ const IH_DATA = {
         },
         {
           id: 'root', label: 'Roots', scale: -4, arrive: 'arrive_roots', map: BEAN_ROOT,
-          scene: ROOTS_BOX,
+          scene: 'sprites/scene/ch2/roots.png',
           info: 'Root hairs take in water and minerals. Some plants also use them to call for help.',
           deeper: { to: 'bump', x: 67, y: 44, label: 'Go deeper: root bump', button: 'Go deeper' },
           sources: {
@@ -1240,7 +1236,7 @@ const IH_DATA = {
                   options: [{ label: 'Swab Baci.', goto: 'baci' }, { label: 'Swab the root.', goto: 'root' }] },
                 baci: { text: [['baci', 'Ooh! Is this for a badge?'], ['dot', 'That’s one.']], fx: { color: '#e9a58e', label: 'Swab: one, and very pleased about it', count: 1 } },
                 root: { text: [['', 'The counter whirs, rattles, and runs out of numbers.'], ['dot', 'Well, SOMEBODY’S alive.']], revealsClue: 'crowd',
-                  fx: { color: '#e9a58e', label: 'Swab: more than it can count', count: 99999 } },
+                  fx: { color: '#e9a58e', label: 'Swab: more than it can count', count: 99999, picture: 'sprites/scene/ch2/roots_swab.png' } },
               },
             },
             root_sampler: {
@@ -1304,7 +1300,7 @@ const IH_DATA = {
           },
         },
       ],
-      mapLabel: 'Plant map: soybean', mapSoil: 'M16 372H460', mapOutline: ['M238 372V96', 'M110 356V516H366V356'],
+      mapLabel: 'Plant map: soybean', mapImage: 'sprites/map/bean.png',
       hints: {
         low:  'It’s hungry, I’d say. Find out what it’s short of, then find out who was meant to bring it.',
         mid:  'There’s a crowd by those roots and an empty room behind them.\nTalk to both sides.',
