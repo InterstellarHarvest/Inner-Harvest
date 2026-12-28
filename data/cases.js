@@ -481,10 +481,10 @@ const IH_DATA = {
       ],
       cutscenes: {
         van: {
-          speaker: 'The van', sprites: { icon: 'sprites/object/tomato/van.png' },
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
           nodes: {
             start: {
-              scene: 'sprites/scene/tomato/van.png',
+              scene: 'sprites/scene/ch1/van.png',
               text: [['', 'An old delivery van. On the side, CABBAGES BY POST is painted over, badly.'],
                      ['dot', 'Tomato grower. One plant’s failing and she’s got forty more in the same greenhouse. The SAA told her six weeks.']],
               options: [
@@ -497,17 +497,17 @@ const IH_DATA = {
           },
         },
         dropper: {
-          speaker: 'Eyedropper', sprites: { icon: 'sprites/object/tomato/eyedropper.png' },
+          speaker: 'Eyedropper', sprites: { icon: 'sprites/object/ch1/eyedropper.png' },
           nodes: {
             start: {
-              scene: 'sprites/scene/tomato/eyedropper.png', move: 'shrink', scale: -3,
+              scene: 'sprites/scene/ch1/eyedropper.png', move: 'shrink', scale: -3,
               text: [['', 'The lights dim. The dropper comes down.'], ['dot', 'Elbows in.']],
               exitLabel: 'Slip into the cut.',
             },
           },
         },
         arrive_pipe: {
-          speaker: 'Water pipe', sprites: { icon: 'sprites/object/tomato/water_pipe.png' },
+          speaker: 'Water pipe', sprites: { icon: 'sprites/object/ch1/water_pipe.png' },
           nodes: {
             start: {
               text: [['', 'A huge tunnel with ringed walls. Pale threads cross it like cobwebs, with round amber plugs wedged between them.'],
@@ -517,17 +517,17 @@ const IH_DATA = {
           },
         },
         ending: {
-          speaker: 'The greenhouse', sprites: { icon: 'sprites/object/tomato/greenhouse.png' },
+          speaker: 'The greenhouse', sprites: { icon: 'sprites/object/ch1/greenhouse.png' },
           nodes: {
             start: {
-              scene: 'sprites/scene/tomato/water_pipe.png',
+              scene: 'sprites/scene/ch1/water_pipe.png',
               text: [['dot', 'So it isn’t overwatering.\nThe other forty get just as much, and this one’s only failing on one side.'],
                      ['dot', 'It’s a fungus. Fusarium.\nIt was asleep in the old soil. It got in at the roots and grew up the pipe until the water couldn’t get past.'],
                      ['dot', 'I’d already written “overwatered” on the report.\nIn PEN.']],
               next: 'home', exitLabel: 'Let’s go and tell Ines.',
             },
             home: {
-              scene: 'sprites/scene/tomato/greenhouse.png', move: 'grow', scale: 0,
+              scene: 'sprites/scene/ch1/greenhouse.png', move: 'grow', scale: 0,
               text: [['', 'You ride a droplet off a leaf on the healthy side and land in the greenhouse at full size.'],
                      ['you', 'It wasn’t the watering. A fungus was living in the old soil. It got into the roots and blocked the pipes.'],
                      ['ines', 'So it wasn’t me.']],
@@ -544,30 +544,30 @@ const IH_DATA = {
               next: 'list', exitLabel: 'Write Ines a list.',
             },
             list: {
-              scene: 'sprites/scene/tomato/checklist.png',
+              scene: 'sprites/scene/ch1/checklist.png',
               type: 'terminal',
               text: 'TO SAVE THE OTHER FORTY\n\n[ ] Take out the sick plant and its soil.\n[ ] Clean the pot and tools.\n[ ] Start again with fresh soil and a variety bred to resist this fungus.',
               next: 'later',
             },
             later: {
-              scene: 'sprites/scene/tomato/weeks_later.png',
+              scene: 'sprites/scene/ch1/weeks_later.png',
               text: 'A few weeks later, a young tomato stands in the same spot, with a label: RESISTANT. SO AM I. INES.',
               exitLabel: 'What did we learn?',
             },
           },
         },
         report: {
-          speaker: 'The report', sprites: { icon: 'sprites/object/tomato/report.png' },
+          speaker: 'The report', sprites: { icon: 'sprites/object/ch1/report.png' },
           nodes: {
             start: {
-              scene: 'sprites/scene/tomato/report.png',
+              scene: 'sprites/scene/ch1/report.png',
               text: 'The van, at dusk. A form on a clipboard: ANYTHING UNUSUAL?\nA very small box.',
               options: [{ label: 'Leave it blank.', goto: 'blank' }, { label: 'Write “It said hello.”', goto: 'hello' }],
             },
             blank: { text: [['dot', 'You missed a box.\nI’ll put the hello in. The form does ask.']], next: 'drawer', exitLabel: 'Good night, Dot.' },
             hello: { text: [['dot', 'Good. Most people leave that box empty. I’ll file it with the others.']], next: 'drawer', exitLabel: 'Good night, Dot.' },
             drawer: {
-              scene: 'sprites/scene/tomato/drawer.png',
+              scene: 'sprites/scene/ch1/drawer.png',
               text: 'Back at the Bureau, after you’ve gone. Dot opens a drawer labeled ODD THINGS, MISC. It’s full of paper slips, years of them, in date order. She adds one more, closes the drawer, and goes to put the kettle on.',
               exitLabel: 'Continue',
             },
@@ -577,7 +577,7 @@ const IH_DATA = {
       locations: [
         {
           id: 'greenhouse', label: 'Greenhouse', outside: true, scale: 0,
-          scene: 'sprites/scene/tomato/greenhouse.png',
+          scene: 'sprites/scene/ch1/greenhouse.png',
           info: 'The plant at normal size, with Ines and forty healthy tomatoes.',
           map: { box: [330, 14, 130, 34] },
           enter: {
@@ -586,7 +586,7 @@ const IH_DATA = {
           },
           sources: {
             tomato: {
-              type: 'examination', speaker: 'The tomato', sprites: { icon: 'sprites/object/tomato/tomato.png' }, label: 'Look at the tomato',
+              type: 'examination', speaker: 'The tomato', sprites: { icon: 'sprites/object/ch1/tomato.png' }, label: 'Look at the tomato',
               nodes: {
                 start: {
                   text: 'It droops in its clay pot. A side shoot has just been pruned.',
@@ -630,7 +630,7 @@ const IH_DATA = {
         },
         {
           id: 'stem', label: 'Stem', scale: -4, map: TOMATO_STEM,
-          scene: 'sprites/scene/tomato/stem.png',
+          scene: 'sprites/scene/ch1/stem.png',
           info: 'Bundles of water pipes run up from the roots. Sugar comes down beside them.',
           deeper: { to: 'pipe', x: 25, y: 54, label: 'Go deeper: water pipe', button: 'Go deeper' },
           sources: {
@@ -662,11 +662,11 @@ const IH_DATA = {
                 start: { text: 'One blue drop, ready to go. Which pipe gets it?',
                   options: [{ label: 'A bright pipe on the right.', goto: 'right' }, { label: 'A dull pipe on the left.', goto: 'left' }] },
                 right: { text: [['', 'Blue rushes up the pipe and out of sight.'], ['dot', 'That’s what it’s meant to look like.']],
-                  fx: { color: '#3b8cff', label: 'Dye: rises up the right side', picture: 'sprites/scene/tomato/stem_dye_right.png', rise: [76, 0] } },
+                  fx: { color: '#3b8cff', label: 'Dye: rises up the right side', picture: 'sprites/scene/ch1/stem_dye_right.png', rise: [76, 0] } },
                 left: {
                   text: [['', 'The blue climbs, slows, and stops.'],
                          ['dot', 'It got partway and quit.\nGo deeper, if you want to see where. Use the dial on your suit.\nGently.\nThe last trainee was not gentle.']],
-                  revealsClue: 'dye_stops', fx: { color: '#3b8cff', label: 'Dye: climbs the left side, then stops', picture: 'sprites/scene/tomato/stem_dye_left.png', rise: [76, 40] } },
+                  revealsClue: 'dye_stops', fx: { color: '#3b8cff', label: 'Dye: climbs the left side, then stops', picture: 'sprites/scene/ch1/stem_dye_left.png', rise: [76, 40] } },
               },
             },
             stem_stain: {
@@ -679,19 +679,19 @@ const IH_DATA = {
         {
           id: 'pipe', parent: 'stem', label: 'Water pipe', scale: -5, arrive: 'arrive_pipe',
           requires: { clueFound: 'dye_stops' }, lockHint: 'There are a lot of pipes. Find out where the water stops first, then I’ll let you near the dial.',
-          scene: 'sprites/scene/tomato/water_pipe.png',
+          scene: 'sprites/scene/ch1/water_pipe.png',
           info: 'A water pipe is made of cells that died and left their walls behind. It carries water, but it has no voice.',
           leaveGuard: { source: 'past', unlessFlag: 'heard_hello', requires: { clueFound: 'blocked' }, note: 'The translator’s light blinks. Something past the blockage.' },
           sources: {
             threads: {
-              type: 'examination', speaker: 'The threads', sprites: { icon: 'sprites/object/tomato/threads.png' }, label: 'Examine the threads',
+              type: 'examination', speaker: 'The threads', sprites: { icon: 'sprites/object/ch1/threads.png' }, label: 'Examine the threads',
               nodes: { start: { text: [['', 'The translator flickers.'], ['translator', '(chewing)'], ['dot', 'It’s not a talker, that one.']], exitLabel: 'Step back.' } },
             },
             past: {
-              type: 'examination', speaker: 'Past the blockage', sprites: { icon: 'sprites/object/tomato/water_pipe.png' }, label: 'Look past the blockage', requires: { clueFound: 'blocked' },
+              type: 'examination', speaker: 'Past the blockage', sprites: { icon: 'sprites/object/ch1/water_pipe.png' }, label: 'Look past the blockage', requires: { clueFound: 'blocked' },
               nodes: {
                 start: {
-                  scene: 'sprites/scene/tomato/empty_pipe.png',
+                  scene: 'sprites/scene/ch1/empty_pipe.png',
                   text: [['', 'You squeeze between two plugs. Beyond them the pipe is empty and dark.\nNo threads. No cells.\nThe translator’s little light goes out.'],
                          ['dot', 'Nothing alive up there. You’ll get no signal at all.']],
                   next: 'hello', auto: 3000,
@@ -716,20 +716,20 @@ const IH_DATA = {
                   options: [{ label: 'At the round amber plugs.', goto: 'plugs' }, { label: 'At the pale threads.', goto: 'threads' }, { label: 'At your sleeve.', goto: 'sleeve' }] },
                 plugs:   { text: [['', 'The plugs stay amber.'], ['dot', 'No glow.\nWhatever they are, they’re not fungus.']], fx: { color: '#e0a030', label: 'Stain: the plugs stay amber' } },
                 threads: { text: 'The threads blaze purple, all the way down toward the roots. The round plugs between them stay amber.', revealsClue: 'blocked',
-                  fx: { color: '#b05cff', label: 'Stain: threads glow purple, plugs stay amber', picture: 'sprites/scene/tomato/water_pipe_stained.png' } },
+                  fx: { color: '#b05cff', label: 'Stain: threads glow purple, plugs stay amber', picture: 'sprites/scene/ch1/water_pipe_stained.png' } },
                 sleeve:  { text: [['', 'Your sleeve glows faintly purple.'], ['dot', 'I DID say.']], fx: { color: '#b05cff', label: 'Stain: your sleeve, glowing' } },
               },
             },
             pipe_dye: {
               type: 'examination', tool: 'dye', speaker: 'Dye',
               nodes: { start: { text: [['', 'The blue pools against the plugs and goes no further.'], ['dot', 'You knew that already.']],
-                fx: { color: '#3b8cff', label: 'Dye: pools against the plugs', picture: 'sprites/scene/tomato/water_pipe_dye.png', rise: [76, 63] }, exitLabel: 'Put it away.' } },
+                fx: { color: '#3b8cff', label: 'Dye: pools against the plugs', picture: 'sprites/scene/ch1/water_pipe_dye.png', rise: [76, 63] }, exitLabel: 'Put it away.' } },
             },
           },
         },
         {
           id: 'root', label: 'Roots', scale: -4, map: TOMATO_ROOT,
-          scene: 'sprites/scene/tomato/roots.png',
+          scene: 'sprites/scene/ch1/roots.png',
           info: 'Fine hairs pull water in from the soil, among countless microbes. Some of them are good company.',
           sources: {
             rhizo: {
@@ -765,13 +765,13 @@ const IH_DATA = {
             root_dye: {
               type: 'examination', tool: 'dye', speaker: 'Dye',
               nodes: { start: { text: [['', 'The blue slides into the root hairs and away upward. The roots are drinking.'], ['dot', 'In it goes.\nTry higher up.']],
-                fx: { color: '#3b8cff', label: 'Dye: goes in and up', picture: 'sprites/scene/tomato/roots_dye.png', rise: [76, 2] }, exitLabel: 'Put it away.' } },
+                fx: { color: '#3b8cff', label: 'Dye: goes in and up', picture: 'sprites/scene/ch1/roots_dye.png', rise: [76, 2] }, exitLabel: 'Put it away.' } },
             },
           },
         },
         {
           id: 'leaf', label: 'Leaf', scale: -5, map: TOMATO_LEAF,
-          scene: 'sprites/scene/tomato/leaf.png',
+          scene: 'sprites/scene/ch1/leaf.png',
           info: 'Leaves make food from light. Tiny pores underneath let air in and water out.',
           sources: {
             garda: {
