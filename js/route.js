@@ -39,9 +39,21 @@ window.IH_ROUTE = (function () {
     return (x, y, w, h, color) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), w, h); };
   }
   const INK = '#2a2018', PAPER = '#d9bf90';
+  // A labeled box, before and after, for a place that has no art yet.
+  function standIn({ w, h }) {
+    const c = document.createElement('canvas'), d = c.getContext('2d');
+    c.width = w * 2 + 16; c.height = h;
+    ['BEFORE', 'AFTER'].forEach((word, i) => {
+      const L = i * (w + 16);
+      d.fillStyle = i ? '#7fb08a' : '#a09078'; d.fillRect(L, 0, w, h);
+      d.strokeStyle = INK; d.lineWidth = 2; d.setLineDash([6, 4]); d.strokeRect(L + 3, 3, w - 6, h - 6);
+      d.fillStyle = INK; d.font = '20px monospace'; d.textAlign = 'center'; d.fillText(word, L + w / 2, h / 2 + 6);
+    });
+    return c.toDataURL('image/png');
+  }
   // The places, in screen pixels: x is the middle, y the ground, w and h the size of one drawing.
   // Each picture holds its drawings in a row, GAP apart: before and after. (The Bureau's third, at night, isn't used yet.)
-  // A place without a `src` has no art yet; it can only be shown as a "?".
+  // A place without a `src` has no art yet: it is a "?" until its case is reached, then a labeled box.
   const GAP = 16, PLACES = [
     { x: 64,  y: 463, w: 112, h: 80,  src: 'bureau' },
     { x: 266, y: 458, w: 160, h: 72,  src: 'greenhouse' },
@@ -49,7 +61,7 @@ window.IH_ROUTE = (function () {
     { x: 130, y: 323, w: 88,  h: 72,  above: true },           // florist; its name goes above the stop
     { x: 250, y: 214, w: 160, h: 80 },                         // cornfield
     { x: 108, y: 130, w: 152, h: 120 },                        // plaza; the road ends at it
-  ].map(p => { const q = Object.assign({ img: new Image() }, p); if (p.src) q.img.src = 'sprites/map/' + p.src + '.png'; return q; });
+  ].map(p => { const q = Object.assign({ img: new Image() }, p); q.img.src = p.src ? 'sprites/map/' + p.src + '.png' : standIn(p); return q; });
 
   const land = layer(), art = new Image();       // the painted map
   art.onload = () => land.getContext('2d').drawImage(art, 0, 0);

@@ -1,7 +1,7 @@
 // Inner Harvest cases and game-wide settings. No logic in here.
 //
-// Story text follows the scripts for the prologue, Case 1 and Case 2.
-// The prologue and Case 1 have all their art; Case 2 has none yet. A scene written as { label, note, color } is drawn by the
+// Story text follows the scripts for the prologue and Cases 1 to 3.
+// The prologue and Cases 1 and 2 have all their art; most of Case 3's is still to come. A scene written as { label, note, color } is drawn by the
 // engine as a labeled box. To use real art, replace it with a path such as
 // 'sprites/scene/prologue/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
 // portrait box; give them sprites: { sheet: 'sprites/npc/len.png' }.
@@ -43,6 +43,25 @@ const BEAN_ROOT = {
   paths: ['M376 402L394 420L392 440L382 466L360 494L356 498L288 526L266 530L248 524L180 492L176 488L154 460L144 432L142 412L146 408L160 396L264 368L272 368Z'],
 };
 // Questions that stay on offer until the player moves on.
+// The carnation's map has no picture yet, so its areas are drawn as plain shapes.
+const CARNATION_PETAL = {
+  label: [18, 76], line: '150,120 40,84', pin: [356, 130],
+  paths: ['M238 214L196 206L160 178L144 142L150 104L176 76L204 88L222 62L254 62L272 88L300 76L326 104L332 142L316 178L280 206Z'],
+};
+const CARNATION_STEM = {
+  label: [18, 326], line: '230,340 74,334', pin: [320, 330],
+  paths: ['M218 218H258L248 256V478L228 492V256Z', 'M228 340L172 316L136 336L176 332L228 356Z', 'M248 300L304 276L340 296L300 292L248 316Z'],
+};
+// Case 3 shows these two placeholder scenes more than once.
+const COLD_BOX  = { label: 'The cold room', note: 'Buckets of blue carnations, every flower shut. Crates of tomatoes along the back wall. A dial by the door.', color: '#3a4a5a' };
+const PETAL_BOX = { label: 'Inside the petal', note: 'Rounded cells with bright blue veins between them. Some have started to sag, and the floor is tilting.', color: '#5a4258' };
+// Questions that stay on offer until the player moves on.
+const FLORIST_ASK = [
+  { label: 'Who’s the florist?', goto: 'florist' },
+  { label: 'What did the SAA tell her?', goto: 'saa' },
+  { label: 'Is she still on hold?', goto: 'hold' },
+  { label: 'Get the machine.', goto: '__exit__' },
+];
 const DRIVE_ASK = [
   { label: 'Whose roof?', goto: 'whose' },
   { label: 'How pale?', goto: 'pale' },
@@ -80,7 +99,7 @@ const IH_DATA = {
     // The voice behind the one-use hint call, the diagnosis board and the "?" cards.
     handler: { who: 'dot', callLabel: 'Call Dot for a hint', icon: '📡' },
     // Test tools. Where each one works is set per location (see `tool` under sources).
-    // `icon` is a 96x96 picture. Art for five tools no case uses yet is also in sprites/tool.
+    // `icon` is a 96x96 picture. Art for three tools no case uses yet is also in sprites/tool.
     tools: {
       sniffer: { name: 'Gas sniffer', icon: 'sprites/tool/gas_sniffer.png', locked: 'You don\u2019t have this one yet.' },
       dye:     { name: 'Dye',         icon: 'sprites/tool/dye.png', locked: 'It would work here, but you don\u2019t have any. Someone who grows flowers might.',
@@ -88,6 +107,8 @@ const IH_DATA = {
       swab:    { name: 'Swab',        icon: 'sprites/tool/swab.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
       sampler: { name: 'Sampler',     icon: 'sprites/tool/sampler.png', locked: 'You don\u2019t have this one yet. Someone who makes soy milk might.',
                  nudge: 'Eda\u2019s got something for testing soy milk. It isn\u2019t fussy about what it tests.' },
+      tracer:  { name: 'Signal tracer', icon: 'sprites/tool/signal_tracer.png', locked: 'It needs something that\u2019s holding still. That petal isn\u2019t.' },
+      reader:  { name: 'Gene reader', icon: 'sprites/tool/gene_reader.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
       stain:   { name: 'Stain',       icon: 'sprites/tool/stain.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
     },
     // Tips shown the first time each thing matters.
@@ -101,7 +122,7 @@ const IH_DATA = {
     },
     ending: { title: 'Lettuce Rejoice', note: 'You’ve finished the test build. More cases are germinating.' },
     caseCount: 5,                          // numbered cases planned, for "Case 1 of 5"
-    laterStops: ['Florist', 'Cornfield', 'Plaza'],   // map stops of cases not written yet; take one out when its case is added
+    laterStops: ['Cornfield', 'Plaza'],   // map stops of cases not written yet; take one out when its case is added
   },
 
   // Everyone who speaks. `portrait` is the label on their placeholder box. `voice` (plant, fungus
@@ -123,6 +144,10 @@ const IH_DATA = {
     old_leaf:  { name: 'Leaf cell', role: 'Bottom leaf of a bean', voice: 'plant', pulse: '#ff9ad0', sprites: { sheet: 'sprites/npc/old_leaf.png' } },
     root_hair: { name: 'Root hair', role: 'The bean\u2019s caller', voice: 'plant', pulse: '#ffb454', sprites: { sheet: 'sprites/npc/root_hair.png' } },
     baci:      { name: 'Baci', role: 'Clover\u2019s bacterium', voice: 'bacteria', pulse: '#7fe0ff', sprites: { sheet: 'sprites/npc/baci.png' } },
+    ines_florist: { name: 'Ines Marlow', role: 'Tomato grower, now a florist' },
+    petula:    { name: 'Petula', role: 'Petal cell, resigned', voice: 'plant', pulse: '#59c8ff' },
+    stan:      { name: 'Stan', role: 'Stem cell', voice: 'plant', pulse: '#ff9ad0' },
+    eileen:    { name: 'Eileen', role: 'Switches', voice: 'plant', pulse: '#ff6b4a' },
     translator:{ name: 'Translator', role: 'No speaker found', sprites: { sheet: 'sprites/npc/translator.png' } },
     translator_amber: { name: 'Translator', role: 'No speaker found', light: '#f6ad13', sprites: { sheet: 'sprites/npc/translator_amber.png' } },
   },
@@ -170,11 +195,12 @@ const IH_DATA = {
   //                Nobody is waiting on you (a tape, time passing, a scene you only watch): Continue.
   //                A reply must fit the next line, and must not sound like a choice that changes things.
   //              a node with no options, next or exitLabel offers the start node's options again
-  //              fx: { color, label, picture?, rise?, gauge?, count? } plays over the scene. With a picture, a version of the
+  //              fx: { color, label, picture?, rise?, gauge?, needle?, count? } plays over the scene. With a picture, a version of the
   //              scene showing the result rises into view. rise: [from, to] limits that
   //              to where the change is, in % down the scene, so it doesn't rush by (the label hides everything below 76). With a gauge, a dial
-  //              appears and its needle swings to that level, 0 (empty) to 1 (full). With a count, a counter
-  //              runs up to that number. With none of these, the
+  //              appears and its needle swings to that level, 0 (empty) to 1 (full). With a needle, a
+  //              compass appears and points that way, in degrees: 0 is right, 90 is up. With a count, a
+  //              counter runs up to that number. With none of these, the
   //              scene gets a wash of color
   //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
   //              signal: 'slow' puts a long silence and one big vine before the first line
@@ -1034,17 +1060,6 @@ const IH_DATA = {
             },
           },
         },
-        home: {
-          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
-          nodes: {
-            start: {
-              text: [['', 'The next morning. The machine is back in the van. It took ten floors and two flasks.'],
-                     ['dot', 'Down is worse.\nNobody warns you about down.']],
-              next: 'list', exitLabel: 'Where to now?',
-            },
-            list: { text: [['dot', 'Home. A florist rang. Some carnations have given up.\nThe florist is on hold.']], exitLabel: 'Home, then.' },
-          },
-        },
       },
       locations: [
         {
@@ -1339,6 +1354,510 @@ const IH_DATA = {
         title: 'Wrong Number',
         body: 'Beans can’t use the nitrogen in air, so they team up with bacteria that can. The root sends out chemical signals, and only the right kind of bacteria responds. Clover’s partners and soybean’s partners are different, so soil full of one can still leave the other hungry. Without partners, a soybean usually grows no nodules at all. At best, it grows empty ones.',
         funFact: 'Working nodules are pink because of a protein related to the one that makes your blood red.',
+      },
+    },
+
+    // ════════════════════════════════════════════════════════════════
+    // CASE 3 — THE CARNATION RESIGNATION
+    // ════════════════════════════════════════════════════════════════
+    {
+      id: 'carnations',
+      tag: 'Case 3',
+      name: 'The Carnation Resignation',
+      stop: { place: 'Florist', after: 'The buds opened. The tomatoes have moved out. The neighbor was wrong, and has been told.' },
+      intro: 'shop', ending: 'ending', epilogue: 'night',
+      startTools: ['sniffer'],
+      clues: [
+        { id: 'folded',   text: 'Every open carnation in the room has folded its petals inward, days early.', nudge: 'Look at the carnations.\nThen look at the REST of them.' },
+        { id: 'dyed',     text: 'The carnations stood in Ines’s blue dye overnight. Her neighbor blames the dye.', nudge: 'Ask Ines what she’s done to them.\nThen ask how.' },
+        { id: 'tomatoes', text: 'Crates of Ines’s ripening tomatoes share the closed cold room with the carnations.', nudge: 'There’s more than flowers in that cold room.\nAsk Ines what and why.' },
+        { id: 'from_air', text: 'The Signal tracer points out of the flower, at the air in the room.', nudge: 'That petal won’t hold still while she’s upset.\nSay something nice.' },
+        { id: 'ethylene', text: 'The sniffer finds a great deal of ethylene gas drifting into the petal.', nudge: 'Your sniffer’s got two dials.\nTry the one I never use.' },
+        { id: 'stem_ok',  text: 'The stem is healthy, and blue water still runs up it without a break.', nudge: 'Nobody’s asked the stem how it’s getting on with all that blue.' },
+        { id: 'genes',    text: 'A whole row of “time to go” genes is switched on in the petal cell.', nudge: 'You’ve got a Gene reader.\nPoint it at whatever’s lit.' },
+        { id: 'fruit',    text: 'Eileen says ripening fruit gives off the same signal that tells a flower to fold.', nudge: 'Whoever’s on those switches got a memo.\nAsk what it says at the top.' },
+        { id: 'white',    text: 'The white carnations were never dyed, and they have folded too.', bonus: true },
+        { id: 'dial',     text: 'Ines turned the cold room up, because cold spoils the taste of tomatoes.', bonus: true },
+      ],
+      cutscenes: {
+        drive: {
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
+          nodes: {
+            start: {
+              text: [['', 'The van starts on the second try. Dot looks at it with suspicion.'],
+                     ['dot', 'Florist.\nSome carnations have given up.\nAll of them.\nSame day.']],
+              options: FLORIST_ASK,
+            },
+            florist: {
+              text: [['dot', 'Ines Marlow.\nYou know Ines.\nTomatoes.\nShe’s opened a flower shop.\nIt’s called Bloom Service.']],
+              options: [{ label: 'What happened to the tomatoes?', goto: 'tomatoes' }].concat(FLORIST_ASK),
+            },
+            tomatoes: { text: [['dot', 'Nothing.\nThat’s the thing about saving forty tomato plants.\nYou get a LOT of tomatoes.']], options: FLORIST_ASK },
+            saa:      { text: [['dot', 'Ten weeks.\nCut flowers last two.']], options: FLORIST_ASK },
+            hold:     { text: [['dot', 'Since yesterday.\nThere’s no hold music, so Len hums.']], options: FLORIST_ASK },
+          },
+        },
+        shop: {
+          speaker: 'Bloom Service',
+          nodes: {
+            start: {
+              scene: { label: 'Bloom Service', note: 'A small flower shop with no fresh flowers in it. A thick steel door marked COLD ROOM, propped open with a brick.', color: '#4a4038' },
+              text: [['', 'A small shop with a striped awning. Dot takes the hand brake with her, because it’s a brick. At the back of the shop is a thick steel door marked COLD ROOM.'],
+                     ['dot', 'I’ll prop that open with the brick.\nI don’t trust a door that shuts by itself.'],
+                     ['you', 'Won’t the van roll away?'],
+                     ['dot', 'It’s flat here.']],
+              exitLabel: 'Go in.',
+            },
+          },
+        },
+        dropper: {
+          speaker: 'Eyedropper',
+          nodes: {
+            start: {
+              scene: { label: 'Eyedropper', note: 'Your water drop, on the frilly edge of a blue petal that is slowly rolling shut.', color: '#2f3f5a' }, move: 'shrink', scale: -3,
+              text: [['', 'The machine hums between the buckets. The lights dim all the way down the street.'],
+                     ['', 'The eyedropper comes down and sets your water drop on the frilly edge of a blue petal, which is slowly rolling shut.'],
+                     ['dot', 'Elbows in.\nQuick as you like.']],
+              exitLabel: 'Get in before it closes.',
+            },
+          },
+        },
+        arrive_petal: {
+          speaker: 'Petal',
+          nodes: {
+            start: {
+              text: [['', 'A wide hall of rounded cells, with veins of bright blue between them. Some cells still stand plump. Others have started to sag. The whole floor is tilting, very slowly, like a ship.'],
+                     ['dot', 'The floor’s moving.\nThat’ll be the curl.\nWalk uphill.']],
+              exitLabel: 'Walk uphill.',
+            },
+          },
+        },
+        arrive_stem: {
+          speaker: 'Stem',
+          nodes: {
+            start: {
+              text: [['', 'Tall, clear pipes with blue water streaming up them. The green cells beside them are plump and neat. Far below, the stem stops at one clean, slanting cut, and under that is only bucket.'],
+                     ['dot', 'Mind the bottom.\nThere isn’t one.']],
+              exitLabel: 'Look around.',
+            },
+          },
+        },
+        arrive_nucleus: {
+          speaker: 'Nucleus',
+          nodes: {
+            start: {
+              text: [['', 'A round, dim hall. Long threads are wound on spools from floor to ceiling, and nearly all of them are dark. One row glows red. A small, lumpy shape is working its way along it, and with every step another light comes on.'],
+                     ['dot', 'I’ve put the Gene reader on your belt.\nIt lights up whatever’s switched on.\nIt doesn’t do sleeves.\nI checked.']],
+              givesTool: 'reader', exitLabel: 'Look around.',
+            },
+          },
+        },
+        ending: {
+          speaker: 'The carnations',
+          nodes: {
+            start: {
+              scene: PETAL_BOX, scale: -4,
+              text: [['', 'In the petal. The floor has nearly rolled shut. Petula has been listening.'],
+                     ['dot', 'So it isn’t the dye.\nThe dye goes up the stem, and the stem’s having a lovely week.'],
+                     ['dot', 'It’s the tomatoes.\nThey’re ripening, and ripening tomatoes give off ethylene.\nTo a tomato that means “hurry up.”\nTo a carnation it means “time to go.”']],
+              next: 'memo',
+              exitLabel: 'And the door was shut.',
+            },
+            memo: {
+              text: [['dot', 'Shut the door on that, and the whole room gets the memo at once.'],
+                     ['dot', 'I’d written “the dye” on the report.\nIn CHALK.\nI’m getting good at this.']],
+              next: 'because', exitLabel: 'Turn to Petula.',
+            },
+            because: {
+              text: [['petula', 'I resigned because of a TOMATO?']],
+              options: [{ label: 'It was a very convincing tomato.', goto: 'convincing' }, { label: 'You weren’t to know.', goto: 'know' }],
+            },
+            convincing: { text: [['petula', 'It wasn’t even ADDRESSED to me.']], next: 'job', exitLabel: 'I’m sorry, Petula.' },
+            know:       { text: [['petula', 'I never asked who it was from.\nOne really ought to ask.']], next: 'job', exitLabel: 'You can ask me.' },
+            job: {
+              text: [['petula', 'May I have my job back?'],
+                     ['you', 'I’m sorry.\nOnce a petal has gone this far, it can’t open again.'],
+                     ['petula', '...I see.\nWas it a good blue?']],
+              options: [{ label: 'It was the best blue in the room.', goto: 'blue' }, { label: 'Everyone who came in looked at you first.', goto: 'first' }],
+            },
+            blue:  { text: [['petula', 'Then I retire.\nThat’s DIFFERENT.']], next: 'buds', exitLabel: 'Congratulations.' },
+            first: { text: [['petula', 'Well.\nThat’s the whole job.']], next: 'buds', exitLabel: 'Goodbye, Petula.' },
+            buds:  { text: [['petula', 'Tell the buds to check who it’s from.']], next: 'room', exitLabel: 'I’ll tell them.' },
+            room: {
+              scene: COLD_BOX, move: 'grow', scale: 0,
+              text: [['', 'You ride a droplet off the edge of the petal and land in the cold room at full size.'],
+                     ['ines_florist', 'Is it the dye?'],
+                     ['you', 'It isn’t the dye.'],
+                     ['ines_florist', 'HA!\nWhere’s my phone?']],
+              next: 'yours', exitLabel: 'It’s the tomatoes.',
+            },
+            yours: {
+              text: [['ines_florist', '...Not MY tomatoes.\nThose are the GOOD ones.'],
+                     ['', 'Dot holds the sniffer up to the top crate. The ethylene needle goes round to the end and bends.'],
+                     ['dot', 'Very good ones.'],
+                     ['you', 'There’s nothing wrong with them.\nThey’re ripening, and ripe tomatoes give off a gas.\nIt tells flowers to fold.']],
+              options: [
+                { label: 'You saved forty tomatoes. They didn’t mean any harm.', goto: 'harm' },
+                { label: 'The cold would have slowed it down.', goto: 'cold', requires: { clueFound: 'dial' } },
+              ],
+            },
+            harm: { text: [['ines_florist', 'After everything I DID for them.']], next: 'save', exitLabel: 'About these flowers...' },
+            cold: { text: [['ines_florist', 'So I turned it up for the tomatoes...\n...and the tomatoes turned on the flowers.']], next: 'save', exitLabel: 'About these flowers...' },
+            save: {
+              text: [['ines_florist', 'Can you save them?'],
+                     ['you', 'Not the ones that have folded.\nBut the buds are still shut.\nGet the tomatoes out today, and they’ll open.'],
+                     ['', 'Ines is already carrying a crate.']],
+              next: 'list', exitLabel: 'Write Ines a list.',
+            },
+            list: {
+              scene: { label: 'The checklist', note: 'TO KEEP A CARNATION, with four empty boxes.', color: '#5a4a34' },
+              type: 'terminal',
+              text: 'TO KEEP A CARNATION\n\n[ ] Move the tomatoes out. Never store ripening fruit with flowers.\n[ ] Air the room, then turn it back down to nearly freezing.\n[ ] Take out the folded flowers. They give off ethylene too.\n[ ] Treat new carnations with an ethylene blocker before storing them.',
+              next: 'later',
+            },
+            later: {
+              scene: { label: 'Two weeks later', note: 'Blue carnations, wide open. The tomatoes have a table of their own by the front window, with a sign.', color: '#3a4a6a' },
+              text: 'Two weeks later. The cold room is full of blue carnations, wide open. One bunch is boxed up for a wedding. The tomatoes have a table of their own by the front window, under a sign: NO ADMITTANCE TO FLOWERS. THEY KNOW WHAT THEY DID.',
+              exitLabel: 'What did we learn?',
+            },
+          },
+        },
+        // The odd moment. It takes the place of the usual report scene.
+        night: {
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
+          nodes: {
+            start: {
+              scene: { label: 'The van, after dark', note: 'Halfway up a hill. The translator on the dashboard, with its little green light on. The form on your knee.', color: '#262c42' },
+              text: 'The van, after dark, halfway up a hill. The translator sits on the dashboard with its little green light on.\nThe form is on your knee: ANYTHING UNUSUAL?\nThe box now takes up most of the page.',
+              options: [{ label: 'Write “No.”', goto: 'no' }, { label: 'Write “A petal asked for her job back.”', goto: 'petal' }],
+            },
+            no:    { text: [['dot', 'Nothing?\nThat’ll be a first.']], next: 'out', exitLabel: 'Put the pen down.' },
+            petal: { text: [['dot', 'That’s not unusual.\nThat’s Thursday.']], next: 'out', exitLabel: 'Put the pen down.' },
+            out:   { text: 'The translator’s light goes out.', next: 'amber', auto: 2400 },
+            amber: { text: 'Then it comes back on.\nAmber.', next: 'guess', auto: 2200 },
+            guess: { text: [['translator_amber', 'are [TRANSLATOR: farming? raising? growing?]']], signal: 'slow', glitch: 5, steady: 'are [TRANSLATOR:', next: 'settle', auto: 3400 },
+            settle: { text: [['', 'The words flicker, and settle.'], ['translator_amber', 'are growing things.']], next: 'stall', auto: 3600 },
+            stall: {
+              text: 'The van stalls.\nThat part isn’t unusual.',
+              options: [{ label: 'Is there a plant in here?', goto: 'plant' }, { label: 'Dot, was that you?', goto: 'was_you' }],
+            },
+            plant:   { text: [['', 'Dot looks under the seat.'], ['dot', 'No.\nI gave the cabbage to Len.\nHe’s named it.']], next: 'only_us', exitLabel: 'Then who was it?' },
+            was_you: { text: [['dot', 'I’d have said “is.”']], next: 'only_us', exitLabel: 'Then who was it?' },
+            only_us: {
+              text: [['you', 'Every other time, I was inside a plant.\nThis time it’s only us.\nUs and the translator.'],
+                     ['dot', '...Loose wire, I expect.']],
+              next: 'open', exitLabel: 'Open it up.',
+            },
+            open: {
+              scene: { label: 'Inside the translator', note: 'No wires. It is packed to the corners with damp green moss, and pale roots run into every part of the case.', color: '#2a4030' },
+              text: [['', 'She puts on her glasses, turns the translator over and unscrews the back.\nThere are no wires.\nIt is packed to the corners with damp green moss. Under the moss, pale threads run down into every part of the case.'],
+                     ['you', 'Are those roots?'],
+                     ['dot', 'Looks like it.'],
+                     ['you', 'Moss doesn’t have roots.'],
+                     ['dot', 'Well, I’m not telling it.']],
+              next: 'radio', exitLabel: 'We should report this.',
+            },
+            radio: {
+              text: [['', 'The amber light goes out. The green one comes back. Dot reports it over the van’s radio. The radio crackles.'],
+                     ['halloway', 'Dr. {name}!\nDot says our translator is talking to itself.\nI know EXACTLY what this is.\nIt’s the SAA.\nIt’s a PRANK.'],
+                     ['dot', 'They’d have to know we’ve got one.'],
+                     ['halloway', '...\nSay nothing.\nWe grow tomatoes.']],
+              options: [{ label: 'It sounded like the middle of a sentence.', goto: 'middle' }, { label: 'What if it isn’t a prank?', goto: 'prank' }],
+            },
+            middle: { text: [['', 'Dot is writing.'], ['dot', 'Small “a.”\nI’ll put it down the way it came.']], next: 'screw', exitLabel: 'Close it up.' },
+            prank:  { text: [['', 'Dot is writing.'], ['dot', 'Then there’s a box for that.']], next: 'screw', exitLabel: 'Close it up.' },
+            screw:  { text: 'Dot screws the back on again.\nShe leaves one screw loose, so it can breathe.', next: 'drawer', exitLabel: 'Good night, Dot.' },
+            drawer: {
+              scene: 'sprites/scene/ch1/drawer.png',
+              text: 'Back at the Bureau, after you’ve gone. Dot opens the drawer labeled ODD THINGS, MISC. and files the new slip behind the last one.\n“Hello.” “We heard you.” “are growing things.”\nShe turns the new slip over, in case the capital letter is on the back. It isn’t. She goes to put the kettle on.',
+              exitLabel: 'Continue',
+            },
+          },
+        },
+        // Only until Case 4 is built. Its last speech then opens Case 4's drive.
+        home: {
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
+          nodes: {
+            start: {
+              text: [['', 'The next morning. The van isn’t on the hill where you left it. It’s back outside the florist’s.'],
+                     ['you', 'Did we leave the brick in Ines’s door?'],
+                     ['dot', 'We left the brick in Ines’s door.']],
+              next: 'corn', exitLabel: 'Where to now?',
+            },
+            corn: { text: [['dot', 'Home.\nA farmer rang about some corn.\nWhispered the whole call.\nSaid it was on account of the ears.']], exitLabel: 'Home, then.' },
+          },
+        },
+      },
+      locations: [
+        {
+          id: 'cold_room', label: 'Cold room', outside: true, scale: 0,
+          scene: COLD_BOX,
+          info: 'The carnations at normal size, with Ines and a great many tomatoes.',
+          map: { box: [330, 14, 130, 34] },
+          enter: {
+            to: 'petal', x: 50, y: 60, label: 'Carnation: go inside', button: 'Shrink device', cutscene: 'dropper',
+            requires: { nodeVisited: 'ines.start' }, warn: 'They’re her flowers.\nWhat’s left of them.\nAsk first.',
+          },
+          sources: {
+            carnations: {
+              type: 'examination', speaker: 'The carnations', label: 'Look at the carnations',
+              nodes: {
+                start: {
+                  text: 'Bucket after bucket of blue carnations.\nIt’s like walking in on a room full of people who have just stopped talking.',
+                  options: [{ label: 'Look closely at one.', goto: 'one' }, { label: 'Look at the water.', goto: 'water' }, { label: 'Look at the bucket in the corner.', goto: 'corner' }],
+                },
+                one:    { text: 'The petals have curled in over the middle, soft at the edges.', follow: [{ label: 'Check the rest of the buckets.', goto: 'rest' }] },
+                rest:   { text: 'Every open flower has done the same.\nThe label says they were cut four days ago and should last two weeks.\nOnly the tight green buds look well.', revealsClue: 'folded' },
+                water:  { text: [['', 'Clean, plenty of it, and very blue.'], ['dot', 'Blue water.\nBlue flowers.\nDead flowers.\nWell, that was quick.']] },
+                corner: { text: 'White carnations, in plain water.\nA tag says NOT DYED YET.', follow: [{ label: 'Look at their petals.', goto: 'petals' }] },
+                petals: { text: 'Folded, every one.', revealsClue: 'white' },
+              },
+            },
+            ines: {
+              type: 'conversation', who: 'ines_florist', label: 'Talk to Ines', temper: 'prickly',
+              nodes: {
+                again: { text: 'Well?\nIs it something, or is it my neighbor being right?' },
+                done:  { text: 'That’s the lot.\nAsk the flowers.\nThey’re not talking to ME.' },
+                start: {
+                  text: [['', 'Ines has swapped her straw hat and overalls for a hat trimmed with flowers and a green florist’s apron. There’s a carnation behind her ear. It has folded too.'],
+                         ['ines_florist', 'Before you say it, it’s NOT the watering.\nThey’re in BUCKETS.']],
+                  options: [
+                    { label: 'When did they fold?', goto: 'when' },
+                    { label: 'Have you done anything different to them?', goto: 'different' },
+                    { label: 'It’s the dye, isn’t it?', goto: 'accuse' },
+                    { label: 'What’s in the crates?', goto: 'crates', requires: { moodIsNot: 'annoyed' } },
+                    { label: 'What’s in the crates?', goto: 'refuse', requires: { not: { moodIsNot: 'annoyed' } } },
+                  ],
+                },
+                when:      { text: 'Yesterday.\nI shut the door on a room full of flowers.\nI opened it on a room full of fists.' },
+                different: { text: 'No.\nI dyed them.\nI always dye them.', follow: [{ label: 'How do you dye them?', goto: 'how' }] },
+                how:       { text: 'They stand in it overnight and drink it up.\nI’ve done it for years.\nMy neighbor says it’s the dye.\nMy neighbor says a LOT of things.', revealsClue: 'dyed' },
+                accuse:    { text: 'You’ve been talking to my NEIGHBOR.', moodShift: -1 },
+                refuse:    { text: 'They’re TOMATOES.\nYou’ve met.', options: [{ label: 'Please. I’d like to know about everything in the room.', goto: 'crates' }, { label: 'Never mind.', goto: '__exit__' }] },
+                crates:    { text: 'Tomatoes!\nThe other forty have gone mad.\nYou should be very proud.', follow: [{ label: 'Why are they in here?', goto: 'why' }] },
+                why:       { text: 'Where else would I put them?\nIt’s cool, it’s dark, and the door shuts tight.\nThey came in at the weekend and they’re redder every time I look.', revealsClue: 'tomatoes' },
+              },
+            },
+            room: {
+              type: 'examination', speaker: 'The cold room', label: 'Look around the room',
+              nodes: {
+                start: {
+                  text: 'Steel shelves and buckets of blue carnations, hundreds of them, every flower shut. Crates are stacked to the ceiling along the back wall. A dial glows by the door.\nIt’s cool in here, but nobody needs a coat.',
+                  options: [{ label: 'Look at the crates.', goto: 'crates' }, { label: 'Look at the door.', goto: 'door' }, { label: 'Look at the dial.', goto: 'dial' }],
+                },
+                crates: { text: 'Tomatoes, floor to ceiling, going red.\nSomeone has written THE OTHER FORTY on the side, with a heart.' },
+                door:   { text: 'Thick steel, with a rubber seal all the way around. When it’s shut, not even a draft gets out.\nToday there’s a brick in it.' },
+                dial:   { text: 'It has a pen mark near freezing, labeled FLOWERS.\nThe needle is well above it.', follow: [{ label: 'Ask Ines about the dial.', goto: 'ask' }] },
+                ask:    { text: [['ines_florist', 'Cold ruins a tomato.\nYou might as well eat the crate.\nSo I turned it up a bit.']], revealsClue: 'dial' },
+              },
+            },
+            room_sniffer: {
+              type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The sniffer wheezes and warms up. What do you give it?',
+                  options: [{ label: 'Sniff the air.', goto: 'air' }, { label: 'Sniff the blue water.', goto: 'water' }] },
+                air:   { text: [['', 'The oxygen needle settles in the middle.'], ['dot', 'Breathable.\nThat’s all I ask of a room.']], fx: { color: '#59c8e8', label: 'Oxygen dial: normal', gauge: 0.5 } },
+                water: { text: [['', 'It puffs, gurgles and shows nothing.'], ['dot', 'Air.\nIt sniffs AIR.']], fx: { color: '#3b8cff', label: 'Sniffer: wet' } },
+              },
+            },
+          },
+        },
+        {
+          id: 'petal', label: 'Petal', scale: -4, arrive: 'arrive_petal', map: CARNATION_PETAL,
+          scene: PETAL_BOX,
+          info: 'Petals are there to be noticed. When a flower’s work is done, signals tell the petals to stop.',
+          deeper: { to: 'nucleus', x: 67, y: 44, label: 'Go deeper: nucleus', button: 'Go deeper' },
+          sources: {
+            petula: {
+              type: 'conversation', who: 'petula', label: 'Talk to Petula', temper: 'patient',
+              nodes: {
+                again: { text: 'I’m still resigned.\nI’m only here for my coat.' },
+                done:  { text: 'It’s all in my handover notes.\nThere’s one page.\nIt says “Be blue.”' },
+                start: {
+                  text: [['petula', 'I’m closed.\nI have resigned.\nWith immediate effect.'], ['you', 'Resigned from what?'], ['petula', 'From being a PETAL.']],
+                  options: [
+                    { label: 'Why did you resign?', goto: 'resign' },
+                    { label: 'Is the blue dye hurting you?', goto: 'blue' },
+                    { label: 'Couldn’t you just open again?', goto: 'reopen' },
+                    { label: 'You seem upset.', goto: 'upset' },
+                  ],
+                },
+                resign: { text: 'I was told to.\nIt said TIME TO GO, so I’m going.\nI’m not one to make a scene.', follow: [{ label: 'Who told you?', goto: 'told' }] },
+                told:   { text: 'It wasn’t signed.\nIt came in, I read it, and I folded.\nOne doesn’t ASK.' },
+                blue:   { text: 'The blue?\nI LOVE the blue.\nI was going to be at a WEDDING.' },
+                reopen: { text: 'I have CLEARED my DESK.', moodShift: -1 },
+                upset:  { text: [['petula', 'I am NOT upset.'], ['', 'The floor shakes.'], ['petula', 'I had ten more days.']], follow: [{ label: 'You were very good at this.', goto: 'good' }] },
+                good: {
+                  text: [['petula', '...Was I?\nNobody’s said.'],
+                         ['', 'The floor stops shaking.'],
+                         ['petula', 'Go on, then.\nYou may look at where it came in.']],
+                  moodShift: 1, next: 'still', exitLabel: 'Thank you, Petula.',
+                },
+                still: {
+                  text: [['dot', 'She’s holding still.\nGood.\nThis is the Signal tracer.\nIt won’t tell you who sent a thing, or why.\nOnly which way it came from.']],
+                  givesTool: 'tracer',
+                },
+              },
+            },
+            petal_tracer: {
+              type: 'examination', tool: 'tracer', speaker: 'Signal tracer',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The needle swings about, looking for something to point at. How do you hold it?',
+                  options: [{ label: 'Hold it against the vein from the stem.', goto: 'vein' }, { label: 'Hold it flat and let it settle.', goto: 'flat' }] },
+                vein: { text: [['', 'The needle shivers, then swings away.'], ['dot', 'It didn’t care for that.']], fx: { color: '#3b8cff', label: 'Tracer: not from the stem', needle: 150 } },
+                flat: {
+                  text: [['', 'The needle swings past the stem and past the petal next door. It stops, pointing straight out through the skin of the petal.'],
+                         ['dot', 'There’s nothing out there.\nIt’s just air.']],
+                  revealsClue: 'from_air', fx: { color: '#f3c969', label: 'Tracer: out through the skin, at the air', needle: 75 },
+                  next: 'second', exitLabel: 'Just air?',
+                },
+                second: {
+                  text: [['dot', 'Hang on.\nYour sniffer’s got a second dial.\nIt says ETHYLENE.\nI always thought that was the last owner.']],
+                },
+              },
+            },
+            petal_sniffer: {
+              type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The sniffer hums. Which dial do you turn?',
+                  options: [{ label: 'Turn the OXYGEN dial.', goto: 'oxygen' }, { label: 'Turn the ETHYLENE dial.', goto: 'ethylene', requires: { clueFound: 'from_air' } }] },
+                oxygen: { text: [['', 'The needle settles in the middle.'], ['dot', 'Air’s fine.\nWell, the oxygen is.']], fx: { color: '#59c8e8', label: 'Oxygen dial: normal', gauge: 0.5 } },
+                ethylene: {
+                  text: [['', 'The needle climbs to the end and stays there, trembling.'],
+                         ['dot', 'Not the last owner, then.\nIt’s a gas.\nYou can’t see it.\nA flower makes a little when it gets old.\nThat isn’t a little.']],
+                  revealsClue: 'ethylene', fx: { color: '#ff7a5a', label: 'Ethylene dial: all the way up', gauge: 1 },
+                },
+              },
+            },
+          },
+        },
+        {
+          id: 'nucleus', parent: 'petal', label: 'Nucleus', scale: -5, arrive: 'arrive_nucleus',
+          requires: { nodeVisited: 'petula.told' }, lockHint: 'That’s her private office.\nAsk her who told her to go first.',
+          scene: { label: 'Inside the nucleus', note: 'Long threads on spools, nearly all of them dark. One row glows red.', color: '#3a2a4a' },
+          info: 'The nucleus keeps the cell’s instructions, called genes. Most stay switched off until a signal calls for them.',
+          sources: {
+            eileen: {
+              type: 'conversation', who: 'eileen', label: 'Talk to Eileen', temper: 'professional',
+              nodes: {
+                again: { text: 'Mind the threads.\nThat’s somebody’s whole carnation.' },
+                done:  { text: 'If you want anything else, put it in a memo.' },
+                start: {
+                  text: 'Eileen.\nSwitches.\nIf it’s about the noise, I’m nearly done.',
+                  options: [
+                    { label: 'What are you switching on?', goto: 'switching' },
+                    { label: 'Can you switch them off again?', goto: 'off' },
+                    { label: 'What does the memo say at the top?', goto: 'memo', requires: { clueFound: 'ethylene' } },
+                    { label: 'You’re killing this flower.', goto: 'accuse' },
+                  ],
+                },
+                switching: { text: 'TIME TO GO.\nIt’s a long row.\nThere’s curling, there’s softening, there’s wilting.\nThere’s a LOT of wilting.', follow: [{ label: 'Who told you to?', goto: 'told' }] },
+                told:      { text: 'I got the memo.\nI don’t read them.\nI file them.' },
+                off:       { text: [['eileen', 'Off?'], ['', 'She looks at the switch for the first time.'], ['eileen', 'It doesn’t have an off.']] },
+                memo:      { text: 'ETHYLENE.\nThey all do.\nEveryone gets that one.', follow: [{ label: 'Everyone?', goto: 'everyone' }] },
+                everyone:  { text: 'Flowers get it, and it means FOLD.\nFruit gets it, and it means RIPEN.\nThen the fruit sends out more of it.\nTerrible gossip, fruit.', revealsClue: 'fruit' },
+                accuse:    { text: 'I am FILING.', moodShift: -1 },
+              },
+            },
+            nucleus_reader: {
+              type: 'examination', tool: 'reader', speaker: 'Gene reader',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The Gene reader clicks, ready. Where do you aim?',
+                  options: [{ label: 'Aim at a dark spool.', goto: 'dark' }, { label: 'Aim at the glowing row.', goto: 'row' }, { label: 'Aim at Eileen.', goto: 'eileen' }] },
+                dark:   { text: [['', 'Nothing lights up. The label says HOW TO GROW A ROOT.'], ['dot', 'Every cell gets the full set.\nMost of it never comes up.']], fx: { color: '#8a7fa8', label: 'Gene reader: switched off' } },
+                row: {
+                  text: [['', 'Red lights run all the way down it: CURL. SOFTEN. WILT.\nThe last one says MAKE MORE ETHYLENE.'], ['dot', 'So it passes it on.\nLike a chain letter.']],
+                  revealsClue: 'genes', fx: { color: '#ff4a3a', label: 'Gene reader: the whole row is on' },
+                },
+                eileen: { text: [['', 'Nothing.'], ['eileen', 'I’m not a gene.\nI’m STAFF.']], fx: { color: '#e8d890', label: 'Gene reader: not a gene' } },
+              },
+            },
+          },
+        },
+        {
+          id: 'stem', label: 'Stem', scale: -4, arrive: 'arrive_stem', map: CARNATION_STEM,
+          scene: { label: 'Inside the stem', note: 'Clear pipes with blue water streaming up them. Far below, one clean, slanting cut.', color: '#2f5a3a' },
+          info: 'A cut stem keeps drinking. Water runs up the same pipes it used when there were roots.',
+          sources: {
+            stan: {
+              type: 'conversation', who: 'stan', label: 'Talk to Stan', temper: 'patient',
+              nodes: {
+                again: { text: 'Still standing!' },
+                done:  { text: 'That’s all I know.\nIf you see the roots, tell them I’m fine.' },
+                start: {
+                  text: 'Afternoon!\nStan.\nI stand.\nAll good down here!',
+                  options: [
+                    { label: 'How’s the water?', goto: 'water' },
+                    { label: 'Did you tell the petals to fold?', goto: 'fold' },
+                    { label: 'What have you heard from the petals?', goto: 'petals' },
+                    { label: 'What have you heard from the roots?', goto: 'roots' },
+                  ],
+                },
+                water:  { text: 'Lovely!\nBit blue.\nI don’t ask.', follow: [{ label: 'Is the blue doing you any harm?', goto: 'harm' }] },
+                harm:   { text: 'Look at me!\nStraight as a ruler.\nIt comes up blue, it goes on up blue, and it’s never once stopped.', revealsClue: 'stem_ok' },
+                fold:   { text: 'Me?\nI hold things UP.\nIt’s the whole job.' },
+                petals: { text: 'I asked how they were.\nThey sent me a form.' },
+                roots:  { text: 'Funny you should ask.\nThere was a sort of a SNIP.\nThen it went very quiet.', follow: [{ label: 'Stan, about the roots...', goto: 'about' }] },
+                about:  { text: [['dot', '(quietly) Leave him be.'], ['stan', 'What about them?'], ['you', 'They’re very proud of you.'], ['stan', 'Oh!\nOh, that’s NICE.']] },
+              },
+            },
+            stem_tracer: {
+              type: 'examination', tool: 'tracer', speaker: 'Signal tracer',
+              nodes: { start: { text: [['', 'The needle points straight up, toward the flower.'], ['dot', 'Up.\nThat’s all it’s got to say.']],
+                fx: { color: '#f3c969', label: 'Tracer: up, toward the flower', needle: 90 }, exitLabel: 'Put it away.' } },
+            },
+          },
+        },
+      ],
+      mapLabel: 'Plant map: carnation',
+      mapOutline: ['M152 430H324L304 542H172Z', 'M155 450H321'],   // the bucket and its water
+      hints: {
+        low:  'Somebody told those petals to go.\nFind out which way the message came in.',
+        mid:  'Flowers don’t all quit on the same day by accident.\nWhat does everyone in that room have in common?',
+        full: 'You’ve got everything you need.\nStart with the room, then the petal, then the door.',
+      },
+      chain: {
+        intro: 'Three gaps.\nWhat started it, what that did, and what Ines saw when she opened the door.\nI’ve got a fresh form.',
+        wrongOrder: 'All true.\nNow tell it from the beginning.',
+        slots: [
+          { label: 'What started it', accept: ['tomatoes'], otherwise: 'That’s true, but it isn’t the start.\nWhat came before?',
+            wrong: {
+              dyed: [
+                { requires: { clueFound: 'white' }, text: 'Then what happened to the white ones?\nLook again.' },
+                { requires: { clueFound: 'from_air' }, text: 'Dye comes up the stem.\nWhich way did your tracer point?' },
+                { requires: { clueFound: 'stem_ok' }, text: 'Stan’s been full of it for days.\nHow did he look to you?' },
+                { text: 'Go in and see how the flower’s taking it.' },
+              ],
+              dial: 'That made it worse.\nBut who was she turning it up FOR?',
+              fruit: 'Does it, now.\nAnd where would a flower meet a ripe fruit?',
+              ethylene: 'Right.\nAnd what’s letting it off?',
+              from_air: 'The air, yes.\nWhat’s in the room, putting something in it?',
+              genes: 'Somebody had to send that memo.',
+              stem_ok: 'That sounds like good news to me.\nWhat went wrong?',
+            } },
+          { label: 'What that did', accept: ['ethylene', 'genes'], otherwise: 'That doesn’t join the two ends up.\nWhat went on inside the petal?',
+            wrong: {
+              tomatoes: 'That’s what’s in the room.\nWhat did the flower get from it?',
+              dyed: 'That’s what Ines did.\nWhat happened in the petal?',
+              from_air: 'That’s which way it came.\nWHAT came?',
+              fruit: 'That’s fruit.\nWhat did you find in the flower?',
+            } },
+          { label: 'What Ines sees', accept: ['folded'], otherwise: 'True, but that isn’t why she rang.\nWhat did she see when she opened the door?',
+            wrong: {
+              ethylene: 'True, but Ines can’t see that from the door.\nWhat made her call us?',
+              genes: 'True, but Ines can’t see that from the door.\nWhat made her call us?',
+              white: 'True, and there’s only one bucket of those.\nWhat about the rest of the room?',
+            } },
+        ],
+      },
+      explanation: {
+        title: 'Passing Gas',
+        body: 'Plants use a gas called ethylene as a signal. In ripening fruit it means “ripen,” and the fruit then gives off even more. In a carnation it switches on the genes that age the petals, so they curl inward and wilt. Growers call this “sleepiness.” In a closed room, a few crates of ripe fruit can reach every flower at once. Keeping flowers very cold, and keeping fruit out, slows it down.',
+        funFact: 'In 1908, two scientists showed that ethylene in the gas used for lamps was making carnations age too soon.',
       },
     },
   ],

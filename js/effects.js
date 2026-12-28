@@ -497,6 +497,35 @@ window.IH_FX = (function () {
     face.src = 'sprites/ui/gauge.png';
   }
 
+  // Signal tracer: a round compass whose needle swings round and settles on `degrees`
+  // (0 is right, 90 is up).
+  function swingNeedle(canvas, degrees) {
+    const c = canvas.getContext('2d'), MS = 1900, disc = (r, color) => {
+      c.fillStyle = color;
+      for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r + r - y * y)); c.fillRect(18 - w, 18 + y, w * 2 + 1, 1); }
+    };
+    const draw = deg => {
+      const a = deg * Math.PI / 180, x = Math.cos(a), y = -Math.sin(a);
+      c.clearRect(0, 0, 36, 36);
+      disc(16, '#14120c'); disc(15, '#8a6a3a'); disc(13, '#14120c'); disc(12, '#d9cf96');
+      c.fillStyle = '#8a7a4a';
+      for (let t = 0; t < 8; t++) c.fillRect(18 + Math.round(Math.cos(t * Math.PI / 4) * 11), 18 + Math.round(Math.sin(t * Math.PI / 4) * 11), 1, 1);
+      for (let py = -11; py <= 11; py++) for (let px = -11; px <= 11; px++) {   // a dark tail, then a red arrow
+        const along = px * x + py * y, off = Math.abs(px * -y + py * x);
+        const wide = along < -7 || along > 11 ? 0 : along < 4 ? 0.75 : (11 - along) * 0.55;
+        if (off < wide) { c.fillStyle = along < 0 ? '#5a5038' : '#a8361f'; c.fillRect(18 + px, 18 + py, 1, 1); }
+      }
+      c.fillStyle = '#14120c'; c.fillRect(17, 17, 3, 3);
+    };
+    if (reduceMotion()) { draw(degrees); return; }
+    const t0 = performance.now();
+    (function step(now) {
+      const t = Math.min(1, Math.max(0, now - t0) / MS);
+      draw(degrees - 300 * Math.exp(-4.5 * t) * Math.cos(9 * t) * (1 - t));
+      if (t < 1 && canvas.isConnected) requestAnimationFrame(step);
+    })(t0);
+  }
+
   // Swab counter: five digits that run up to `count`, rattling when it is a big number.
   function runCounter(el, count) {
     const show = n => { el.textContent = String(n).padStart(5, '0'); }, MS = Math.min(1600, 300 + count * 120), t0 = performance.now();
@@ -510,5 +539,5 @@ window.IH_FX = (function () {
     })(t0);
   }
 
-  return { swingGauge, runCounter, showLocation, stopAll, moveTo, moveToCanvas, MOVE_MS, scaleTo, startBackdrop, stopBackdrop };
+  return { swingGauge, swingNeedle, runCounter, showLocation, stopAll, moveTo, moveToCanvas, MOVE_MS, scaleTo, startBackdrop, stopBackdrop };
 })();
