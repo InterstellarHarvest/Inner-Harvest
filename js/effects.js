@@ -473,8 +473,8 @@ window.IH_FX = (function () {
   }
   function stopAll() { stopMove(); stopAmbient(); stopLiving(); setStars(null); }
 
-  // Gas sniffer dial: the needle swings from empty to `level` (0 to 1), overshoots and settles.
-  function swingGauge(canvas, level) {
+  // Gas sniffer dial: the needle swings from `from` (empty if left out) to `level` (0 to 1), overshoots and settles.
+  function swingGauge(canvas, level, from = 0) {
     const c = canvas.getContext('2d'), face = new Image(), MS = 1500;
     const draw = at => {
       const a = Math.PI * (0.96 - 0.92 * at);
@@ -490,7 +490,7 @@ window.IH_FX = (function () {
       const t0 = performance.now();
       (function step(now) {
         const t = Math.min(1, Math.max(0, now - t0) / MS);
-        draw(Math.max(0, Math.min(1, level * (1 - Math.exp(-5 * t) * Math.cos(11 * t) * (1 - t)))));
+        draw(Math.max(0, Math.min(1, level + (from - level) * Math.exp(-5 * t) * Math.cos(11 * t) * (1 - t))));
         if (t < 1 && canvas.isConnected) requestAnimationFrame(step);
       })(t0);
     };

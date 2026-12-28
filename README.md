@@ -4,8 +4,8 @@ A retro-pixel detective game played inside living plants, from the makers of
 [Space Sprout Sleuth](https://github.com/InterstellarHarvest/Space-Sprout-Sleuth) and
 [Hunger, Harvest, & History](https://github.com/InterstellarHarvest/Hunger-Harvest-History).
 
-**Status: playable test build.** The prologue and Cases 1 to 4 run from start to finish.
-The prologue and Cases 1 to 4 have all their artwork.
+**Status: playable test build.** The prologue and Cases 1 to 5 run from start to finish.
+All of them have their artwork except Case 5, which still shows labeled boxes.
 
 To play, open `index.html` in a browser. There is nothing to install or build.
 
@@ -34,7 +34,7 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `sprites/map/` | Plant maps, plus a `_lit` layer for each part that lights up | 238×278 |
 | `sprites/map/route.png` | The paper delivery map between cases | 240×266 |
 | `sprites/map/van.png` | The van on that map, shown at 1x | 80×48 |
-| `sprites/map/` | The places on it (`bureau`, `greenhouse`, `rooftop`, `florist`, `cornfield`), before and after side by side, 16 px apart | See `PLACES` in `js/route.js` |
+| `sprites/map/` | The places on it (`bureau`, `greenhouse`, `rooftop`, `florist`, `cornfield`, and later `plaza`), before and after side by side, 16 px apart | See `PLACES` in `js/route.js` |
 | `sprites/ui/` | Icons and badges | |
 
 File names are lowercase with underscores, no spaces, and use the names from the game: `gerald.png`,
@@ -50,7 +50,8 @@ Anything without art keeps its labeled box.
 
 Give the case a `stop` (the place's name, and a line about how things turned out there) and a
 `drive` cutscene, which plays while the van is on the way. Take its place out of `laterStops`.
-After the newest case the van drives home, using that case's `home` cutscene.
+After the newest case the van drives home, using that case's `home` cutscene. With `homeFirst: true`
+that drive plays before the epilogue, for a case that ends back at the Bureau.
 
 ## Notes
 
