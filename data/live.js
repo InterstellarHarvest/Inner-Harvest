@@ -19,8 +19,8 @@ const LIME_GOLD = ['#ffd21f', '#f0b010', '#ffe25a'];
 const DRAWER = [{ kind: 'lamp', x: 58, y: 22, r: 96, amount: 0.26 }, { kind: 'steam', x: 187, y: 27, h: 26, color: '#b8a888', max: 0.55 }];
 const ROOF = [{ kind: 'birds', y: 19, from: 76, to: 246, every: 27, first: 25.5, count: 5, color: '#24122e', sky: [79, 0, 240, 60] }, { kind: 'lamp', x: 41, y: 40, r: 44, amount: 0.24 }];
 const DUST = { kind: 'motes', area: [24, 14, 222, 176], count: 34, color: '#ffeabf', vy: 4, vx: 2, drift: 4, max: 0.8 };
-const LOBBY = [{ kind: 'lamp', x: 120, y: 33, r: 112, amount: 0.15, speed: 7 }];
-const NIGHT_VAN = { kind: 'lamp', x: 122, y: 11, r: 84, amount: 0.13, speed: 7 };
+const LOBBY = [{ kind: 'lamp', x: 120, y: 33, r: 112, amount: 0.15 }];
+const NIGHT_VAN = { kind: 'lamp', x: 122, y: 11, r: 84, amount: 0.13 };
 const SHOOTS = [{ kind: 'lamp', x: 226, y: 20, r: 150, amount: 0.34 }];
 const SUGAR = { kind: 'belt', rows: [200, 209], clear: 55, speed: 17, items: [[12, 33], [62, 82], [107, 128], [155, 174], [202, 222]], rings: [[3, 5], [47, 50], [93, 96], [142, 147], [190, 193], [235, 238]], plain: 'sprites/scene/ch4/leaf.png' };
 const HEALTHY = { kind: 'bubbles', boxes: [[138, 0, 161, 228], [191, 0, 214, 228]], count: 9, speed: 30 };             // only the healthy pipes
@@ -35,7 +35,7 @@ const IH_LIVE_FX = {
   // ── Prologue ──
   'prologue/training_screen': [{ kind: 'tape', box: [42, 15, 198, 136], edge: [[50, 17], [120, 15], [188, 17], [196, 26], [198, 75], [195, 126], [187, 133], [120, 135], [52, 133], [44, 126], [41, 75], [43, 26]] }],
   'prologue/loading_dock': [
-    { kind: 'lamp', x: 120, y: 26, r: 74, amount: 0.16, speed: 7 },
+    { kind: 'lamp', x: 120, y: 26, r: 74, amount: 0.16 },
     { kind: 'dip', depth: 0.62, at: 0.75, hold: 3, cue: 'charge' },
     { kind: 'pulse', mask: 'dock_coils', color: '#c86420', min: 0, max: 0.55, period: 2.8, until: 'charge' },
     { kind: 'turn', x: 210, y: 73, r: 8, twitch: 22 }, { kind: 'turn', x: 212, y: 99, r: 8, twitch: 16 },
@@ -67,7 +67,7 @@ const IH_LIVE_FX = {
   'ch1/stem': [HEALTHY],
   'ch1/water_pipe': [{ kind: 'shine', mask: 'pipe_threads', color: '#d8c890', dx: 1, dy: 1.6, gap: 150, width: 44, speed: 30, max: 0.50 }],
   'ch1/roots': [{ kind: 'pulse', mask: 'root_threads', color: '#a05ad0', min: 0, max: 0.4, period: 3.6 }, { kind: 'shine', mask: 'root_threads', color: '#d8a0ff', dx: 1, dy: -0.6, gap: 130, width: 34, speed: 34, max: 0.60 }],
-  'ch1/report': [{ kind: 'lamp', x: 122, y: 11, r: 100, amount: 0.2, speed: 8 }],
+  'ch1/report': [{ kind: 'lamp', x: 122, y: 11, r: 100, amount: 0.2 }],
   'ch1/drawer': DRAWER,
   // Test results
   'ch1/stem_dye_right': [HEALTHY, { kind: 'shine', mask: 'dye_stem_right', color: '#a8ccff', dx: 0, dy: -1, gap: 58, width: 26, speed: 62, max: 0.46 }],
@@ -78,8 +78,8 @@ const IH_LIVE_FX = {
   stain_behind: [HEALTHY, { kind: 'glow', x: 60, y: 118, r: 58, color: '#b05cff', min: 0.25, max: 0.7, period: 3, box: [40, 0, 80, 231] }],
 
   // ── Case 2, soybeans ──
-  'ch2/stairs': [{ kind: 'lamp', x: 64, y: 36, r: 84, amount: 0.3, speed: 11, dropout: 6.5 }],
-  'ch2/report': [{ kind: 'lamp', x: 119, y: 29, r: 84, amount: 0.3, speed: 11, dropout: 6.5 }],
+  'ch2/stairs': [{ kind: 'lamp', x: 64, y: 36, r: 84, amount: 0.3, dropout: 6.5 }],
+  'ch2/report': [{ kind: 'lamp', x: 119, y: 29, r: 84, amount: 0.3, dropout: 6.5 }],
   'ch2/roof': ROOF,
   'ch2/weeks_later': ROOF,
   'ch2/eyedropper': [dip(0.62)],
@@ -95,10 +95,10 @@ const IH_LIVE_FX = {
   stain_nothing: [{ kind: 'fallout', area: [16, 0, 226, 204], color: '#2a9a4c', count: 170, secs: 4.4 }],
 
   // ── Case 3, carnations ──
-  'ch3/shop': [{ kind: 'mist', color: '#a8e4ee', count: 6, max: 0.2, life: 5.5, size: 13, paths: [[167, 206, 40, 12], [165, 224, -38, 18], [168, 218, 26, 26]] }, { kind: 'lamp', x: 120, y: 26, r: 74, amount: 0.14, speed: 7 }],
+  'ch3/shop': [{ kind: 'mist', color: '#a8e4ee', count: 6, max: 0.2, life: 5.5, size: 13, paths: [[167, 206, 40, 12], [165, 224, -38, 18], [168, 218, 26, 26]] }, { kind: 'lamp', x: 120, y: 26, r: 74, amount: 0.14 }],
   'ch3/cold_room': [
     { kind: 'turn', x: 73, y: 18, r: 15, spin: 0.55 },
-    { kind: 'lamp', x: 119, y: 38, r: 96, amount: 0.26, color: '#bfe4ff', speed: 12, dropout: 9 },
+    { kind: 'lamp', x: 119, y: 38, r: 96, amount: 0.26, color: '#bfe4ff', dropout: 9 },
     { kind: 'shimmer', mask: 'cold_floor', color: '#e8f6ff', max: 0.8, size: 4, speed: 2 },
   ],
   'ch3/eyedropper': [dip(0.6)],
@@ -152,10 +152,10 @@ const IH_LIVE_FX = {
   'ch4/join_dye': [{ kind: 'shine', mask: 'dye_join', color: '#cfe4ff', dx: 1, dy: 0.35, gap: 62, width: 26, speed: 56, max: 0.33 }, Object.assign({}, SUGAR_DRIPS, { color: '#2f62d0' })],
 
   // ── Case 5, oak ──
-  'ch5/arrival': [{ kind: 'ripple', box: [0, 98, 240, 152], amp: 1.3, wave: 2.4, speed: 5 }, { kind: 'leaves', small: true, area: [40, 70, 210, 148], every: 1.5, colors: LIME_GOLD }],
+  'ch5/arrival': [{ kind: 'ripple', mask: 'square_paving', box: [0, 98, 240, 152], amp: 1.3, wave: 2.4, speed: 5 }, { kind: 'leaves', small: true, area: [40, 70, 210, 148], every: 1.5, colors: LIME_GOLD }],
   'ch5/plaza': [{ kind: 'leaves', area: [18, 56, 120, 244], every: 5, colors: LIME_GOLD }, { kind: 'glint', points: [[159, 133]], every: 5.5 }],
   'ch5/eyedropper': [dip(0.12)],                                                                          // ten in the morning: nobody notices
   'ch5/front_desk': [{ kind: 'lamp', x: 200, y: 30, r: 88, amount: 0.22 }],
   'ch5/rug': [{ kind: 'deal', patch: 'rug_bare', rows: RUG_ROWS, each: 0.5, upto: 1, cue: 'first_row', until: 'more_rows' }, { kind: 'deal', patch: 'rug_bare', rows: RUG_ROWS, each: 0.5, from: 1, cue: 'more_rows' }],
-  'ch5/next_spring': [{ kind: 'clouds', clouds: 'spring_clouds', patch: 'spring_air', speed: 2.2 }, { kind: 'sway', box: [22, 58, 110, 114], amp: 2.6, period: 4.2, top: true }, { kind: 'steam', x: 166, y: 176, h: 26, color: '#ffffff', max: 0.8 }],
+  'ch5/next_spring': [{ kind: 'clouds', clouds: 'spring_clouds', patch: 'spring_air', speed: 2.2 }, { kind: 'sway', box: [22, 62, 110, 116], mask: 'oak_leaves', patch: 'oak_leaves_air', amp: 2.6, period: 4.2, top: true }, { kind: 'steam', x: 166, y: 176, h: 26, color: '#ffffff', max: 0.8 }],
 };

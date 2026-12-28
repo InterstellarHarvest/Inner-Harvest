@@ -489,7 +489,7 @@ window.IH_FX = (function () {
       stars.forEach(s => {
         s.y -= s.dy;
         if (s.y < win.y) { s.y = win.y + win.h - 1; s.x = win.x + Math.random() * win.w; }
-        ctx.globalAlpha = s.blink ? s.base * (0.5 + 0.5 * Math.sin(ts * 0.0015 + s.ph)) : s.base;
+        ctx.globalAlpha = s.blink ? s.base * (0.5 + 0.5 * Math.sin(ts * 0.0005 + s.ph)) : s.base;
         ctx.fillRect(Math.floor(s.x), Math.floor(s.y), 1, 1);
       });
     })(performance.now());

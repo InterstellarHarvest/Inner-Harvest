@@ -14,6 +14,7 @@ window.IH_LIVE = (function () {
   const rand = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
   // Light changes in steps, as in the art, not in a smooth fade.
   const steps = (v, n) => Math.round(v * n) / n;
+  const FAILING = 1.1;      // seconds of quick flicker before a lamp goes out
   const wave = (t, period) => 0.5 - 0.5 * Math.cos(t / period * TAU);
 
   const pictures = {};
@@ -43,21 +44,23 @@ window.IH_LIVE = (function () {
   // All places are in scene pixels. `mask` names a stencil in sprites/fx/.
   const KINDS = {
 
-    // A lamp or lantern: { x, y, r, amount, speed, color, dropout? }. The light it throws on the picture
+    // A lamp or lantern: { x, y, r, amount, color, dropout? }. The light it throws on the picture slowly
     // gets stronger and weaker. dropout is the seconds between moments when an old bulb cuts out.
+    // It flickers quickly just before that, and at no other time.
     lamp(s, pic) {
       const lit = once(() => { const c = canvas(); pool(c, s.x, s.y, s.r, '255,255,255', 1); c.globalCompositeOperation = 'source-in'; c.drawImage(pic, 0, 0, W, H); return c.canvas; });
       const color = rgb(s.color || '#ffc870'), amount = s.amount || 0.2;
       return (c, t) => {
-        const beat = Math.floor(t * (s.speed || 9));
-        let n = 0.6 * Math.sin(t * 2.3) * Math.sin(t * 0.9 + 1) + (rand(beat) - 0.5) * 1.1;
+        const u = t * 0.75 + s.x, beat = Math.floor(u), ease = 0.5 - 0.5 * Math.cos((u - beat) * Math.PI);
+        let n = 1.7 * (rand(beat) + (rand(beat + 1) - rand(beat)) * ease - 0.5);        // a new level about every 1.3 seconds
         if (s.dropout) {
           const round = Math.floor(t / s.dropout), at = t - round * s.dropout - s.dropout * (0.35 + 0.4 * rand(round + 5));
           if ((at > 0 && at < 0.09) || (at > 0.2 && at < 0.26) || (at > 0.34 && at < 0.62)) {
             c.fillStyle = 'rgba(6,8,18,0.34)'; c.fillRect(0, 0, W, H); pool(c, s.x, s.y, s.r, '6,8,18', 0.6); return;
           }
+          if (at > -FAILING && at < 0.34) n = 2 * rand(Math.floor(t * 11)) - 1.2;
         }
-        n = steps(clamp(n, -1, 1), 5);
+        n = steps(clamp(n, -1, 1), 10);
         if (n > 0) {
           c.globalCompositeOperation = 'lighter'; c.globalAlpha = n * amount; c.drawImage(lit(), 0, 0);
           c.globalAlpha = 1; pool(c, s.x, s.y, s.r * 0.8, color, n * amount * 0.35); c.globalCompositeOperation = 'source-over';
@@ -91,7 +94,7 @@ window.IH_LIVE = (function () {
       return (c, t) => {
         const u = t - at;
         if (u < 0 || u > hold + 1.1) return;
-        let a = u < 0.12 ? 0.6 : u < 0.22 ? 0.2 : u < 0.4 ? 0.8 : u < hold ? 1 - 0.12 * rand(Math.floor(t * 12)) : u < hold + 0.1 ? 0.5 : u < hold + 0.25 ? 0.85 : 1 - (u - hold - 0.25) / 0.85;
+        let a = u < 0.12 ? 0.6 : u < 0.22 ? 0.2 : u < 0.4 ? 0.8 : u < hold ? 1 - 0.06 * wave(t, 1.8) : u < hold + 0.1 ? 0.5 : u < hold + 0.25 ? 0.85 : 1 - (u - hold - 0.25) / 0.85;
         wipe(dark); dark.fillStyle = '#04040c'; dark.fillRect(0, 0, W, H);
         dark.globalCompositeOperation = 'destination-out';
         dark.fillStyle = 'rgba(0,0,0,0.8)'; dark.beginPath();
@@ -101,10 +104,10 @@ window.IH_LIVE = (function () {
       };
     },
 
-    // Lights out, and they stay out: { depth, x, y, w, h }. The box is the bulb, which goes dark too.
+    // Lights out, and they stay out: { color? }. A quick flicker comes first.
     out(s) {
       const f = (c, t) => {
-        const a = t < 0.5 ? 0 : t < 0.58 ? 0.7 : t < 0.7 ? 0.1 : 1;
+        const u = t - FAILING, a = u < 0 ? 0.4 * rand(Math.floor(t * 11)) : u < 0.08 ? 0.8 : u < 0.2 ? 0.1 : 1;
         c.globalCompositeOperation = 'multiply'; c.globalAlpha = a; c.fillStyle = s.color || '#40426e'; c.fillRect(0, 0, W, H);
         c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
       };
@@ -186,16 +189,19 @@ window.IH_LIVE = (function () {
       };
     },
 
-    // Plants in a light wind: { box, amp, period, top?, phase? }. The foot stays put and the tips move; with top it hangs instead.
-    sway(s) {
+    // Plants in a light wind: { box, amp, period, top?, phase?, mask?, patch? }. The foot stays put and the tips move; with top it hangs instead.
+    // Everything in the box moves. Where something else stands in it, such as a trunk, `mask` picks out the leaves and `patch` is what lies behind them.
+    sway(s, pic) {
       const [x0, y0, x1, y1] = s.box, h = y1 - y0, now = canvas();
+      const only = once(() => { const c = canvas(); c.drawImage(pic, 0, 0, W, H); cut(c, s.mask); return c.canvas; });
       return (c, t) => {
-        wipe(now); now.drawImage(c.canvas, 0, 0);      // the picture with whatever has moved already
+        if (s.mask) c.drawImage(stencil(s.patch), 0, 0);
+        else { wipe(now); now.drawImage(c.canvas, 0, 0); }      // the picture with whatever has moved already
         const gust = 0.65 + 0.35 * Math.sin(t * 0.37 + (s.phase || 0) * 2);
         for (let y = y0; y < y1; y++) {
           const reach = Math.pow(s.top ? (y - y0) / h : (y1 - y) / h, 1.3);
           const dx = Math.round(s.amp * gust * reach * Math.sin(t / s.period * TAU + (s.phase || 0) + (y - y0) / h * 1.2));
-          if (dx) c.drawImage(now.canvas, x0, y, x1 - x0, 1, x0 + dx, y, x1 - x0, 1);
+          if (dx || s.mask) c.drawImage(s.mask ? only() : now.canvas, x0, y, x1 - x0, 1, x0 + dx, y, x1 - x0, 1);
         }
       };
     },
@@ -320,9 +326,9 @@ window.IH_LIVE = (function () {
     // Stars: { points, sky }. They dim and come back, each in its own time.
     stars(s) {
       return (c, t) => s.points.forEach(([x, y], i) => {
-        const k = rand(i), a = Math.sin(t * (0.7 + k * 1.6) + k * 50);
+        const k = rand(i), a = Math.sin(t * (0.22 + k * 0.5) + k * 50);
         if (a > 0.1) { c.fillStyle = 'rgba(' + rgb(s.sky) + ',' + steps(Math.min(1, a) * 0.85, 5) + ')'; c.fillRect(x, y, 1, 1); }
-        else if (a < -0.86) { c.fillStyle = 'rgba(255,255,255,0.5)'; c.fillRect(x - 1, y, 3, 1); c.fillRect(x, y - 1, 1, 3); }
+        else if (a < -0.86) { c.fillStyle = 'rgba(255,255,255,' + steps((-a - 0.86) / 0.14 * 0.5, 5) + ')'; c.fillRect(x - 1, y, 3, 1); c.fillRect(x, y - 1, 1, 3); }
       });
     },
 
