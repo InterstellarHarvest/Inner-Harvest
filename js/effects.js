@@ -497,5 +497,18 @@ window.IH_FX = (function () {
     face.src = 'sprites/ui/gauge.png';
   }
 
-  return { swingGauge, showLocation, stopAll, moveTo, moveToCanvas, MOVE_MS, scaleTo, startBackdrop, stopBackdrop };
+  // Swab counter: five digits that run up to `count`, rattling when it is a big number.
+  function runCounter(el, count) {
+    const show = n => { el.textContent = String(n).padStart(5, '0'); }, MS = Math.min(1600, 300 + count * 120), t0 = performance.now();
+    if (!count || reduceMotion()) { show(count); return; }
+    show(0);
+    (function step(now) {
+      const t = Math.min(1, Math.max(0, now - t0) / MS);
+      show(Math.floor(count * t * t));
+      el.classList.toggle('rattle', t < 1 && count > 99);
+      if (t < 1 && el.isConnected) requestAnimationFrame(step);
+    })(t0);
+  }
+
+  return { swingGauge, runCounter, showLocation, stopAll, moveTo, moveToCanvas, MOVE_MS, scaleTo, startBackdrop, stopBackdrop };
 })();
