@@ -769,8 +769,9 @@
     const el = $('scene-test'), dial = fx.gauge !== undefined || fx.needle !== undefined;
     el.style.setProperty('--fx', fx.color);
     el.innerHTML = (fx.picture ? '<img src="' + escHtml(fx.picture) + '" alt="">' : !dial && fx.count === undefined ? '<i></i>' : '') +
-      (dial ? '<canvas width="36" height="36"></canvas>' : fx.count !== undefined ? '<div class="counter"></div>' : '') + '<b>' + escHtml(fx.label) + '</b>';
+      (dial ? '<canvas width="36" height="36"></canvas>' : fx.count !== undefined ? '<div class="counter"></div>' : '') + '<b' + (fx.labelHigh ? ' class="high"' : '') + '>' + escHtml(fx.label) + '</b>';
     if (fx.rise) ['--rise-from', '--rise-to'].forEach((v, i) => el.firstChild.style.setProperty(v, fx.rise[i] + '%'));
+    if (fx.across) { el.firstChild.className = 'across'; el.firstChild.style.setProperty(fx.across === 'right' ? '--right-from' : '--left-from', '100%'); }
     el.classList.add('on');
     if (fx.gauge !== undefined) FX.swingGauge(el.querySelector('canvas'), fx.gauge);
     if (fx.needle !== undefined) FX.swingNeedle(el.querySelector('canvas'), fx.needle);

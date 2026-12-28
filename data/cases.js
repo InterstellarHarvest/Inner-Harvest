@@ -1,7 +1,7 @@
 // Inner Harvest cases and game-wide settings. No logic in here.
 //
 // Story text follows the scripts for the prologue and Cases 1 to 4.
-// The prologue and Cases 1 to 3 have all their art; Case 4's is still to come. A scene written as { label, note, color }
+// The prologue and Cases 1 to 4 have all their art. A scene written as { label, note, color }
 // is drawn by the engine as a labeled box. To use real art, replace it with a path such as
 // 'sprites/scene/prologue/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
 // portrait box; give them sprites: { sheet: 'sprites/npc/len.png' }.
@@ -51,19 +51,15 @@ const CARNATION_STEM = {
   lit: 'sprites/map/carnation_stem_lit.png', label: [18, 326], line: '228,344 74,330', pin: [268, 344],
   paths: ['M102 258L132 176L204 164L266 162L272 162L336 184L368 230L368 324L246 366L244 488L238 494L230 500L228 366L110 306Z'],
 };
-// Questions that stay on offer until the player moves on.
-// The corn's map has no picture yet, so its areas are drawn as plain shapes.
+
 const CORN_LEAF = {
-  label: [18, 76], line: '150,150 40,84', pin: [330, 150],
-  paths: ['M232 120L238 44L246 120V372H232Z', 'M232 330L190 262L126 236L84 262L124 252L176 280L220 350Z', 'M246 300L288 232L352 206L394 232L354 222L302 250L258 320Z',
-    'M232 230L194 162L138 136L98 160L138 152L182 180L222 250Z', 'M246 200L284 132L338 106L378 130L340 122L296 150L256 220Z'],
+  lit: 'sprites/map/corn_leaf_lit.png', label: [18, 76], line: '142,130 40,84', pin: [340, 200],
+  paths: ['M110 350L112 344L120 328L126 318L132 310L150 292L156 288L160 286L172 282L190 282L198 284L210 290L216 294L224 300L232 308L232 326L110 352Z', 'M250 224L252 220L262 208L266 204L278 194L286 188L296 182L306 178L312 176L320 174L342 174L350 176L356 178L360 180L366 184L382 200L386 206L392 218L394 224L394 226L250 240Z', 'M98 262L100 256L104 246L108 238L116 226L126 216L138 208L150 204L174 204L182 206L188 208L192 210L202 216L212 224L218 230L226 240L232 248L232 266L98 266Z', 'M230 106L232 92L234 82L236 74L240 60L242 56L340 108L346 112L354 118L356 120L358 124L250 180L234 156L232 150L230 138Z', 'M250 284L252 280L258 274L268 266L278 260L282 258L288 256L296 254L320 254L332 258L340 262L346 266L362 282L368 290L378 310L384 328L384 332L250 300Z', 'M114 152L124 142L132 136L144 130L150 128L172 128L182 132L194 140L208 154L216 164L222 172L226 178L232 188L232 206L114 154Z'],
 };
 const CORN_ROOT = {
-  label: [18, 410], line: '160,430 74,406', pin: [352, 440],
-  paths: ['M228 374H250L300 396L356 404L374 420L316 416L286 410L330 456L346 492L302 446L264 414L276 470L268 520L254 466L240 412L226 470L206 516L210 464L218 412L176 450L136 486L156 446L196 408L150 418L106 416L130 402L184 394Z', 'M292 420a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z'],
+  lit: 'sprites/map/corn_root_lit.png', label: [18, 410], line: '118,426 74,408', pin: [376, 444],
+  paths: ['M112 418L124 402L234 372L248 372L354 404L362 412L370 434L362 454L346 474L334 488L320 500L308 508L288 518L238 532L220 530L162 498L122 456Z'],
 };
-// Case 4 shows this placeholder scene more than once.
-const CORN_ROOT_BOX = { label: 'The roots', note: 'Thick pale roots in dark, wet soil. A pale lump halfway along one of them. Violet threads, neatly folded, waiting.', color: '#43342c' };
 // Questions that stay on offer until the player moves on.
 const CORN_ASK = [
   { label: 'Whose ears?', goto: 'ears' },
@@ -171,10 +167,10 @@ const IH_DATA = {
     petula:    { name: 'Petula', role: 'Petal cell, resigned', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/petula.png' } },
     stan:      { name: 'Stan', role: 'Stem cell', voice: 'plant', pulse: '#ff9ad0', sprites: { sheet: 'sprites/npc/stan.png' } },
     eileen:    { name: 'Eileen', role: 'Switches', voice: 'plant', pulse: '#ff6b4a', sprites: { sheet: 'sprites/npc/eileen.png' } },
-    husk:      { name: 'Kernel Husk', role: 'Corn farmer' },
-    sue:       { name: 'Sue Crose', role: 'Leaf cell, sugar dispatch', portrait: 'Sue', voice: 'plant', pulse: '#ff9ad0' },
-    nick:      { name: 'Nick Sapp', role: 'Houseguest', portrait: 'Nick', voice: 'plant', pulse: '#59c8ff' },
-    radio:     { name: 'The radio', role: 'GROWING THINGS' },
+    husk:      { name: 'Kernel Husk', role: 'Corn farmer', sprites: { sheet: 'sprites/npc/husk.png' } },
+    sue:       { name: 'Sue Crose', role: 'Leaf cell, sugar dispatch', voice: 'plant', pulse: '#ff9ad0', sprites: { sheet: 'sprites/npc/sue.png' } },
+    nick:      { name: 'Nick Sapp', role: 'Houseguest', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/nick.png' } },
+    radio:     { name: 'The radio', role: 'GROWING THINGS', sprites: { sheet: 'sprites/npc/radio.png' } },
     translator:{ name: 'Translator', role: 'No speaker found', sprites: { sheet: 'sprites/npc/translator.png' } },
     translator_amber: { name: 'Translator', role: 'No speaker found', light: '#f6ad13', sprites: { sheet: 'sprites/npc/translator_amber.png' } },
   },
@@ -225,9 +221,10 @@ const IH_DATA = {
   //                Nobody is waiting on you (a tape, time passing, a scene you only watch): Continue.
   //                A reply must fit the next line, and must not sound like a choice that changes things.
   //              a node with no options, next or exitLabel offers the start node's options again
-  //              fx: { color, label, picture?, rise?, gauge?, needle?, count? } plays over the scene. With a picture, a version of the
+  //              fx: { color, label, picture?, rise?, across?, labelHigh?, gauge?, needle?, count? } plays over the scene. With a picture, a version of the
   //              scene showing the result rises into view. rise: [from, to] limits that
-  //              to where the change is, in % down the scene, so it doesn't rush by (the label hides everything below 76). With a gauge, a dial
+  //              to where the change is, in % down the scene, so it doesn't rush by (the label hides everything below 76;
+  //              labelHigh: true moves the label to the top). across: 'right' or 'left' brings it in that way instead. With a gauge, a dial
   //              appears and its needle swings to that level, 0 (empty) to 1 (full). With a needle, a
   //              compass appears and points that way, in degrees: 0 is right, 90 is up. With a count, a
   //              counter runs up to that number. With none of these, the
@@ -1925,10 +1922,10 @@ const IH_DATA = {
           },
         },
         track: {
-          speaker: 'The cornfield',
+          speaker: 'The cornfield', sprites: { icon: 'sprites/object/ch4/shed.png' },
           nodes: {
             start: {
-              scene: { label: 'The dirt track', note: 'Tall black corn on both sides. One farmhouse, one shed with a tall mast, and one lantern, coming closer.', color: '#232c40' },
+              scene: 'sprites/scene/ch4/track.png',
               text: [['', 'The end of a long dirt track. Corn stands on both sides, black against the last of the light. There is one farmhouse, one shed with a tall mast, and nobody else for miles. From the shed comes a warm, cheerful voice.'],
                      ['radio', '...and that’s the wheat.\nTurning now to corn.\nCorn is growing.']],
               next: 'lantern', exitLabel: 'Walk toward the voice.',
@@ -1942,10 +1939,10 @@ const IH_DATA = {
           },
         },
         dropper: {
-          speaker: 'Eyedropper',
+          speaker: 'Eyedropper', sprites: { icon: 'sprites/object/ch4/eyedropper.png' },
           nodes: {
             start: {
-              scene: { label: 'Eyedropper', note: 'Your water drop, on the lip of a rolled-up corn leaf. A long green slide into the dark.', color: '#2a4438' }, move: 'shrink', scale: -3,
+              scene: 'sprites/scene/ch4/eyedropper.png', move: 'shrink', scale: -3,
               text: [['', 'The machine hums between the rows. The lantern dims. So does the farmhouse. The radio slows to a growl, then picks itself up again.'],
                      ['', 'The eyedropper comes down and sets your water drop on the lip of a rolled-up leaf. From here it’s a long green slide into the dark.'],
                      ['dot', 'Elbows in.\nI’d normally say mind the step.\nThere isn’t one.']],
@@ -1954,7 +1951,7 @@ const IH_DATA = {
           },
         },
         arrive_leaf: {
-          speaker: 'Leaf',
+          speaker: 'Leaf', sprites: { icon: 'sprites/object/ch4/leaf.png' },
           nodes: {
             start: {
               text: [['', 'You slide to a stop inside the leaf. Rings of plump green cells are packed around long, clear pipes, like petals around a drain. It ought to be roomy. But the whole leaf has rolled itself up, and the ceiling is touching the floor.'],
@@ -1964,7 +1961,7 @@ const IH_DATA = {
           },
         },
         arrive_roots: {
-          speaker: 'Roots',
+          speaker: 'Roots', sprites: { icon: 'sprites/object/ch4/roots.png' },
           nodes: {
             start: {
               text: [['', 'Thick pale roots run through dark, wet soil. The water shines on every grain. Down here the radio is only a hum, but you can feel it in the ground. Violet threads sit neatly folded at one side, like someone in a waiting room. Halfway along the root is a pale lump that doesn’t match anything.'],
@@ -1974,7 +1971,7 @@ const IH_DATA = {
           },
         },
         arrive_join: {
-          speaker: 'The join',
+          speaker: 'The join', sprites: { icon: 'sprites/object/ch4/join.png' },
           nodes: {
             start: {
               text: [['', 'You squeeze in between two cells that used to be neighbors. Something pale and thick has pushed through the wall of the root and grown straight into its pipes. On one side is the corn, thin and dry. On the other is a round white room, dripping wet and stacked to the roof with sugar. Somebody has put up a shelf.'],
@@ -1988,7 +1985,7 @@ const IH_DATA = {
           speaker: 'The translator', sprites: { icon: 'sprites/npc/translator_amber.png' },
           nodes: {
             start: {
-              scene: CORN_ROOT_BOX, scale: -4,
+              scene: 'sprites/scene/ch4/roots.png', scale: -4,
               text: 'Rhizo’s threads go still. It takes a moment to notice why.\nThe hum in the ground has stopped.\nUp in the shed, for the first time in sixty years, the radio has nothing to say.',
               next: 'out', auto: 3200,
             },
@@ -2017,10 +2014,10 @@ const IH_DATA = {
           },
         },
         ending: {
-          speaker: 'The roots',
+          speaker: 'The roots', sprites: { icon: 'sprites/object/ch4/roots.png' },
           nodes: {
             start: {
-              scene: CORN_ROOT_BOX, scale: -4,
+              scene: 'sprites/scene/ch4/roots.png', scale: -4,
               text: [['', 'At the roots. Rhizo is on one side of the wall and Nick is on the other. Both have been listening.'],
                      ['dot', 'So it isn’t the tomato wilt.\nThat only wants tomatoes.'],
                      ['dot', 'It’s a weed.\nWITCHWEED.\nIt grows on other plants’ roots, underground, where nobody looks.']],
@@ -2057,8 +2054,13 @@ const IH_DATA = {
             sorry: { text: [['nick', 'Don’t be.\nBest three weeks of my life.\nRunning WATER.']], next: 'field', exitLabel: 'Goodbye, Nick.' },
             straw: { text: [['nick', 'I THOUGHT somebody would notice.']], next: 'field', exitLabel: 'Goodbye, Nick.' },
             field: {
-              scene: { label: 'The shoots', note: 'One small corn plant, dug up. A cluster of thick white shoots is stuck to its roots, slowly turning blue in the lantern light.', color: '#3a3428' }, move: 'grow', scale: 0,
-              text: [['', 'You ride a droplet out of the leaf and land in the field at full size. Dot has dug up one small plant. A cluster of thick white shoots is stuck to its roots. As the lantern light falls on them, they slowly turn blue.'],
+              scene: 'sprites/scene/ch4/shoots.png', move: 'grow', scale: 0,
+              text: [['', 'You ride a droplet out of the leaf and land in the field at full size. Dot has dug up one small plant. A cluster of thick white shoots is stuck to its roots.']],
+              next: 'blue', exitLabel: 'Look closer.',
+            },
+            blue: {
+              scene: 'sprites/scene/ch4/shoots_blue.png',
+              text: [['', 'As the lantern light falls on them, they slowly turn blue.'],
                      ['husk', '(whispering) Is that the dye?'],
                      ['you', 'It isn’t the dye.'],
                      ['dot', 'It really isn’t.\nThey do that in air.\nInes is going to be unbearable.']],
@@ -2089,14 +2091,14 @@ const IH_DATA = {
               next: 'list', exitLabel: 'Write Husk a list.',
             },
             list: {
-              scene: { label: 'The checklist', note: 'TO GET RID OF A HOUSEGUEST, with four empty boxes.', color: '#5a4a34' },
+              scene: 'sprites/scene/ch4/checklist.png',
               type: 'terminal',
               text: 'TO GET RID OF A HOUSEGUEST\n\n[ ] Report it. Let the inspectors clear the patch before anything flowers.\n[ ] Keep the soil here. Clean every boot, tire and secondhand plow.\n[ ] Grow soybeans here for the next few years. They wake the seeds, but the seeds can’t plug in.\n[ ] Feed the soil, so the next corn doesn’t have to shout.',
               next: 'report_it', exitLabel: 'Hand it to Husk.',
             },
             report_it: { text: [['husk', 'Report it to WHO?'], ['dot', 'The SAA, I’m afraid.\nYou’ll have to speak up.']], next: 'later' },
             later: {
-              scene: { label: 'The next summer', note: 'Waist-high soybeans where the sick patch was, and tall corn all around. A sign: SUPPLIED BY SOY WHAT.', color: '#3f6a3a' },
+              scene: 'sprites/scene/ch4/next_summer.png',
               text: [['', 'The next summer. Where the sick patch was, there are soybeans, waist high and very green. A sign says SUPPLIED BY SOY WHAT. Beyond them the corn stands over everybody’s heads. Husk is walking between the rows, talking in a perfectly normal voice. Behind his back, he is holding a finger to his lips.'],
                      ['radio', 'Beans are growing.\nCorn is growing.']],
               exitLabel: 'What did we learn?',
@@ -2107,7 +2109,7 @@ const IH_DATA = {
           speaker: 'The report', sprites: { icon: 'sprites/object/ch1/report.png' },
           nodes: {
             start: {
-              scene: { label: 'The form on the hood', note: 'ANYTHING UNUSUAL? The box has its own page now. Across the field, a dish on its back, and a sky full of stars.', color: '#1e2440' },
+              scene: 'sprites/scene/ch4/report.png',
               text: [['', 'Back at the van, that same night. The engine is off. The form is on the hood: ANYTHING UNUSUAL? The box has its own page now. Across the dark field, the radio is signing off.'],
                      ['radio', 'That’s all the news from the ground.\nWherever you are, thank you for listening.\nThis has been GROWING THINGS.']],
               next: 'stars', exitLabel: 'Look over at the shed.',
@@ -2126,7 +2128,7 @@ const IH_DATA = {
             guest:   { remember: { visitor: 'guest' }, text: [['dot', '(writing) Guest.\nI’ll see if we’ve got biscuits.']], next: 'lobby', exitLabel: 'Put the pen down.' },
             not_yet: { remember: { visitor: 'not_yet' }, text: [['dot', '(writing) That’s true.\nIt’s still on the step.']], next: 'lobby', exitLabel: 'Put the pen down.' },
             lobby: {
-              scene: { label: 'The lobby at midnight', note: 'Every light is on. A stepladder and a tape measure at the front door, and chalk marks for a great many locks.', color: '#4a3450' },
+              scene: 'sprites/scene/ch4/front_door.png',
               text: [['', 'Back at the Bureau. It’s nearly midnight, and every light in the lobby is on. Halloway is up a stepladder with a tape measure, measuring the front door.'],
                      ['halloway', 'Dr. {name}!\nIt wasn’t a prank.\nI telephoned the SAA and SHOUTED at them.']],
               next: 'they_said', exitLabel: 'What did they say?',
@@ -2153,7 +2155,7 @@ const IH_DATA = {
               next: 'drawer', exitLabel: 'Good night, Director.',
             },
             drawer: {
-              scene: 'sprites/scene/ch1/drawer.png',
+              scene: 'sprites/scene/ch4/drawer.png',
               text: 'Later, after you’ve gone. Dot has been given the first of the new locks. It’s the size of a loaf of bread.\nShe opens the drawer labeled ODD THINGS, MISC. and files the new slip behind the last one.\n“Hello.” “We heard you.” “are growing things.” “May we”\nShe tries the lock on the drawer. It doesn’t fit. She uses it to prop the drawer open, and goes to put the kettle on.',
               exitLabel: 'Continue',
             },
@@ -2177,7 +2179,7 @@ const IH_DATA = {
       locations: [
         {
           id: 'field', label: 'Field', outside: true, scale: 0,
-          scene: { label: 'The field', note: 'Corn over your head on every side. In the middle, a sunken patch where it is only knee high. A lantern on a fence post. A red light on the mast.', color: '#26382e' },
+          scene: 'sprites/scene/ch4/field.png',
           info: 'The corn at normal size, with Husk, a lantern and a great many ears.',
           map: { box: [330, 14, 130, 34] },
           enter: {
@@ -2186,7 +2188,7 @@ const IH_DATA = {
           },
           sources: {
             corn: {
-              type: 'examination', speaker: 'The corn', label: 'Look at the corn',
+              type: 'examination', speaker: 'The corn', sprites: { icon: 'sprites/object/ch4/corn.png' }, label: 'Look at the corn',
               nodes: {
                 start: {
                   text: 'Everything outside the patch is over your head.\nEverything inside it looks like it’s trying not to be noticed.',
@@ -2236,7 +2238,7 @@ const IH_DATA = {
               },
             },
             radio: {
-              type: 'examination', speaker: 'The radio', label: 'Listen to the radio', bye: 'Leave it talking.',
+              type: 'examination', speaker: 'The radio', sprites: { icon: 'sprites/npc/radio.png' }, label: 'Listen to the radio', bye: 'Leave it talking.',
               nodes: {
                 start: {
                   text: [['', 'The voice comes from a loudspeaker on the shed. It has not taken a breath since you arrived.'],
@@ -2281,7 +2283,7 @@ const IH_DATA = {
         },
         {
           id: 'leaf', label: 'Leaf', scale: -4, arrive: 'arrive_leaf', map: CORN_LEAF,
-          scene: { label: 'Inside the leaf', note: 'Rings of plump green cells around long, clear pipes. The leaf has rolled up so tight that the ceiling touches the floor.', color: '#2f5a34' },
+          scene: 'sprites/scene/ch4/leaf.png',
           info: 'Corn leaves make sugar from light and send it down to the roots. When water runs short, the leaf rolls up to lose less of it.',
           sources: {
             sue: {
@@ -2314,7 +2316,7 @@ const IH_DATA = {
                 pipe: {
                   text: [['', 'A thin blue thread runs the whole length of the leaf, end to end, and never once stops. The walls are smooth and bare.'],
                          ['dot', 'No plugs.\nNo threads.\nIt’s just not very MUCH.']],
-                  revealsClue: 'clear', fx: { color: '#3b8cff', label: 'Dye: runs all the way through' },
+                  revealsClue: 'clear', fx: { color: '#3b8cff', label: 'Dye: runs all the way through', picture: 'sprites/scene/ch4/leaf_dye.png', across: 'right' },
                 },
                 sue: { text: [['sue', 'That is going in the COMPLAINT.']], fx: { color: '#3b8cff', label: 'Dye: on Sue' } },
               },
@@ -2329,7 +2331,7 @@ const IH_DATA = {
                   text: [['', 'It snaps shut and glows gold. Sue stamps it. The sugar drops into the down pipe and is gone.'],
                          ['sue', 'First class!\nYou SAW me!'],
                          ['dot', 'Off it goes.\nLet’s see where it turns up.']],
-                  setsFlag: 'sugar_tagged', fx: { color: '#f3c969', label: 'Tag: one sugar, on its way down' },
+                  setsFlag: 'sugar_tagged', fx: { color: '#f3c969', label: 'Tag: one sugar, on its way down', picture: 'sprites/scene/ch4/leaf_tag.png', labelHigh: true },
                 },
               },
             },
@@ -2337,7 +2339,7 @@ const IH_DATA = {
         },
         {
           id: 'root', label: 'Roots', scale: -4, arrive: 'arrive_roots', map: CORN_ROOT,
-          scene: CORN_ROOT_BOX,
+          scene: 'sprites/scene/ch4/roots.png',
           info: 'Roots take in water and minerals. When corn needs help finding minerals, its roots let out a signal to call a friendly fungus.',
           deeper: { to: 'join', x: 50, y: 52, label: 'Go deeper: the join', button: 'Go deeper' },
           leaveGuard: { source: 'may_we', unlessFlag: 'heard_may', requires: { clueFound: ['overheard', 'tagged'] }, atOnce: true },
@@ -2372,7 +2374,7 @@ const IH_DATA = {
                 tip: {
                   text: [['', 'Blue slides into the root and sets off toward the stem. Halfway there, most of it swerves. It pours sideways into the pale lump, and only a thin blue thread carries on up.'],
                          ['dot', 'That’s not a leak.\nLeaks don’t have a FAVORITE.']],
-                  revealsClue: 'turns_off', fx: { color: '#3b8cff', label: 'Dye: most of it turns off into the lump' },
+                  revealsClue: 'turns_off', fx: { color: '#3b8cff', label: 'Dye: most of it turns off into the lump', picture: 'sprites/scene/ch4/roots_dye.png', rise: [78, 2] },
                 },
                 rhizo: { text: [['rhizo', 'I am violet.\nI have ALWAYS been violet.']], fx: { color: '#3b8cff', label: 'Dye: on Rhizo' } },
               },
@@ -2390,7 +2392,7 @@ const IH_DATA = {
                   { label: 'Watch the root.', goto: 'spark', requires: { flagSet: 'sugar_tagged' } },
                   { label: 'Watch the root.', goto: 'nothing', requires: { not: { flagSet: 'sugar_tagged' } } }] },
                 spark: { text: [['', 'A gold spark comes down the root, reaches the pale lump, turns left and vanishes.'], ['dot', 'That’s our parcel.\nThat’s not our ADDRESS.']],
-                  fx: { color: '#f3c969', label: 'Tag: turned left at the lump' } },
+                  fx: { color: '#f3c969', label: 'Tag: turned left at the lump', picture: 'sprites/scene/ch4/roots_tag.png', across: 'left' } },
                 nothing: { text: [['dot', 'It’s got nothing to look for.\nGo up to the leaf and tag something first.']], fx: { color: '#8a9c96', label: 'Tag: no signal' } },
               },
             },
@@ -2399,7 +2401,7 @@ const IH_DATA = {
         {
           id: 'join', parent: 'root', label: 'The join', scale: -5, arrive: 'arrive_join',
           requires: { clueFound: 'turns_off' }, lockHint: 'That’s one lump on a very long root.\nShow me something’s going on in there first.',
-          scene: { label: 'The join', note: 'On one side the corn, thin and dry. On the other a round white room, dripping wet and stacked to the roof with sugar. Somebody has put up a shelf.', color: '#5a5470' },
+          scene: 'sprites/scene/ch4/join.png',
           info: 'Something from outside has joined its own pipes to the root’s. Water going up and sugar coming down can both turn off here.',
           sources: {
             nick: {
@@ -2437,7 +2439,7 @@ const IH_DATA = {
                 corn:    { text: 'Dark.\nOne empty sugar wrapper drifts past.', fx: { color: '#8a9c96', label: 'Tag: no signal' } },
                 white: {
                   text: [['', 'A gold light is shining from the middle of the pile. It’s your tag. It still has Sue’s stamp on it.'], ['nick', 'Ooh, is that one yours?']],
-                  revealsClue: 'tagged', fx: { color: '#f3c969', label: 'Tag: found, in the middle of the pile' },
+                  revealsClue: 'tagged', fx: { color: '#f3c969', label: 'Tag: found, in the middle of the pile', picture: 'sprites/scene/ch4/join_tag.png' },
                 },
                 nothing: { text: [['dot', 'It’s got nothing to look for.\nGo up to the leaf and tag something first.']], fx: { color: '#8a9c96', label: 'Tag: no signal' } },
               },
@@ -2445,12 +2447,12 @@ const IH_DATA = {
             join_dye: {
               type: 'examination', tool: 'dye', speaker: 'Dye',
               nodes: { start: { text: [['', 'The blue pours through the hole in the root and into Nick’s room without slowing down.'], ['nick', 'Blue!\nI’ve never had BLUE.']],
-                fx: { color: '#3b8cff', label: 'Dye: straight into the white room' }, exitLabel: 'Put it away.' } },
+                fx: { color: '#3b8cff', label: 'Dye: straight into the white room', picture: 'sprites/scene/ch4/join_dye.png', across: 'right' }, exitLabel: 'Put it away.' } },
             },
           },
         },
       ],
-      mapLabel: 'Plant map: corn', mapSoil: 'M0 372H476',
+      mapLabel: 'Plant map: corn', mapImage: 'sprites/map/corn.png',
       hints: {
         low:  'It’s thirsty, and it’s standing in a drink.\nFollow the water and see where it goes.',
         mid:  'Things keep leaving and not arriving.\nWater going up, sugar going down.\nWhere would they meet?',

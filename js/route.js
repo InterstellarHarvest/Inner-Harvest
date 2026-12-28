@@ -59,7 +59,7 @@ window.IH_ROUTE = (function () {
     { x: 266, y: 458, w: 160, h: 72,  src: 'greenhouse' },
     { x: 392, y: 344, w: 128, h: 100, src: 'rooftop' },
     { x: 130, y: 323, w: 88,  h: 72,  src: 'florist', above: true },  // its name goes above the stop
-    { x: 250, y: 214, w: 160, h: 80 },                         // cornfield
+    { x: 250, y: 214, w: 160, h: 80,  src: 'cornfield' },
     { x: 108, y: 130, w: 152, h: 120 },                        // plaza; the road ends at it
   ].map(p => { const q = Object.assign({ img: new Image() }, p); q.img.src = p.src ? 'sprites/map/' + p.src + '.png' : standIn(p); return q; });
 
