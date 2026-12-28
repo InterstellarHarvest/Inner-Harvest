@@ -36,16 +36,15 @@ const TOMATO_ROOT = {
 
 const IH_DATA = {
   meta: {
-    accent: '#35c9a0',                     // travel flash; the rest of the palette is in css/style.css
     defaultPlayerName: 'Avon',             // {name} in any text becomes the player's name
     badgeSheet: 'sprites/ui/badges.png',   // one row of square badges, lowest rank first
     ranks: [
-      { name: 'Probationary Produce', color: '#8a9c96' },
-      { name: 'Stem Cellist',         color: '#6fc3a8' },
-      { name: 'Root Canal Inspector', color: '#35c9a0' },
-      { name: 'Undercover Clover',    color: '#7fd66a' },
-      { name: 'Head of Lettuce',      color: '#c6de6a' },
-      { name: 'Supreme Bean',         color: '#f3e29a' },
+      { name: 'Probationary Produce', color: '#8a9c96', line: 'Everyone starts as a cabbage.' },
+      { name: 'Stem Cellist',         color: '#6fc3a8', line: 'It’s a cello made of celery. Please don’t eat it. The last one did.' },
+      { name: 'Root Canal Inspector', color: '#35c9a0', line: 'No teeth are involved.\nThe Director had to check.' },
+      { name: 'Undercover Clover',    color: '#7fd66a', line: 'You’re undercover now.\nWear the badge where people can see it.' },
+      { name: 'Head of Lettuce',      color: '#c6de6a', line: 'You’re management. You get the tie.\nThe lettuce keeps the desk.' },
+      { name: 'Supreme Bean',         color: '#f3e29a', line: 'There’s nothing above this.\nWe ran out of vegetables.' },
     ],
     // How far a character's mood must drop before they are annoyed, then shut you out (null = never).
     tempers: {
@@ -75,7 +74,9 @@ const IH_DATA = {
       tools:     { target: '#tool-tray', note: 'Your <b>test tools</b> sit under the scene. Each place shows only the ones that make sense there.' },
       board:     { target: '#board-slots', note: '<b>Drag</b> clue cards into the gaps, or tap a card and then tap a gap. A <b>?</b> is a clue you haven\u2019t found. You can submit as soon as all three gaps are full.' },
     },
-    ending: { title: 'End of the test build' },
+    ending: { title: 'Lettuce Rejoice', note: 'You’ve finished the test build. More cases are germinating.' },
+    caseCount: 5,                          // numbered cases planned, for "Case 1 of 5"
+    laterStops: ['Rooftop', 'Florist', 'Cornfield', 'Plaza'],   // map stops of cases not written yet; take one out when its case is added
   },
 
   // Everyone who speaks. `portrait` is the label on their placeholder box. `voice` (plant or
@@ -102,6 +103,9 @@ const IH_DATA = {
   //              submit without them; nudge is what Dot says when that "?" is clicked
   //   intro, ending, epilogue: names of cutscenes: before the case, after the right
   //              diagnosis, and after the "what you learned" screen
+  //   stop: { place, after }: the case's stop on the delivery map: its name, and how things turned
+  //              out there. `drive` is the cutscene on the way to it, and `home` the one for the
+  //              drive back when there is no newer case
   //   cutscenes: { name: { speaker, nodes } }   the same nodes as sources, below
   //   locations: { id, label, scene, scale, info, sources, map?, parent?, subtitle?, requires?, lockHint?,
   //                outside?, enter?, deeper?, arrive?, leaveGuard?, livingBg?, ambientFx?, starWindow? }
@@ -153,6 +157,7 @@ const IH_DATA = {
       id: 'prologue',
       tag: 'Prologue',
       name: 'The Office Plant',
+      stop: { place: 'The Bureau', after: 'Gerald is growing new roots. One person waters him. It is not the Director.' },
       ranksUp: false,
       intro: 'orientation', ending: 'ending', epilogue: 'phone',
       clues: [
@@ -466,6 +471,7 @@ const IH_DATA = {
       id: 'tomato',
       tag: 'Case 1',
       name: 'The Thirsty Tomato',
+      stop: { place: 'Greenhouse', after: 'One tomato lost, forty saved. The soil is new. Ines has told her neighbor twice.' },
       intro: 'van', ending: 'ending', epilogue: 'report',
       startTools: ['sniffer'],
       clues: [
@@ -480,20 +486,34 @@ const IH_DATA = {
         { id: 'plugs',     text: 'A stem cell pushed plugs into the pipe to wall something in.', bonus: true },
       ],
       cutscenes: {
-        van: {
+        drive: {
           speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
           nodes: {
             start: {
-              scene: 'sprites/scene/ch1/van.png',
-              text: [['', 'An old delivery van. On the side, CABBAGES BY POST is painted over, badly.'],
+              text: [['', 'An old delivery van. The map in the glove box is older. On the side, CABBAGES BY POST is painted over, badly.'],
                      ['dot', 'Tomato grower. One plant’s failing and she’s got forty more in the same greenhouse. The SAA told her six weeks.']],
               options: [
                 { label: 'And us?', goto: 'us' },
                 { label: 'Are we allowed to compete with the SAA?', goto: 'saa' },
               ],
             },
-            us:  { text: [['dot', 'We told her twenty minutes.\nNobody else has called.']], options: [{ label: 'Are we allowed to compete with the SAA?', goto: 'saa' }, { label: 'Go in.', goto: '__exit__' }] },
-            saa: { text: [['dot', 'We grow tomatoes, remember.\nToday it’s nearly true.']], options: [{ label: 'And what did we tell her?', goto: 'us' }, { label: 'Go in.', goto: '__exit__' }] },
+            us:  { text: [['dot', 'We told her twenty minutes.\nNobody else has called.']], options: [{ label: 'Are we allowed to compete with the SAA?', goto: 'saa' }, { label: 'Get the machine.', goto: '__exit__' }] },
+            saa: { text: [['dot', 'We grow tomatoes, remember.\nToday it’s nearly true.']], options: [{ label: 'And what did we tell her?', goto: 'us' }, { label: 'Get the machine.', goto: '__exit__' }] },
+          },
+        },
+        van: {
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
+          nodes: { start: { scene: 'sprites/scene/ch1/van.png', text: 'The van stops outside a long glass greenhouse. The hand brake is a brick.', exitLabel: 'Go in.' } },
+        },
+        home: {
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
+          nodes: {
+            start: {
+              text: [['', 'The next morning. The van wouldn’t start last night, so you both took the bus. You’ve come back for it.'],
+                     ['dot', 'It only needed a rest.\nSo did the brick.']],
+              next: 'list', exitLabel: 'Where to now?',
+            },
+            list: { text: [['dot', 'Home. A woman rang about some beans on a roof.\nShe’s on hold.']], exitLabel: 'Home, then.' },
           },
         },
         dropper: {

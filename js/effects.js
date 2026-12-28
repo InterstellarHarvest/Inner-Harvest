@@ -9,7 +9,6 @@ window.IH_FX = (function () {
   const sceneImg  = $('scene-img');
   const sceneImgB = $('scene-img-b');
   const glowEl    = $('scene-glow');
-  const flashEl   = $('scene-flash');
   const starsCvs  = $('scene-stars');
   const partCvs   = $('scene-particles');   // 480×560: twice the 240×280 scene art
 
@@ -86,7 +85,8 @@ window.IH_FX = (function () {
   // mode: 'cut'     a quick fade
   //       'wobble'  travel: the old scene is pushed out and both ripple like water.
   //                 opts.up says whether you move up or down the plant
-  //       'shrink'  zoom into opts.x, opts.y (percent), breaking into big pixels
+  //       'shrink'  a mosaic like the SNES's: the picture steps through bigger and bigger blocks
+  //                 while it zooms into opts.x, opts.y (percent) and darkens, then the new one resolves
   //       'grow'    the same, backwards
   // onDone runs once the new scene is in place. Players who turn motion off get the fade.
   const moveCvs = $('scene-move');
@@ -105,10 +105,19 @@ window.IH_FX = (function () {
     return cv;
   }
 
+  // opts.from: a canvas to start from instead of the scene on show.
+  function copy(cv) { const c = document.createElement('canvas'); c.width = VIEW_W; c.height = VIEW_H; c.getContext('2d').drawImage(cv, 0, 0); return c; }
+  // Change from the scene on show to a canvas, such as the route map.
+  function moveToCanvas(cv, mode, opts, onDone) {
+    const gen = ++moveGen;
+    if (moveRAF) cancelAnimationFrame(moveRAF);
+    stopAmbient(); stopLiving();
+    run(grab(sceneImg.classList.contains('loaded') ? sceneImg : null), copy(cv), reduceMotion() ? 'cut' : mode, opts || {}, gen, () => { moveCvs.style.display = 'none'; onDone(); });
+  }
   function moveTo(scene, mode, opts, onDone) {
     const src = sceneSrc(scene), gen = ++moveGen, o = opts || {};
     if (moveRAF) cancelAnimationFrame(moveRAF);
-    const old = grab(sceneImg.classList.contains('loaded') ? sceneImg : null);
+    const old = o.from ? copy(o.from) : grab(sceneImg.classList.contains('loaded') ? sceneImg : null);
     const pic = new Image();
     pic.onload = pic.onerror = () => {
       if (gen !== moveGen) return;
@@ -121,13 +130,23 @@ window.IH_FX = (function () {
 
   function run(a, b, mode, o, gen, done) {
     const ctx = moveCvs.getContext('2d'), W = VIEW_W, H = VIEW_H, t0 = performance.now();
+    // Block sizes in scene pixels, held for equal beats. Every block takes one color from the
+    // picture, never a blend, and the grid stays pinned to the top left corner, as on the SNES.
+    const BLOCKS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16], TOP = BLOCKS.length - 1;
     const small = document.createElement('canvas'), sctx = small.getContext('2d');
-    const zoomed = (img, zoom, px, x, y) => {       // zoom toward x, y with px-sized pixels
-      small.width = Math.max(6, Math.round(W / px)); small.height = Math.max(6, Math.round(H / px));
-      const w = W / zoom, h = H / zoom;
-      sctx.drawImage(img, x / 100 * (W - w), y / 100 * (H - h), w, h, 0, 0, small.width, small.height);
-      ctx.imageSmoothingEnabled = px <= 1;
-      ctx.drawImage(small, 0, 0, W, H);
+    const mosaic = (img, step, zoom, x, y) => {
+      const w = W / zoom, h = H / zoom, left = x / 100 * (W - w), top = y / 100 * (H - h), px = BLOCKS[step] * 2;
+      ctx.imageSmoothingEnabled = false;
+      if (step === 0) ctx.drawImage(img, left, top, w, h, 0, 0, W, H);
+      else {
+        small.width = Math.ceil(W / px); small.height = Math.ceil(H / px);
+        sctx.imageSmoothingEnabled = false;
+        sctx.drawImage(img, left, top, small.width * px / zoom, small.height * px / zoom, 0, 0, small.width, small.height);
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(small, 0, 0, small.width * px, small.height * px);
+      }
+      const dark = [0, 0, 0, 0, 0, 0.12, 0.27, 0.43, 0.6, 0.8][step];
+      if (dark) { ctx.fillStyle = 'rgba(0,0,0,' + dark + ')'; ctx.fillRect(0, 0, W, H); }
     };
     const frame = p => {
       if (mode === 'wobble') {
@@ -144,9 +163,9 @@ window.IH_FX = (function () {
         ctx.globalAlpha = p; ctx.drawImage(b, 0, 0); ctx.globalAlpha = 1;
       } else {
         const x = o.x === undefined ? 50 : o.x, y = o.y === undefined ? 50 : o.y, shrink = mode === 'shrink';
-        const q = p < 0.5 ? p * 2 : (1 - p) * 2, px = 1 + q * q * 40;
-        if (p < 0.5) zoomed(a, shrink ? 1 + q * q * 8 : 1, px, x, y);
-        else zoomed(b, shrink ? 1 : 1 + q * q * 8, px, x, y);
+        const half = p < 0.5 ? p * 2 : (1 - p) * 2, step = Math.min(TOP, Math.floor(half * (TOP + 1))), zoom = 1 + step / TOP * 1.6;
+        if (p < 0.5) mosaic(a, step, shrink ? zoom : 1, x, y);
+        else mosaic(b, step, shrink ? 1 : zoom, x, y);
       }
     };
     frame(0);
@@ -165,7 +184,7 @@ window.IH_FX = (function () {
   // A tape measure across the top. `level` is a power of ten in meters: -2 means the
   // whole strip is 1 centimeter long. It has five numbered divisions, each cut in half.
   const stripCvs = $('scale-strip');
-  const UNITS = [[-0.01, 'm', 'meter', 1], [-1.99, 'cm', 'centimeter', 1e-2], [-2.99, 'mm', 'millimeter', 1e-3], [-6.01, '\u03bcm', 'micrometer', 1e-6], [-99, 'nm', 'nanometer', 1e-9]];
+  const UNITS = [[2.99, 'km', 'kilometer', 1e3], [-0.01, 'm', 'meter', 1], [-1.99, 'cm', 'centimeter', 1e-2], [-2.99, 'mm', 'millimeter', 1e-3], [-6.01, '\u03bcm', 'micrometer', 1e-6], [-99, 'nm', 'nanometer', 1e-9]];
   let stripLevel = 0, stripRAF = null;
   function drawStrip(level) {
     const c = stripCvs.getContext('2d'), W = stripCvs.width, H = stripCvs.height, FROM = 16, LONG = W - 24;
@@ -420,39 +439,6 @@ window.IH_FX = (function () {
     })(performance.now());
   }
 
-  // ── Travel flash ────────────────────────────────────────────────
-  // Pulses over the scene, then a bright flash that hides the scene swap (onDone
-  // runs at its peak), then a fade. Pulses stay under 3 per second. Players who
-  // turn motion off get one plain fade.
-  let flashRAF = null;
-  function playFlash(color, onDone) {
-    if (flashRAF) cancelAnimationFrame(flashRAF);
-    const calm = reduceMotion(), PULSE = 2, UP = 0.32, FADE = 0.55;
-    let stage = calm ? 'flash' : 'pulse', t0 = performance.now(), last = t0, phase = 0;
-    (function loop(now) {
-      const dt = Math.min(0.05, (now - last) / 1000); last = now;
-      const next = s => { stage = s; t0 = now; };
-      if (stage === 'pulse') {
-        const a = Math.max(0, now - t0) / (PULSE * 1000);
-        phase += dt / lerp(0.8, 0.36, a * a);
-        flashEl.style.background = color;
-        flashEl.style.opacity = (Math.pow(0.5 - 0.5 * Math.cos(2 * Math.PI * phase), 1.7) * lerp(0.18, 0.6, a * a)).toFixed(3);
-        if (a >= 1) next('flash');
-      } else if (stage === 'flash') {
-        const a = Math.max(0, now - t0) / (UP * 1000);
-        flashEl.style.background = calm ? '#0c1618' : '#eefff8';
-        flashEl.style.mixBlendMode = calm ? 'normal' : '';
-        flashEl.style.opacity = Math.min(1, a).toFixed(3);
-        if (a >= 1) { next('fade'); if (onDone) onDone(); }
-      } else {
-        const a = Math.max(0, now - t0) / (FADE * 1000);
-        flashEl.style.opacity = Math.max(0, 1 - a).toFixed(3);
-        if (a >= 1) { flashEl.style.mixBlendMode = ''; flashRAF = null; return; }
-      }
-      flashRAF = requestAnimationFrame(loop);
-    })(t0);
-  }
-
   // ── Backdrop for the title and ending screens ───────────────────
   let backdropRAF = null;
   function startBackdrop(canvas) {
@@ -511,5 +497,5 @@ window.IH_FX = (function () {
     face.src = 'sprites/ui/gauge.png';
   }
 
-  return { swingGauge, showLocation, stopAll, moveTo, MOVE_MS, scaleTo, playFlash, startBackdrop, stopBackdrop };
+  return { swingGauge, showLocation, stopAll, moveTo, moveToCanvas, MOVE_MS, scaleTo, startBackdrop, stopBackdrop };
 })();

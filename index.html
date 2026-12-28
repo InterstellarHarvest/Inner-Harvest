@@ -6,6 +6,7 @@
 <title>Inner Harvest</title>
 <link rel="icon" href="sprites/ui/icon_title.png">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/transitions.css">
 </head>
 <body>
 
@@ -42,11 +43,13 @@
         <img id="scene-img-b" alt="">
         <div id="scene-glow"></div>
         <canvas id="scene-particles" width="480" height="560"></canvas>
+        <canvas id="scene-route" width="480" height="532"></canvas>
+        <div id="route-spots"></div>
+        <div id="route-card" hidden></div>
         <canvas id="scene-move" width="480" height="532"></canvas>
         <div id="scene-test"></div>
         <div id="scene-spots"></div>
         <div id="tool-tray"></div>
-        <div id="scene-flash"></div>
       </div>
       <div id="map-view" class="hidden"></div>
       <div id="board" class="hidden">
@@ -139,6 +142,7 @@
 
 <script src="data/cases.js"></script>
 <script src="js/effects.js"></script>
+<script src="js/route.js"></script>
 <script src="js/engine.js"></script>
 </body>
 </html>
