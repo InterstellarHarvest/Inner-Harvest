@@ -4,8 +4,8 @@ A retro-pixel detective game played inside living plants, from the makers of
 [Space Sprout Sleuth](https://github.com/InterstellarHarvest/Space-Sprout-Sleuth) and
 [Hunger, Harvest, & History](https://github.com/InterstellarHarvest/Hunger-Harvest-History).
 
-**Status: playable test build.** The prologue and Case 1 run from start to finish with the
-draft script. Both have all their artwork.
+**Status: playable test build.** The prologue, Case 1 and Case 2 run from start to finish.
+The prologue and Case 1 have all their artwork. Case 2 shows labeled boxes until its art is ready.
 
 To play, open `index.html` in a browser. There is nothing to install or build.
 

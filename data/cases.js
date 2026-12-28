@@ -1,7 +1,7 @@
 // Inner Harvest cases and game-wide settings. No logic in here.
 //
-// Story text follows the script draft for the prologue and Case 1.
-// All of the art is in. A scene written as { label, note, color } is drawn by the
+// Story text follows the scripts for the prologue, Case 1 and Case 2.
+// The prologue and Case 1 have all their art; Case 2 has none yet. A scene written as { label, note, color } is drawn by the
 // engine as a labeled box. To use real art, replace it with a path such as
 // 'sprites/scene/prologue/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
 // portrait box; give them sprites: { sheet: 'sprites/npc/len.png' }.
@@ -34,6 +34,32 @@ const TOMATO_ROOT = {
   paths: ['M158 420L160 416L178 396L264 372L272 372L364 396L376 420L376 428L352 474L342 488L306 514L276 526L264 528L262 528L204 504L170 460L158 422Z'],
 };
 
+// The soybean's map has no picture yet, so its areas are drawn as plain shapes.
+const BEAN_LEAF = {
+  label: [18, 76], line: '132,170 40,84', pin: [340, 150],
+  paths: ['M238 92L206 70L212 40L238 24L264 40L270 70Z', 'M230 180L176 176L132 150L120 122L160 118L206 140Z', 'M246 180L300 176L344 150L356 122L316 118L270 140Z', 'M230 282L170 292L122 276L104 246L150 234L204 250Z', 'M246 282L306 292L354 276L372 246L326 234L272 250Z'],
+};
+const BEAN_ROOT = {
+  label: [18, 410], line: '196,430 74,406', pin: [330, 424],
+  paths: ['M230 376H246L254 420L300 440L252 446L244 504L234 504L226 446L176 440L222 420Z', 'M252 414a13 13 0 1 0 26 0a13 13 0 1 0 -26 0Z'],
+};
+// Case 2 shows these two placeholder scenes more than once.
+const ROOF_BOX  = { label: 'The roof', note: 'Rows of planters under a wide evening sky. The soybeans are short and pale. A brass plaque by the stairs.', color: '#4a4a5a' };
+const ROOTS_BOX = { label: 'The bean’s roots', note: 'Straight root hairs, a crowd of little rod-shaped bacteria, and one round, pale bump.', color: '#4a3428' };
+// Questions that stay on offer until the player moves on.
+const DRIVE_ASK = [
+  { label: 'Whose roof?', goto: 'whose' },
+  { label: 'How pale?', goto: 'pale' },
+  { label: 'How big is this roof?', goto: 'roof' },
+  { label: 'Get the machine.', goto: '__exit__' },
+];
+const STAIRS_ASK = [
+  { label: 'What did we tell her?', goto: 'told' },
+  { label: 'The map only shows three floors.', goto: 'floors' },
+  { label: 'What happened in 2041?', goto: 'farm' },
+  { label: 'Keep climbing.', goto: 'swab' },
+];
+
 const IH_DATA = {
   meta: {
     defaultPlayerName: 'Avon',             // {name} in any text becomes the player's name
@@ -58,11 +84,14 @@ const IH_DATA = {
     // The voice behind the one-use hint call, the diagnosis board and the "?" cards.
     handler: { who: 'dot', callLabel: 'Call Dot for a hint', icon: '📡' },
     // Test tools. Where each one works is set per location (see `tool` under sources).
-    // `icon` is a 96x96 picture. Art for seven tools no case uses yet is also in sprites/tool.
+    // `icon` is a 96x96 picture. Art for five tools no case uses yet is also in sprites/tool.
     tools: {
       sniffer: { name: 'Gas sniffer', icon: 'sprites/tool/gas_sniffer.png', locked: 'You don\u2019t have this one yet.' },
       dye:     { name: 'Dye',         icon: 'sprites/tool/dye.png', locked: 'It would work here, but you don\u2019t have any. Someone who grows flowers might.',
                  nudge: 'We\u2019ll be following the water in there. Ask around about where it goes. Someone up here may have just the thing.' },
+      swab:    { name: 'Swab',        icon: 'sprites/tool/swab.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
+      sampler: { name: 'Sampler',     icon: 'sprites/tool/sampler.png', locked: 'You don\u2019t have this one yet. Someone who makes soy milk might.',
+                 nudge: 'Eda\u2019s got something for testing soy milk. It isn\u2019t fussy about what it tests.' },
       stain:   { name: 'Stain',       icon: 'sprites/tool/stain.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
     },
     // Tips shown the first time each thing matters.
@@ -76,11 +105,12 @@ const IH_DATA = {
     },
     ending: { title: 'Lettuce Rejoice', note: 'You’ve finished the test build. More cases are germinating.' },
     caseCount: 5,                          // numbered cases planned, for "Case 1 of 5"
-    laterStops: ['Rooftop', 'Florist', 'Cornfield', 'Plaza'],   // map stops of cases not written yet; take one out when its case is added
+    laterStops: ['Florist', 'Cornfield', 'Plaza'],   // map stops of cases not written yet; take one out when its case is added
   },
 
-  // Everyone who speaks. `portrait` is the label on their placeholder box. `voice` (plant or
-  // fungus) shows their lines as leaf or spore letters first, then translates them.
+  // Everyone who speaks. `portrait` is the label on their placeholder box. `voice` (plant, fungus
+  // or bacteria) shows their lines as leaf, mushroom or germ letters first, then translates them.
+  // `light` is the color of the signs and the TRANSLATING label for a slow signal, green if left out.
   // `pulse` is the color a cell glows while it talks; pick one that contrasts with its portrait.
   cast: {
     you:       { name: 'Dr. {name}', role: 'You', sprites: { sheet: 'sprites/npc/avon.png' } },
@@ -93,7 +123,12 @@ const IH_DATA = {
     stem_cell: { name: 'Stem cell', role: 'Tomato stem', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/stem_cell.png' } },
     garda:     { name: 'Garda', role: 'Leaf pore guard cell', voice: 'plant', pulse: '#ff6b4a', sprites: { sheet: 'sprites/npc/garda.png' } },
     rhizo:     { name: 'Rhizo', role: 'Friendly root fungus', voice: 'fungus', pulse: '#ffe08a', sprites: { sheet: 'sprites/npc/rhizo.png' } },
+    eda:       { name: 'Eda Mamet', role: 'Rooftop bean grower' },
+    old_leaf:  { name: 'Leaf cell', role: 'Bottom leaf of a bean', voice: 'plant', pulse: '#ff9ad0' },
+    root_hair: { name: 'Root hair', role: 'The bean\u2019s caller', voice: 'plant', pulse: '#ffb454' },
+    baci:      { name: 'Baci', role: 'Clover\u2019s bacterium', voice: 'bacteria', pulse: '#7fe0ff' },
     translator:{ name: 'Translator', role: 'No speaker found', sprites: { sheet: 'sprites/npc/translator.png' } },
+    translator_amber: { name: 'Translator', role: 'No speaker found', light: '#f6ad13', sprites: { sheet: 'sprites/npc/translator_amber.png' } },
   },
 
   // ── Cases, in play order ──
@@ -139,10 +174,11 @@ const IH_DATA = {
   //                Nobody is waiting on you (a tape, time passing, a scene you only watch): Continue.
   //                A reply must fit the next line, and must not sound like a choice that changes things.
   //              a node with no options, next or exitLabel offers the start node's options again
-  //              fx: { color, label, picture?, rise?, gauge? } plays over the scene. With a picture, a version of the
+  //              fx: { color, label, picture?, rise?, gauge?, count? } plays over the scene. With a picture, a version of the
   //              scene showing the result rises into view. rise: [from, to] limits that
   //              to where the change is, in % down the scene, so it doesn't rush by (the label hides everything below 76). With a gauge, a dial
-  //              appears and its needle swings to that level, 0 (empty) to 1 (full). With neither, the
+  //              appears and its needle swings to that level, 0 (empty) to 1 (full). With a count, a counter
+  //              runs up to that number. With none of these, the
   //              scene gets a wash of color
   //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
   //              signal: 'slow' puts a long silence and one big vine before the first line
@@ -505,17 +541,6 @@ const IH_DATA = {
           speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
           nodes: { start: { scene: 'sprites/scene/ch1/van.png', text: 'The van stops outside a long glass greenhouse. The hand brake is a brick.', exitLabel: 'Go in.' } },
         },
-        home: {
-          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
-          nodes: {
-            start: {
-              text: [['', 'The next morning. The van wouldn’t start last night, so you both took the bus. You’ve come back for it.'],
-                     ['dot', 'It only needed a rest.\nSo did the brick.']],
-              next: 'list', exitLabel: 'Where to now?',
-            },
-            list: { text: [['dot', 'Home. A woman rang about some beans on a roof.\nShe’s on hold.']], exitLabel: 'Home, then.' },
-          },
-        },
         dropper: {
           speaker: 'Eyedropper', sprites: { icon: 'sprites/object/ch1/eyedropper.png' },
           nodes: {
@@ -860,6 +885,464 @@ const IH_DATA = {
         title: 'Fusarium Wilt',
         body: 'The fungus enters through the roots and grows in the pipes that carry water. The leaves wilt because water can’t reach them, even in damp soil. Wilting on one side is a strong clue. Plants can plug infected pipes to trap an invader, and resistant tomatoes do this well enough to protect themselves.',
         funFact: 'This fungus can wait in the soil for up to ten years without a tomato.',
+      },
+    },
+
+    // ════════════════════════════════════════════════════════════════
+    {
+      id: 'beans',
+      tag: 'Case 2',
+      name: 'Bean There, Done Nothing',
+      stop: { place: 'Rooftop', after: 'The beans are green to the ground. The clover got its own planter.' },
+      intro: 'stairs', ending: 'ending', epilogue: 'report',
+      clues: [
+        { id: 'pale',       text: 'The bottom leaves are pale yellow. The new leaves on top are still green.', nudge: 'Look at the beans.\nBottom to top.' },
+        { id: 'sanitizer',  text: 'Eda scrubbed the planter with sanitizer, then put the old soil back.', nudge: 'Ask Eda what she’s used on those planters.\nThen ask again.' },
+        { id: 'clover',     text: 'The planter’s soil grew clover for six years. These are its first beans.', nudge: 'Something grew in that soil before the beans did.\nAsk Eda.' },
+        { id: 'low_n',      text: 'The Sampler finds very little nitrogen in the bottom leaf.', nudge: 'Eda’s got something for testing soy milk. It isn’t fussy about what it tests.' },
+        { id: 'crowd',      text: 'The Swab comes up crowded with live bacteria from the bean’s root.', nudge: 'You’ve got a Swab. Try it where the root meets the soil.' },
+        { id: 'no_answer',  text: 'The root hair has called for a partner all summer. It has heard no answer it knows.', nudge: 'Somebody down there has been on the phone all summer.' },
+        { id: 'clovers',    text: 'Baci and his neighbors all came with the clover. None of them has ever worked with a bean.', nudge: 'There’s a very friendly one by the roots. Ask where he’s from.' },
+        { id: 'empty_bump', text: 'The Stain finds no bacteria inside the root bump. Its walls are white.', nudge: 'There’s a bump on that root.\nSee who’s in.' },
+        { id: 'seedling',   text: 'A clover seedling in the same soil is deep green. Its roots have pink bumps.', bonus: true },
+        { id: 'sent_up',    text: 'A bottom-leaf cell is sending its nitrogen up to the new leaves.', bonus: true },
+      ],
+      cutscenes: {
+        drive: {
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
+          nodes: {
+            start: {
+              text: [['', 'The van starts on the third try. A cabbage rolls out from under your seat.'],
+                     ['dot', 'Beans.\nNot kitten toe beans.\nThe edible kind of bean.\nSoybean.'],
+                     ['dot', 'Up on the roof.\nThey’ve gone pale.']],
+              options: DRIVE_ASK,
+            },
+            whose: { text: [['dot', 'Eda Mamet’s. She grows them for her tofu counter.\nIt’s called Soy What.']], options: DRIVE_ASK },
+            pale:  { text: [['dot', 'She held one up to the phone.\nI told her I couldn’t see it.\nShe held it closer.']], options: DRIVE_ASK },
+            roof:  { text: [['dot', 'Big enough for beans.\nTen floors up.\nI’m told there’s a lift.']], options: DRIVE_ASK },
+          },
+        },
+        stairs: {
+          speaker: 'The stairs',
+          nodes: {
+            start: {
+              scene: { label: 'The stairs', note: 'Far too many stairs. A sign on the lift says OUT OF ORDER SINCE 2041.', color: '#4a4038' },
+              text: [['', 'A stairwell in a very old tower. A sign on the lift says OUT OF ORDER SINCE 2041. Dot is on the landing with a flask. You are carrying the machine.'],
+                     ['dot', 'The SAA told her eight weeks.\nTen floors. Lift with your knees.']],
+              options: STAIRS_ASK,
+            },
+            told:   { text: [['dot', '“Shortly.”\nThat was before I saw the stairs.']], options: STAIRS_ASK },
+            floors: { text: [['dot', 'The map’s never had to climb them.']], options: STAIRS_ASK },
+            farm:   { text: [['dot', 'This was the first farm of its kind. Ten floors of crops, no soil, no sky.\nThen it all died in a month. There’s a plaque.']], options: STAIRS_ASK },
+            swab:   { text: [['dot', 'Here’s the Swab.\nIt counts what’s alive.\nDon’t lick it.']], givesTool: 'swab', exitLabel: 'I wasn’t going to.' },
+          },
+        },
+        dropper: {
+          speaker: 'Eyedropper',
+          nodes: {
+            start: {
+              scene: { label: 'Eyedropper', note: 'Your water drop, on the pale underside of a leaf, next to an open pore.', color: '#2f4a4a' }, move: 'shrink', scale: -3,
+              text: [['', 'The machine stands between two planters. The lights dim across the building, including some that haven’t worked since 2041.'],
+                     ['', 'The eyedropper comes down and sets your water drop on the underside of a pale leaf, next to an open pore.'],
+                     ['dot', 'Elbows in. It’s like posting a letter.']],
+              exitLabel: 'Post yourself.',
+            },
+          },
+        },
+        arrive_leaf: {
+          speaker: 'Leaf',
+          nodes: {
+            start: {
+              text: [['', 'Rows of tall green cells, most of them washed out to a weak yellow. Bright light pours through the roof of the leaf.'],
+                     ['dot', 'Bottom leaf.\nOldest one on the plant.\nMind your manners.']],
+              exitLabel: 'Look around.',
+            },
+          },
+        },
+        arrive_roots: {
+          speaker: 'Roots',
+          nodes: {
+            start: {
+              text: [['', 'Long root hairs reach out into dark soil, every one of them straight. Between the grains, thousands of little rod-shaped bacteria mill about like guests at a party where nobody has been introduced. On the root behind them is one round, pale bump.'],
+                     ['dot', 'Busy down there.\nTry the Swab.']],
+              exitLabel: 'Join the party.',
+            },
+          },
+        },
+        arrive_bump: {
+          speaker: 'Root bump',
+          nodes: {
+            start: {
+              text: [['', 'A round white room, swept and ready. The shelves are stacked with starch. Through a thin patch in the wall you can see a crowd of bacteria outside, and one of them is waving.'],
+                     ['dot', 'I’ve put the Stain on your belt.\nDifferent bottle.\nThis one lights up bacteria.\nAnd sleeves.']],
+              givesTool: 'stain', exitLabel: 'Look around.',
+            },
+          },
+        },
+        ending: {
+          speaker: 'The beans',
+          nodes: {
+            start: {
+              scene: ROOTS_BOX, scale: -4,
+              text: [['', 'By the roots. Baci has been listening.'],
+                     ['dot', 'So it isn’t 2041 again.\nThe bacteria are fine.\nThere are millions of them.'],
+                     ['dot', 'They’re just clover’s.\nA clover calls one way and a bean calls another.\nNobody down there knows bean, so nobody moved in, and nobody made it any food.'],
+                     ['dot', 'I’d written “2041 AGAIN” on the report.\nIn PENCIL. I’m learning.']],
+              next: 'me', exitLabel: 'Turn to Baci.',
+            },
+            me: {
+              text: [['baci', 'So it’s me.']],
+              options: [{ label: 'It isn’t you. You’re very good at clover.', goto: 'good' }, { label: 'It isn’t anyone. You’re just not a match.', goto: 'match' }],
+            },
+            good:  { text: [['baci', 'I AM very good at clover.']], next: 'corner', exitLabel: 'There’s a clover seedling in the corner, you know.' },
+            match: { text: [['baci', 'I’ve been saying good morning to it for MONTHS.'], ['root_hair', 'That was “good morning”?\nThat’s rather sweet.']], next: 'corner', exitLabel: 'There’s a clover seedling in the corner, you know.' },
+            corner: { text: [['baci', 'There’s a WHAT?'], ['', 'He is already gone.']], next: 'roof', exitLabel: 'Let’s go and tell Eda.' },
+            roof: {
+              scene: ROOF_BOX, move: 'grow', scale: 0,
+              text: [['', 'You ride a droplet off the leaf and land on the roof at full size.'],
+                     ['eda', 'Is it the sanitizer?\nIt’s the sanitizer.\nI’ve done a 2041.'],
+                     ['you', 'Your soil is full of bacteria, and they’re healthy.\nBut they’re clover’s.\nBeans need a different kind.'],
+                     ['eda', 'There are KINDS?']],
+              options: [{ label: 'It was probably in the other half of the book.', goto: 'book' }, { label: 'Almost anyone would have thought the same.', goto: 'anyone' }],
+            },
+            book:   { text: [['eda', 'I KNEW something was in there.']], next: 'save', exitLabel: 'About these beans...' },
+            anyone: { text: [['eda', 'Thank you. I’d like that on a plaque.']], next: 'save', exitLabel: 'About these beans...' },
+            save:   { text: [['eda', 'Can you save them?'], ['you', 'Yes.\nThis time, yes.']], next: 'list', exitLabel: 'Write Eda a list.' },
+            list: {
+              scene: { label: 'The checklist', note: 'TO FEED A BEAN, with three empty boxes.', color: '#5a4a34' },
+              type: 'terminal',
+              text: 'TO FEED A BEAN\n\n[ ] Give these plants some nitrogen fertilizer now.\n[ ] Next time, coat the seeds with soybean bacteria before planting.\n[ ] Give the clover its own planter. Its staff are already trained.',
+              next: 'later',
+            },
+            later: {
+              scene: { label: 'Seven weeks later', note: 'Green beans, a root covered in pink bumps, and a patch of clover with a sign: BACI (PROBABLY).', color: '#3a5a3a' },
+              text: 'Seven weeks later. The old beans are green to the ground. Eda has pulled up one plant from her new sowing to show you the root, covered in fat pink bumps. In the next planter is a very happy patch of clover, with a tiny sign: BACI (PROBABLY).',
+              exitLabel: 'What did we learn?',
+            },
+          },
+        },
+        report: {
+          speaker: 'The report', sprites: { icon: 'sprites/object/ch1/report.png' },
+          nodes: {
+            start: {
+              scene: { label: 'The report', note: 'The bottom of the stairs, evening. ANYTHING UNUSUAL? Someone has made the box bigger with a ruler.', color: '#3f3a4a' },
+              text: 'Bottom of the stairs, evening. The form again: ANYTHING UNUSUAL?\nThe box is bigger than last time. Someone has extended it with a ruler.',
+              options: [{ label: 'Write “It said, ‘We heard you.’”', goto: 'heard' }, { label: 'Write “An echo.”', goto: 'echo' }],
+            },
+            heard: { text: [['dot', 'Good. Spelled right and everything.']], next: 'drawer', exitLabel: 'Good night, Dot.' },
+            echo:  { text: [['dot', 'An echo of what, though? The form will want to know.\nI’ll put the words in.']], next: 'drawer', exitLabel: 'Good night, Dot.' },
+            drawer: {
+              scene: 'sprites/scene/ch1/drawer.png',
+              text: 'Back at the Bureau, after you’ve gone. Dot opens the drawer labeled ODD THINGS, MISC. and files the new slip behind the last one. “Hello.” “We heard you.” She checks that the dates are in order. They are. She goes to put the kettle on.',
+              exitLabel: 'Continue',
+            },
+          },
+        },
+        home: {
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
+          nodes: {
+            start: {
+              text: [['', 'The next morning. The machine is back in the van. It took ten floors and two flasks.'],
+                     ['dot', 'Down is worse.\nNobody warns you about down.']],
+              next: 'list', exitLabel: 'Where to now?',
+            },
+            list: { text: [['dot', 'Home. A florist rang. Some carnations have given up.\nThe florist is on hold.']], exitLabel: 'Home, then.' },
+          },
+        },
+      },
+      locations: [
+        {
+          id: 'roof', label: 'Roof', outside: true, scale: 0,
+          scene: ROOF_BOX,
+          info: 'The beans at normal size, ten floors up, with Eda and a plaque.',
+          map: { box: [330, 14, 130, 34] },
+          enter: {
+            to: 'leaf', x: 50, y: 60, label: 'Soybeans: go inside', button: 'Shrink device', cutscene: 'dropper',
+            requires: { nodeVisited: 'eda.start' }, warn: 'Ask her first.\nShe’s standing right there.',
+          },
+          sources: {
+            beans: {
+              type: 'examination', speaker: 'The soybeans', label: 'Look at the beans',
+              nodes: {
+                start: {
+                  text: 'Soybeans, knee high.\nThey ought to be waist high by now.',
+                  options: [{ label: 'Look at the leaves.', goto: 'leaves' }, { label: 'Check the soil.', goto: 'soil' }, { label: 'Look at the little plant in the corner.', goto: 'corner' }],
+                },
+                leaves:  { text: 'Pale.\nSome of them are nearly yellow.', follow: [{ label: 'Compare the top and the bottom.', goto: 'compare' }] },
+                compare: { text: 'The oldest leaves, at the bottom, are pale yellow. The new ones at the top are still green.', revealsClue: 'pale' },
+                soil:    { text: [['', 'Dark, crumbly and just damp enough. It drains well.'], ['dot', 'Not drowning, then.\nI’d have put money on drowning.']] },
+                corner:  { text: 'A clover seedling has come up by itself. It is the greenest thing on the roof.', follow: [{ label: 'Ease it out and look at the roots.', goto: 'seedling' }] },
+                seedling: { text: 'Small pink bumps, all along them.\nYou tuck it back in.', revealsClue: 'seedling' },
+              },
+            },
+            eda: {
+              type: 'conversation', who: 'eda', label: 'Talk to Eda', temper: 'prickly',
+              nodes: {
+                again: { text: 'Any news? Good news?\nAny news that’s NEARLY good?' },
+                done:  { text: 'That’s all I know. The rest was in the other half of the book.' },
+                start: {
+                  text: 'You’re the Bureau!\nWonderful!\nI’ve done everything right.\nI’ve done everything right TWICE.',
+                  options: [
+                    { label: 'What grew here before the beans?', goto: 'before' },
+                    { label: 'Have you used anything on the planters?', goto: 'used' },
+                    { label: 'Did you forget to feed them?', goto: 'rude' },
+                    { label: 'Can I find out what they’re short of?', goto: 'sampler', requires: { moodIsNot: 'annoyed' } },
+                    { label: 'Can I find out what they’re short of?', goto: 'refuse', requires: { not: { moodIsNot: 'annoyed' } } },
+                  ],
+                },
+                before: { text: 'Clover!\nSix years of it.\nLovely stuff. It looks after itself.', follow: [{ label: 'Did you add anything when you changed to beans?', goto: 'added' }] },
+                added:  { text: 'No need!\nBeans like bacteria in the soil, and clover leaves plenty.\nI read half a book about it.', revealsClue: 'clover' },
+                used:   { text: 'Nothing!\nWell.\nSanitizer.', follow: [{ label: 'Sanitizer?', goto: 'sanitizer' }] },
+                sanitizer: {
+                  text: [['eda', 'On THIS building?\nYou can’t be too careful.\nI took the soil out, scrubbed the planter, and put the soil back.'],
+                         ['dot', 'Sanitizer. In the 2041 building.\nWell, that was quick.']],
+                  revealsClue: 'sanitizer',
+                },
+                rude:   { text: 'Forget?\nI say good night to them INDIVIDUALLY.', moodShift: -1 },
+                refuse: { text: 'I’m sure you have your own.', options: [{ label: 'Please. I’d like to get this right.', goto: 'sampler' }, { label: 'Never mind.', goto: '__exit__' }] },
+                sampler: {
+                  text: [['eda', 'Oh! Borrow my Sampler.\nI use it on my soy milk, to check the protein.\nIt looks for nitrogen, because protein is full of it.'],
+                         ['', 'Dot shrinks it to match.']],
+                  givesTool: 'sampler', moodShift: 1,
+                },
+              },
+            },
+            plaque: {
+              type: 'examination', speaker: 'The plaque', label: 'Read the plaque',
+              nodes: {
+                start: {
+                  text: [['', 'Polished brass. Somebody cares about it.'],
+                         ['', '“THE FARM THAT FEEDS THE CITY, 2041.\nTHE PUMPS WORKED. THE LIGHTS WORKED.\nTHE BACTERIA DIED, AND THE CROPS WENT AFTER THEM.\nNOBODY HAD ASKED THEM HOW THEY WERE.”']],
+                  options: [{ label: 'Read the smaller plaque underneath.', goto: 'small' }],
+                },
+                small: {
+                  text: '“THIS PLAQUE IS A GIFT OF THE CELLULAR INVESTIGATION BUREAU.\nNEXT TIME, WE’LL ASK.”',
+                  follow: [{ label: 'That’s us?', goto: 'us' }, { label: 'It took them long enough.', goto: 'long' }],
+                },
+                us:   { text: [['dot', 'That’s where we started. The founder read about this place and said that next time, somebody should go in and ask.\nPeople said nobody would fit.\nThe founder said, “Not yet.”']],
+                  follow: [{ label: 'It took them long enough.', goto: 'long' }] },
+                long: { text: [['dot', 'About three hundred years.\nAnd a cabbage.']], follow: [{ label: 'That’s us?', goto: 'us' }] },
+              },
+            },
+            roof_swab: {
+              type: 'examination', tool: 'swab', speaker: 'Swab',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The Swab’s counter blinks at zero. Where do you try it?',
+                  options: [{ label: 'On the planter wall.', goto: 'wall' }, { label: 'On the top of the soil.', goto: 'top' }] },
+                wall: { text: [['', 'The counter stays at zero.'], ['dot', 'Clean as a whistle.\nShe does scrub.']], fx: { color: '#e9a58e', label: 'Swab: nothing alive', count: 0 } },
+                top:  { text: [['', 'A few clicks, then nothing.'], ['dot', 'It’s baked dry up there.\nI wouldn’t live in it either.']], fx: { color: '#e9a58e', label: 'Swab: hardly anyone', count: 3 } },
+              },
+            },
+          },
+        },
+        {
+          id: 'leaf', label: 'Leaf', scale: -4, arrive: 'arrive_leaf', map: BEAN_LEAF,
+          scene: { label: 'Inside the leaf', note: 'Tall cells, washed out to a weak yellow. Bright light from above.', color: '#5f6a3a' },
+          info: 'Leaves turn light into sugar. They need nitrogen to build the green machinery that does it.',
+          sources: {
+            old_leaf: {
+              type: 'conversation', who: 'old_leaf', label: 'Talk to a leaf cell', temper: 'patient',
+              nodes: {
+                again: { text: 'Oh, good, company.\nSit anywhere.\nI’m see-through.' },
+                done:  { text: 'That’s all I have, dear.\nI gave the rest away.' },
+                start: {
+                  text: 'Don’t mind me, dear.\nI’m only fading.',
+                  options: [
+                    { label: 'Why are you so pale?', goto: 'pale' },
+                    { label: 'Are you getting enough water?', goto: 'water' },
+                    { label: 'Is there enough light up here?', goto: 'light' },
+                    { label: 'Who’s supposed to feed you?', goto: 'feed' },
+                  ],
+                },
+                pale:  { text: 'There isn’t enough to go round.\nThe new leaves are still growing, and they need it more.', follow: [{ label: 'So what did you do?', goto: 'sent' }] },
+                sent:  { text: 'I sent mine up to them. Nitrogen’s no use to me at my age.\nI was a very good green, you know.', revealsClue: 'sent_up' },
+                water: { text: 'Plenty, thank you. It comes up all day.\nIt just comes up EMPTY.' },
+                light: { text: 'It’s a roof, dear.\nThere’s nothing BUT light.' },
+                feed:  { text: 'Somebody in the roots was arranging it.\nThere was talk of a partner.\nEveryone was very excited.\nThat was in spring.' },
+              },
+            },
+            leaf_sampler: {
+              type: 'examination', tool: 'sampler', speaker: 'Sampler',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The Sampler hums. What do you give it?',
+                  options: [{ label: 'The water.', goto: 'water' }, { label: 'The cell sap.', goto: 'sap' }] },
+                water: { text: [['', 'Clean, cool and plenty of it.'], ['dot', 'Not thirsty.\nThat makes a change.']], fx: { color: '#59c8e8', label: 'Sampler: plenty of clean water' } },
+                sap:   { text: [['', 'The nitrogen needle twitches once and lies down.'], ['dot', 'I’ve seen more nitrogen in a biscuit.']], revealsClue: 'low_n',
+                  fx: { color: '#e0c050', label: 'Nitrogen gauge: nearly empty', gauge: 0.05 } },
+              },
+            },
+          },
+        },
+        {
+          id: 'root', label: 'Roots', scale: -4, arrive: 'arrive_roots', map: BEAN_ROOT,
+          scene: ROOTS_BOX,
+          info: 'Root hairs take in water and minerals. Some plants also use them to call for help.',
+          deeper: { to: 'bump', x: 67, y: 44, label: 'Go deeper: root bump', button: 'Go deeper' },
+          sources: {
+            root_hair: {
+              type: 'conversation', who: 'root_hair', label: 'Talk to a root hair', temper: 'patient',
+              nodes: {
+                again: { text: 'You have reached the bean.\nOh.\nIt’s you.' },
+                done:  { text: 'I have nothing further. Please keep the line clear.' },
+                start: {
+                  text: [['root_hair', 'You have reached the bean. If you are a bacterium, please stay on the line.'], ['you', 'I’m a doctor.'], ['root_hair', 'Then please get off the line.']],
+                  options: [
+                    { label: 'Who are you calling?', goto: 'calling' },
+                    { label: 'What happens when one answers?', goto: 'curl' },
+                    { label: 'What does a partner do?', goto: 'partner' },
+                    { label: 'What’s that bump behind you?', goto: 'bump' },
+                    { label: 'There’s a bacterium right in front of you.', goto: 'small_one' },
+                  ],
+                },
+                calling:  { text: 'A partner.\nI let a scent out into the soil.\nThe right bacterium knows it, and answers.', follow: [{ label: 'Has anyone answered?', goto: 'answered' }] },
+                answered: { text: 'I have called all summer. There is a great deal of chatter out there.\nNone of it is for me.', revealsClue: 'no_answer' },
+                curl:     { text: 'I curl round it and bring it in. I have practiced.\nI am extremely good at curling.' },
+                partner:  { text: 'I give it sugar.\nIt makes me nitrogen, out of AIR.\nI have tried it myself. I just sat there with my mouth open.' },
+                bump:     { text: 'That is the partner’s room. I went ahead and had it built.\nI may have been hasty.' },
+                small_one: { text: 'The small one?\nIt is very friendly.\nEvery morning it hands me a card in a language I can’t read.' },
+              },
+            },
+            baci: {
+              type: 'conversation', who: 'baci', label: 'Talk to Baci', temper: 'prickly',
+              nodes: {
+                again: { text: 'Baci! Nitrogen! Pl—\nOh, it’s YOU.' },
+                done:  { text: 'That’s me, top to bottom.\nIt’s not a long way.' },
+                start: {
+                  text: 'Baci! Nitrogen! Pleasure!\nAre you a clover?',
+                  options: [
+                    { label: 'What do you do, Baci?', goto: 'job' },
+                    { label: 'Where did you come from?', goto: 'from' },
+                    { label: 'Can’t you smell the bean calling?', goto: 'smell' },
+                    { label: 'Have you tried talking to it?', goto: 'tried' },
+                    { label: 'Are you what’s hurting this plant?', goto: 'accuse' },
+                  ],
+                },
+                job:    { text: 'I turn air into plant food!\nAir’s mostly nitrogen, and hardly anybody can eat it.\nI’m not one to brag.\nI’m one to brag a BIT.', follow: [{ label: 'Then why is this bean hungry?', goto: 'hungry' }] },
+                hungry: { text: 'Is it?\nI can’t do it out here.\nI need to be asked in, and I need a room.\nNobody’s asked me in.' },
+                from:   { text: 'The clover!\nBest years of my life.\nMe and the lads all came with the clover.', follow: [{ label: 'Has anyone here ever worked with a bean?', goto: 'worked' }] },
+                worked: {
+                  text: [['baci', '(shouting) HAS ANYBODY HERE EVER WORKED WITH A BEAN?'], ['', 'Silence, from several million bacteria. Somewhere at the back, one of them coughs.'], ['baci', 'That’s a no.']],
+                  revealsClue: 'clovers',
+                },
+                smell:  { text: 'That’s CALLING? I thought it was somebody’s lunch.\nWhen a clover calls, I light up end to end. This one’s only a nice smell.' },
+                tried:  { text: 'Every day! I say it the proper way.\n“Good morning, clover.”', follow: [{ label: 'It isn’t a clover.', goto: 'green' }] },
+                green:  { text: 'It’s GREEN.' },
+                accuse: { text: 'I’ve been out here since spring being NICE.', moodShift: -1 },
+              },
+            },
+            root_swab: {
+              type: 'examination', tool: 'swab', speaker: 'Swab',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The counter is back at zero. Who goes first?',
+                  options: [{ label: 'Swab Baci.', goto: 'baci' }, { label: 'Swab the root.', goto: 'root' }] },
+                baci: { text: [['baci', 'Ooh! Is this for a badge?'], ['dot', 'That’s one.']], fx: { color: '#e9a58e', label: 'Swab: one, and very pleased about it', count: 1 } },
+                root: { text: [['', 'The counter whirs, rattles, and runs out of numbers.'], ['dot', 'Well, SOMEBODY’S alive.']], revealsClue: 'crowd',
+                  fx: { color: '#e9a58e', label: 'Swab: more than it can count', count: 99999 } },
+              },
+            },
+            root_sampler: {
+              type: 'examination', tool: 'sampler', speaker: 'Sampler',
+              nodes: { start: { text: [['', 'The needle barely lifts in the soil water.'], ['dot', 'Not much in the cupboard down here either.']],
+                fx: { color: '#e0c050', label: 'Nitrogen gauge: very low', gauge: 0.1 }, exitLabel: 'Put it away.' } },
+            },
+          },
+        },
+        {
+          id: 'bump', parent: 'root', label: 'Root bump', scale: -5, arrive: 'arrive_bump',
+          requires: { nodeVisited: ['baci.start', 'root_hair.bump'] }, lockHint: 'You can’t just walk into somebody’s bump.\nAsk around first.',
+          scene: { label: 'Inside the root bump', note: 'A round white room, swept and ready. Nobody has moved in.', color: '#6a665c' },
+          info: 'This is a nodule, a room a root builds for its partner bacteria. A working one is pink or red inside.',
+          leaveGuard: { source: 'listen', unlessFlag: 'heard_you', requires: { clueFound: 'empty_bump' }, note: 'The translator’s light flickers.' },
+          sources: {
+            room: {
+              type: 'examination', speaker: 'The room', label: 'Look around the room',
+              nodes: {
+                start: {
+                  text: 'Everything has been laid out for a guest.\nNothing has been touched.',
+                  options: [{ label: 'Check the shelves.', goto: 'shelves' }, { label: 'Look through the thin wall.', goto: 'wall' }],
+                },
+                shelves: { text: 'Starch, floor to ceiling, stacked by size.' },
+                wall:    { text: [['baci', '(muffled) IS IT NICE IN THERE?']], follow: [{ label: 'Can you get in?', goto: 'door' }] },
+                door:    { text: [['baci', '(muffled) THERE’S NO DOOR.\nI’VE LOOKED.']] },
+              },
+            },
+            listen: {
+              type: 'examination', speaker: 'The empty room', label: 'Listen to the empty room',
+              requires: { clueFound: 'empty_bump', not: { flagSet: 'heard_you' } },
+              nodes: {
+                start: { text: 'The room is quiet. Even the crowd outside has stopped.\nThe translator’s little light goes out.', next: 'amber', auto: 2600 },
+                amber: { text: 'Then it comes back on, in a color you haven’t seen it use before.\nAmber.', next: 'heard', auto: 2200 },
+                heard: { text: [['translator_amber', 'We heard you.']], signal: 'slow', glow: 'We', next: 'baci', auto: 3600 },
+                baci: {
+                  text: [['baci', '(muffled) You HEARD me?\nI’ve been introducing myself since SPRING!'], ['', 'Nobody answers him.'], ['baci', '...That wasn’t the bean, was it.\nThat wasn’t clover, either.']],
+                  options: [{ label: 'No. I don’t think so.', goto: 'not_me' }, { label: 'I don’t know what that was.', goto: 'not_me' }],
+                },
+                not_me: {
+                  setsFlag: 'heard_you',
+                  text: [['baci', 'It wasn’t talking to me.'], ['', 'The amber light goes out.'],
+                         ['dot', '(writing) “We heard you.”\nEmpty room, nobody in.\nThat’ll be an echo. Beans are chatty.']],
+                  options: [{ label: 'An echo of WHO?', goto: 'who' }, { label: 'It said “we.”', goto: 'we' }],
+                },
+                who: { text: [['dot', 'That’s the trouble with echoes.']], exitLabel: 'Carry on.' },
+                we:  { text: [['dot', 'It does that.']], exitLabel: 'Carry on.' },
+              },
+            },
+            bump_stain: {
+              type: 'examination', tool: 'stain', speaker: 'Stain',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The new bottle is loaded. Where do you aim?',
+                  options: [{ label: 'At the thin wall.', goto: 'wall' }, { label: 'At the middle of the room.', goto: 'middle' }, { label: 'At your sleeve.', goto: 'sleeve' }] },
+                wall:   { text: [['', 'Green light blazes on the far side, where the crowd is. It stops dead at the wall.'], ['dot', 'That’s outside.\nWhat about in?']], fx: { color: '#5fe07a', label: 'Stain: green outside, nothing inside' } },
+                middle: { text: [['', 'The Stain drifts down over everything. Nothing lights up. The walls stay white.'], ['dot', 'Nobody home.']], revealsClue: 'empty_bump', fx: { color: '#e8e4d8', label: 'Stain: nothing lights up' } },
+                sleeve: { text: [['', 'Your sleeve glows green.'], ['dot', 'Every time.']], fx: { color: '#5fe07a', label: 'Stain: your sleeve, glowing' } },
+              },
+            },
+          },
+        },
+      ],
+      mapLabel: 'Plant map: soybean', mapSoil: 'M16 372H460', mapOutline: ['M238 372V96', 'M110 356V516H366V356'],
+      hints: {
+        low:  'It’s hungry, I’d say. Find out what it’s short of, then find out who was meant to bring it.',
+        mid:  'There’s a crowd by those roots and an empty room behind them.\nTalk to both sides.',
+        full: 'You’ve got everything you need. Start with the crowd, then the root, then the leaves.',
+      },
+      chain: {
+        intro: 'Three gaps. What started it, what that did, and what Eda saw from the roof. You know how this goes.',
+        wrongOrder: 'All true. Now tell it from the beginning.',
+        slots: [
+          { label: 'What started it', accept: ['clovers'], otherwise: 'That’s true, but it isn’t the start. What came before?',
+            wrong: {
+              sanitizer: [
+                { requires: { clueFound: 'crowd' }, text: 'Then who’s that crowd on your Swab?\nLook again.' },
+                { text: 'She scrubbed the planter. Go down and count what’s still alive.' },
+              ],
+              clover: 'And what did the clover leave behind?\nAsk around by the roots.',
+              crowd: 'A crowd sounds like good news. Go and ask one of them what it does.',
+              no_answer: 'True. So who’s out there not answering?',
+              empty_bump: 'And why did nobody move in?',
+              low_n: 'Hungry is how it ends. What happened first?',
+            } },
+          { label: 'What that did', accept: ['no_answer', 'empty_bump'], otherwise: 'That doesn’t join the two ends up. What went wrong down at the root?',
+            wrong: {
+              sanitizer: 'That’s what Eda did. What happened down at the root?',
+              clovers: 'That’s who’s out there. What did that mean for the bean?',
+              low_n: 'That’s the hunger. What went wrong with the plan to feed it?',
+            } },
+          { label: 'What Eda sees', accept: ['pale'], otherwise: 'True, but Eda can’t see that from the roof. What made her call us?',
+            wrong: {
+              low_n: 'True, but Eda can’t see nitrogen. What made her call us?',
+              seedling: 'That’s the one plant up there with nothing wrong with it.',
+            } },
+        ],
+      },
+      explanation: {
+        title: 'Wrong Number',
+        body: 'Beans can’t use the nitrogen in air, so they team up with bacteria that can. The root sends out chemical signals, and only the right kind of bacteria responds. Clover’s partners and soybean’s partners are different, so soil full of one can still leave the other hungry. Without partners, a soybean usually grows no nodules at all. At best, it grows empty ones.',
+        funFact: 'Working nodules are pink because of a protein related to the one that makes your blood red.',
       },
     },
   ],

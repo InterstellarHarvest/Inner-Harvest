@@ -443,6 +443,15 @@
         [[4, 9, 1], [4, 10, 1], [3, 11, 1], [5, 11, 1], [3, 12, 1], [5, 12, 1], [5, 13, 1]],
         [[7, 9, 1], [8, 10, 1], [7, 11, 1], [8, 12, 1]]],
       partCaps: [[[1, 0, 5], [0, 1, 7], [0, 2, 7]], [[6, 5, 3], [7, 4, 1]]]
+    },
+    // A pill-shaped germ swimming left, its wavy tail behind it. Parts: hairs on top, hairs below,
+    // a pale stripe, a second tail, and a small friend overhead.
+    bacteria: {
+      base: [[1, 5, 4], [0, 6, 6], [0, 7, 6], [0, 8, 6], [1, 9, 4], [6, 7, 1], [7, 6, 1], [8, 7, 1]],
+      caps: [[1, 6, 1]],
+      parts: [[[0, 4, 1], [2, 4, 1], [5, 4, 1]], [[0, 10, 1], [3, 10, 1], [5, 10, 1]], [],
+        [[5, 9, 1], [6, 10, 1], [7, 9, 1], [8, 10, 1]], [[5, 1, 3], [4, 2, 4], [5, 3, 3], [8, 2, 1]]],
+      partCaps: [[], [], [[3, 5, 1], [3, 6, 1], [3, 7, 1], [3, 8, 1], [3, 9, 1]], [], []]
     }
   };
   const signs = {};             // drawn once, then reused
@@ -468,15 +477,17 @@
     });
     return html + '</span>';
   }
-  function translating(on) {
+  function translating(on, color) {
     const label = infoArea.querySelector('.translating-label');
     if (on && !label) infoArea.insertAdjacentHTML('afterbegin', '<div class="translating-label on"><span class="dot"></span> TRANSLATING</div>');
+    if (on && color) infoArea.querySelector('.translating-label').style.setProperty('--accent', color);
     else if (!on && label) label.remove();
   }
   // Something that isn't a cell: one big vine draws itself after a long silence, then speaks.
-  function slowSignal(target, text, onDone) {
-    translating(true);
+  function slowSignal(target, text, color, onDone) {
+    translating(true, color);
     target.innerHTML = '<div class="sign-row"></div>';
+    if (color) target.firstChild.style.setProperty('--accent', color);
     typedAll = false; typedCount = 0;
     const row = target.firstChild, finish = () => { stopTypewriter(); translating(false); onDone(); };
     let ticks = 0;
@@ -513,7 +524,7 @@
 
   // requires: every rule listed must pass.
   //   clueFound: 'id' or ['id', 'id'] (all of them)     anyClueFound: ['id', 'id']
-  //   nodeVisited: 'source.step'     flagSet: 'flag'     moodIsNot: 'annoyed' (the current speaker)
+  //   nodeVisited: 'source.step' or a list of them     flagSet: 'flag'     moodIsNot: 'annoyed' (the current speaker)
   //   not: { ...rules }              passes when those rules do not
   // A rule the engine doesn't know, or a clue that doesn't exist, is reported and stays locked.
   function meetsRequirements(requires) {
@@ -525,7 +536,7 @@
     const rules = {
       clueFound: v => [].concat(v).every(clue),
       anyClueFound: v => v.some(clue),
-      nodeVisited: v => { const [s, n] = v.split('.'); return (cs.nodesVisited[s] || []).includes(n); },
+      nodeVisited: v => [].concat(v).every(step => { const [s, n] = step.split('.'); return (cs.nodesVisited[s] || []).includes(n); }),
       flagSet: hasFlag,
       moodIsNot: v => !activeSource || moodOf(activeSource) !== v,
       not: v => !meetsRequirements(v)
@@ -680,7 +691,7 @@
       if (who) showSpeaker(who, src, key);
       if (who && !typedAll) startTalkAnim(ownerOf(who, src)); else stopTalkAnim();
     }, done, breakFrom);
-    if (node.signal === 'slow' && !read) slowSignal(target, lines[0].text, speak);
+    if (node.signal === 'slow' && !read) slowSignal(target, lines[0].text, (IH_DATA.cast[lines[0].who] || {}).light, speak);
     else speak();
   }
 
@@ -749,14 +760,15 @@
     if (!STATE.caseState.tools.includes(src.tool)) { showHint(escHtml(tool.name), escHtml(tool.locked)); return; }
     enterSource(key);
   }
-  // A test shows its own picture of the result, a gauge, or else a color wash, and a line saying what happens.
+  // A test shows its own picture of the result, a gauge, a counter, or else a color wash, and a line saying what happens.
   function showTestEffect(fx) {
     const el = $('scene-test');
     el.style.setProperty('--fx', fx.color);
-    el.innerHTML = (fx.picture ? '<img src="' + escHtml(fx.picture) + '" alt="">' : fx.gauge !== undefined ? '<canvas width="36" height="36"></canvas>' : '<i></i>') + '<b>' + escHtml(fx.label) + '</b>';
+    el.innerHTML = (fx.picture ? '<img src="' + escHtml(fx.picture) + '" alt="">' : fx.gauge !== undefined ? '<canvas width="36" height="36"></canvas>' : fx.count !== undefined ? '<div class="counter"></div>' : '<i></i>') + '<b>' + escHtml(fx.label) + '</b>';
     if (fx.rise) ['--rise-from', '--rise-to'].forEach((v, i) => el.firstChild.style.setProperty(v, fx.rise[i] + '%'));
     el.classList.add('on');
     if (fx.gauge !== undefined) FX.swingGauge(el.querySelector('canvas'), fx.gauge);
+    if (fx.count !== undefined) FX.runCounter(el.querySelector('.counter'), fx.count);
   }
   function hideTestEffect() { $('scene-test').classList.remove('on'); }
 

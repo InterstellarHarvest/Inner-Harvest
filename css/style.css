@@ -1209,6 +1209,14 @@ body {
 }
 #scene-test img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; animation: test-reveal 1.6s steps(40) both; }
 #scene-test canvas { position: absolute; left: 50%; bottom: 148px; width: 180px; height: 180px; margin-left: -90px; image-rendering: pixelated; filter: drop-shadow(0 0 0 #0a0e1a) drop-shadow(0 4px 0 rgba(0,0,0,0.55)); }
+/* A dial or counter sits where the way in is, so the ring makes room for it. */
+#scene-test.on:has(.counter, canvas) ~ #scene-spots { display: none; }
+#scene-test .counter {
+  position: absolute; left: 50%; bottom: 168px; transform: translateX(-50%); padding: 2px 14px 6px; font-size: 72px; line-height: 1; letter-spacing: 6px;
+  color: #f3c969; background: #14120c; border: 6px solid #8a6a3a; box-shadow: 0 4px 0 rgba(0,0,0,0.55);
+}
+#scene-test .counter.rattle { animation: counter-rattle 0.12s steps(2) infinite; }
+@keyframes counter-rattle { from { margin-left: -2px; } to { margin-left: 2px; margin-bottom: 3px; } }
 @keyframes test-reveal { from { clip-path: inset(var(--rise-from, 100%) 0 0 0); } to { clip-path: inset(var(--rise-to, 0%) 0 0 0); } }
 @keyframes test-rise { from { transform: translateY(100%); opacity: 0.9; } to { transform: none; opacity: 0.5; } }
 
@@ -1295,11 +1303,13 @@ body {
 }
 .dialogue-option.asked { color: #7b8798; background: none; }
 .dialogue-option.asked::before { color: #4a5a6c; }
-/* A leaf or spore letter takes exactly the room of the letter it turns into. */
+/* A leaf, mushroom or germ letter takes exactly the room of the letter it turns into. */
 .sign-word { white-space: nowrap; }
 .sign { display: inline-block; width: 1ch; height: 22px; margin-right: 0.5px; vertical-align: -5px; overflow: visible; fill: var(--accent); }
 .sign.fungus { fill: #a99bc4; }
 .sign.fungus .cap { fill: #d58cf0; }
+.sign.bacteria { fill: #e98f78; }
+.sign.bacteria .cap { fill: #ffe0bd; }
 .sign-row { min-height: 72px; padding-top: 12px; }
 .sign-row .sign { width: auto; height: 34px; vertical-align: middle; animation: fadeIn 0.3s ease-out; }
 .field-note-extra { display: block; color: var(--accent); }
@@ -1335,6 +1345,6 @@ body {
 .board-need { font-size: 19px; color: #8898a8; line-height: 1.1; }
 
 @media (prefers-reduced-motion: reduce) {
-  .tape-text, .scene-spot, #scene-test i, #scene-test img, .map-you, .sign, .speaker-portrait.talking .portrait-box, .speaker-portrait.cell.talking, .speaker-portrait.cell.talking canvas, .speaker-portrait.cell.talking::before { animation: none; }
+  .tape-text, .scene-spot, #scene-test .counter, #scene-test i, #scene-test img, .map-you, .sign, .speaker-portrait.talking .portrait-box, .speaker-portrait.cell.talking, .speaker-portrait.cell.talking canvas, .speaker-portrait.cell.talking::before { animation: none; }
   .speaker-portrait.cell.talking::before { opacity: 0.4; }
 }
