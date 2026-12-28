@@ -481,7 +481,7 @@ const IH_DATA = {
       ],
       cutscenes: {
         van: {
-          speaker: 'The van', sprites: { icon: 'sprites/object/tomato/van.png' },
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
           nodes: {
             start: {
               scene: 'sprites/scene/ch1/van.png',
@@ -497,7 +497,7 @@ const IH_DATA = {
           },
         },
         dropper: {
-          speaker: 'Eyedropper', sprites: { icon: 'sprites/object/tomato/eyedropper.png' },
+          speaker: 'Eyedropper', sprites: { icon: 'sprites/object/ch1/eyedropper.png' },
           nodes: {
             start: {
               scene: 'sprites/scene/ch1/eyedropper.png', move: 'shrink', scale: -3,
@@ -507,7 +507,7 @@ const IH_DATA = {
           },
         },
         arrive_pipe: {
-          speaker: 'Water pipe', sprites: { icon: 'sprites/object/tomato/water_pipe.png' },
+          speaker: 'Water pipe', sprites: { icon: 'sprites/object/ch1/water_pipe.png' },
           nodes: {
             start: {
               text: [['', 'A huge tunnel with ringed walls. Pale threads cross it like cobwebs, with round amber plugs wedged between them.'],
@@ -517,7 +517,7 @@ const IH_DATA = {
           },
         },
         ending: {
-          speaker: 'The greenhouse', sprites: { icon: 'sprites/object/tomato/greenhouse.png' },
+          speaker: 'The greenhouse', sprites: { icon: 'sprites/object/ch1/greenhouse.png' },
           nodes: {
             start: {
               scene: 'sprites/scene/ch1/water_pipe.png',
@@ -557,7 +557,7 @@ const IH_DATA = {
           },
         },
         report: {
-          speaker: 'The report', sprites: { icon: 'sprites/object/tomato/report.png' },
+          speaker: 'The report', sprites: { icon: 'sprites/object/ch1/report.png' },
           nodes: {
             start: {
               scene: 'sprites/scene/ch1/report.png',
@@ -586,7 +586,7 @@ const IH_DATA = {
           },
           sources: {
             tomato: {
-              type: 'examination', speaker: 'The tomato', sprites: { icon: 'sprites/object/tomato/tomato.png' }, label: 'Look at the tomato',
+              type: 'examination', speaker: 'The tomato', sprites: { icon: 'sprites/object/ch1/tomato.png' }, label: 'Look at the tomato',
               nodes: {
                 start: {
                   text: 'It droops in its clay pot. A side shoot has just been pruned.',
@@ -684,11 +684,11 @@ const IH_DATA = {
           leaveGuard: { source: 'past', unlessFlag: 'heard_hello', requires: { clueFound: 'blocked' }, note: 'The translator’s light blinks. Something past the blockage.' },
           sources: {
             threads: {
-              type: 'examination', speaker: 'The threads', sprites: { icon: 'sprites/object/tomato/threads.png' }, label: 'Examine the threads',
+              type: 'examination', speaker: 'The threads', sprites: { icon: 'sprites/object/ch1/threads.png' }, label: 'Examine the threads',
               nodes: { start: { text: [['', 'The translator flickers.'], ['translator', '(chewing)'], ['dot', 'It’s not a talker, that one.']], exitLabel: 'Step back.' } },
             },
             past: {
-              type: 'examination', speaker: 'Past the blockage', sprites: { icon: 'sprites/object/tomato/water_pipe.png' }, label: 'Look past the blockage', requires: { clueFound: 'blocked' },
+              type: 'examination', speaker: 'Past the blockage', sprites: { icon: 'sprites/object/ch1/water_pipe.png' }, label: 'Look past the blockage', requires: { clueFound: 'blocked' },
               nodes: {
                 start: {
                   scene: 'sprites/scene/ch1/empty_pipe.png',
