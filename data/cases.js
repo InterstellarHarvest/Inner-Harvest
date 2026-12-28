@@ -71,6 +71,8 @@ const OAK_ROOT = {
 // The translator's small light at the deepest root, and in the lobby at night. The pictures are
 // painted without it; the glow is drawn live (see `livingBg` in js/effects.js).
 const suitLight = (color, max) => ({ livingBg: { period: 5, rise: 1.4, glow: { color, x: 48.5, y: 49, size: 52, min: max * 0.7, max }, relight: { size: 60, min: 0.5, max: 0.95, filter: 'brightness(1.9) saturate(1.2)' } } });
+// Lime, washing out of the concrete above the roots.
+const OAK_DRIPS = { drips: { color: '#efe2cd', every: 3.4, points: [[40, 58, 92], [149, 60, 85]] } };
 // Questions that stay on offer until the player moves on.
 const OAK_ASK = [
   { label: 'What did we tell ourselves?', goto: 'told' },
@@ -2622,7 +2624,7 @@ const IH_DATA = {
           speaker: 'The roots', sprites: { icon: 'sprites/object/ch5/roots.png' },
           nodes: {
             start: {
-              scene: 'sprites/scene/ch5/roots.png', scale: -4,
+              scene: 'sprites/scene/ch5/roots.png', scale: -4, sceneFx: { ambientFx: OAK_DRIPS },
               text: [['', 'Rusty stops tapping.'], ['rusty', 'There they go again.']],
               next: 'who', exitLabel: 'There WHO go again?',
             },
@@ -2659,12 +2661,13 @@ const IH_DATA = {
               next: 'door', exitLabel: 'Did they ever take anything?',
             },
             door: {
+              sceneFxAfter: suitLight('#4fae5c', 0.28),
               text: [['rusty', 'Never so much as tried the DOOR.'],
                      ['', 'The teal light goes out. The green one comes back.']],
               next: 'end', exitLabel: 'Did you get that, Dot?',
             },
             end: {
-              setsFlag: 'heard_visit', sceneFx: suitLight('#4fae5c', 0.28),
+              setsFlag: 'heard_visit',
               text: [['dot', '(writing) “visit.”\nWith a question mark.\nThat’s the first one that’s had an END on it.']],
               options: [{ label: 'An end to what?', goto: 'what' }, { label: 'Can I see the other slips?', goto: 'others' }],
             },
@@ -2676,7 +2679,7 @@ const IH_DATA = {
           speaker: 'The roots', sprites: { icon: 'sprites/object/ch5/roots.png' },
           nodes: {
             start: {
-              scene: 'sprites/scene/ch5/roots.png', scale: -4,
+              scene: 'sprites/scene/ch5/roots.png', scale: -4, sceneFx: { ambientFx: OAK_DRIPS },
               text: [['', 'At the roots. Rusty has stopped work to listen.'],
                      ['dot', 'So it isn’t short of iron.\nThere’s enough down there to build a second tree.'],
                      ['dot', 'It’s the CONCRETE.\nThere’s lime in it.\nEvery time it rains, a bit washes out and soaks into the ground.']],
@@ -3111,7 +3114,7 @@ const IH_DATA = {
         {
           id: 'root', label: 'Roots', scale: -4, arrive: 'arrive_roots', map: OAK_ROOT,
           scene: 'sprites/scene/ch5/roots.png',
-          ambientFx: { drips: { color: '#efe2cd', every: 3.4, points: [[40, 58, 92], [149, 60, 85]] } },   // lime, washing out of the concrete
+          ambientFx: OAK_DRIPS,   // lime, washing out of the concrete
           info: 'Roots can only take up iron that has dissolved in water. Oak roots let out acid to help loosen it from the soil.',
           leaveGuard: { source: 'visit', unlessFlag: 'heard_visit', requires: { clueFound: ['locked_out', 'alkaline'] }, atOnce: true },
           sources: {

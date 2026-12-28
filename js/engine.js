@@ -688,6 +688,7 @@
     const breakFrom = node.steady ? Array.from(last.slice(0, last.indexOf(node.steady) + node.steady.length)).length : 0;
     const done = () => {
       stopTalkAnim();
+      if (node.sceneFxAfter) { sceneBorrowed = true; FX.setSceneFx(node.sceneFxAfter); }   // once the words are out
       if (node.glitch) startGlitch(target, last, node.glitch, breakFrom);
       $('dialogue-after').hidden = false;
       updateMore();

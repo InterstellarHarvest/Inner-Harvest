@@ -51,7 +51,8 @@ Anything without art keeps its labeled box.
 Light and movement are drawn over the art while the game runs, not painted into copies of it.
 Give a place `livingBg` (breathing glow, light falling on the picture) or `ambientFx` (motes, drips,
 rippling water, a flickering lamp). A cutscene step takes the same settings in `sceneFx`; they last
-until the next picture or the next `sceneFx`, and `sceneFx: {}` switches them off. The settings are
+until the next picture or the next `sceneFx`, and `sceneFx: {}` switches them off. `sceneFxAfter` waits
+until the step's words are out. The settings are
 listed in `js/effects.js`. Case 5's roots and dark lobby are examples.
 
 ## Adding a case to the delivery map
