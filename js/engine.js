@@ -760,15 +760,16 @@
     if (!STATE.caseState.tools.includes(src.tool)) { showHint(escHtml(tool.name), escHtml(tool.locked)); return; }
     enterSource(key);
   }
-  // A test shows its own picture of the result, a gauge or a counter (either can go over a picture), or else a color wash, and a line saying what happens.
+  // A test shows its own picture of the result, a gauge, a compass or a counter (any can go over a picture), or else a color wash, and a line saying what happens.
   function showTestEffect(fx) {
-    const el = $('scene-test');
+    const el = $('scene-test'), dial = fx.gauge !== undefined || fx.needle !== undefined;
     el.style.setProperty('--fx', fx.color);
-    el.innerHTML = (fx.picture ? '<img src="' + escHtml(fx.picture) + '" alt="">' : fx.gauge === undefined && fx.count === undefined ? '<i></i>' : '') +
-      (fx.gauge !== undefined ? '<canvas width="36" height="36"></canvas>' : fx.count !== undefined ? '<div class="counter"></div>' : '') + '<b>' + escHtml(fx.label) + '</b>';
+    el.innerHTML = (fx.picture ? '<img src="' + escHtml(fx.picture) + '" alt="">' : !dial && fx.count === undefined ? '<i></i>' : '') +
+      (dial ? '<canvas width="36" height="36"></canvas>' : fx.count !== undefined ? '<div class="counter"></div>' : '') + '<b>' + escHtml(fx.label) + '</b>';
     if (fx.rise) ['--rise-from', '--rise-to'].forEach((v, i) => el.firstChild.style.setProperty(v, fx.rise[i] + '%'));
     el.classList.add('on');
     if (fx.gauge !== undefined) FX.swingGauge(el.querySelector('canvas'), fx.gauge);
+    if (fx.needle !== undefined) FX.swingNeedle(el.querySelector('canvas'), fx.needle);
     if (fx.count !== undefined) FX.runCounter(el.querySelector('.counter'), fx.count);
   }
   function hideTestEffect() { $('scene-test').classList.remove('on'); }
@@ -914,7 +915,6 @@
     else for (let i = 0; i < 560; i += 28) svg += '<path d="M' + i + ' 0V556M0 ' + i + 'H476" stroke="#123846" fill="none"/>';
     svg += '<text class="map-title" x="14" y="26">' + escHtml(CASE.mapLabel) + (CASE.mapImage ? '' : ' (placeholder)') + '</text>';
     if (CASE.mapSoil) svg += '<path d="' + CASE.mapSoil + '" stroke="#59d9ff" stroke-dasharray="6 6"/>';
-    if (CASE.mapOutline) svg += CASE.mapOutline.map(d => '<path d="' + d + '" fill="none" stroke="#2b7890" stroke-width="2"/>').join('');
     CASE.locations.filter(l => l.map).forEach(loc => {
       const m = loc.map;
       if (m.box) {
