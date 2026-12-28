@@ -234,8 +234,12 @@ window.IH_FX = (function () {
   // Two pictures breathing into each other, plus an optional glow and a column
   // of rising particles. Spec (location.livingBg):
   //   { frameB?, period, bMin, bMax, ease?: 'linear',
-  //     glow?:    { color, x, y, size, max, phaseOffset },
+  //     rise?: seconds for the glow to come up from nothing,
+  //     glow?:    { color, x, y, size, min?, max, phaseOffset? },
+  //     relight?: { size, min, max, filter },   the scene picture itself, brightened around the
+  //                 glow's center, so the light falls on what is painted there. Not with frameB
   //     shimmer?: { color, count, speed, colX, colW, top, bottom, size, max, blur, wobble } }
+  // Players who turn motion off get the glow, holding still.
   let livingRAF = null;
   let livingGen = 0;   // a stopped loop sees a newer generation and does not reschedule itself
 
@@ -243,7 +247,13 @@ window.IH_FX = (function () {
     stopLiving();
     const gen = livingGen;
     if (spec.frameB) loadImg(sceneImgB, spec.frameB).then(ok => { if (ok) sceneImgB.classList.add('loaded'); });
-    const g = spec.glow || null;
+    const g = spec.glow || null, relit = spec.relight || null;
+    if (relit) {
+      const fade = 'radial-gradient(circle at ' + g.x + '% ' + g.y + '%, #000 0%, rgba(0,0,0,0.55) ' + relit.size * 0.4 + '%, transparent ' + relit.size + '%)';
+      sceneImgB.style.filter = relit.filter;
+      sceneImgB.style.maskImage = sceneImgB.style.webkitMaskImage = fade;
+      loadImg(sceneImgB, sceneImg.wantSrc).then(ok => { if (ok && gen === livingGen) sceneImgB.classList.add('loaded'); });
+    }
     if (g) {
       glowEl.style.background = radialGlow(hexToRgb(g.color), g.x, g.y, g.size, 0.45);
       glowEl.style.display = 'block';
@@ -265,13 +275,16 @@ window.IH_FX = (function () {
       return p;
     }
     const ease = p => spec.ease === 'linear' ? (p < 0.5 ? p * 2 : (1 - p) * 2) : 0.5 - 0.5 * Math.cos(2 * Math.PI * p);
-    let last = performance.now(), phase = 0;
+    const still = reduceMotion(), t0 = performance.now();
+    let last = t0, phase = still ? 0.25 : 0;
     (function loop() {
       const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
       phase += dt / Math.max(0.05, spec.period);
       if (spec.frameB) sceneImgB.style.opacity = lerp(spec.bMin, spec.bMax, ease(phase % 1)).toFixed(3);
-      if (g) glowEl.style.opacity = (g.max * ease(((phase + (g.phaseOffset || 0)) % 1 + 1) % 1)).toFixed(3);
-      if (sh) {
+      const up = still || !spec.rise ? 1 : Math.min(1, (now - t0) / 1000 / spec.rise);
+      if (g) glowEl.style.opacity = (up * lerp(g.min || 0, g.max, ease(((phase + (g.phaseOffset || 0)) % 1 + 1) % 1))).toFixed(3);
+      if (relit) sceneImgB.style.opacity = (up * lerp(relit.min, relit.max, ease(phase % 1))).toFixed(3);
+      if (sh && !still) {
         ctx.clearRect(0, 0, W, H);
         while (parts.length < sh.count) parts.push(spawn({}, false));
         const span = Math.max(1, col.bot - col.top), edge = 0.22;
@@ -289,7 +302,7 @@ window.IH_FX = (function () {
         });
         ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'source-over';
       }
-      if (gen === livingGen) livingRAF = requestAnimationFrame(loop);
+      if (gen === livingGen && !still) livingRAF = requestAnimationFrame(loop);
     })();
   }
 
@@ -297,6 +310,7 @@ window.IH_FX = (function () {
     livingGen++;
     if (livingRAF) { cancelAnimationFrame(livingRAF); livingRAF = null; }
     sceneImgB.style.opacity = '0'; sceneImgB.classList.remove('loaded'); sceneImgB.wantSrc = null;
+    sceneImgB.style.filter = sceneImgB.style.maskImage = sceneImgB.style.webkitMaskImage = '';
     clearGlow(); clearParticles();
   }
   function clearGlow() { glowEl.style.opacity = '0'; glowEl.style.display = 'none'; }
@@ -310,7 +324,10 @@ window.IH_FX = (function () {
   //   water: { amplitude, wavelength, speed, glintColor, glintSpeed, glintOpacity, mask?, invert? }
   //          ripples the scene picture itself; the mask keeps it to sap, water or cytoplasm
   //   shaft: { color, x, y, size, opacity }                       a soft pool of light
-  //   motes: { color, count, speed, drift, size, opacity, twinkle, mask? }   rising specks
+  //   motes: { color, count, speed, drift, size, opacity, twinkle, mask?, area? }   rising specks;
+  //          a minus speed makes them fall, and area [left, top, right, bottom] in percent keeps them in a box
+  //   flow:  { color, count, speed, rows: [[top, bottom], ...] }     bubbles running left to right along pipes, same pixels
+  //   drips: { color, every, points: [[x, from, to], ...] }        drops falling, in 240x266 scene pixels
   //   lamp:  { color, x, y, size, intensity, flicker, flickerSpeed }         flickering glow
   // Mask pictures: opaque pixels block the effect, transparent ones show it (invert flips that).
   let ambientRAF = null;
@@ -329,7 +346,7 @@ window.IH_FX = (function () {
 
   function startAmbient(fx) {
     stopAmbient();
-    if (!fx) return;
+    if (!fx || reduceMotion()) return;
     const ctx = partCvs.getContext('2d'), W = partCvs.width, H = partCvs.height;
     ctx.imageSmoothingEnabled = false;
     partCvs.style.display = 'block';
@@ -366,21 +383,45 @@ window.IH_FX = (function () {
       }
       if (fx.motes) {
         const m = fx.motes;
-        while (motes.length < m.count) motes.push({ x: Math.random() * W, y: Math.random() * H, ph: Math.random() * Math.PI * 2,
+        const [x0, y0, x1, y1] = (m.area || [0, 0, 100, 100]).map((v, i) => v / 100 * (i % 2 ? H : W)), anyX = () => lerp(x0, x1, Math.random());
+        while (motes.length < m.count) motes.push({ x: anyX(), y: lerp(y0, y1, Math.random()), ph: Math.random() * Math.PI * 2,
           vy: 0.3 + Math.random() * 0.9, r: m.size * (0.6 + Math.random() * 0.9) });
         ctx.globalCompositeOperation = 'lighter';
         ctx.fillStyle = ctx.shadowColor = 'rgb(' + hexToRgb(m.color) + ')';
         ctx.shadowBlur = m.size * 2.2;
         motes.forEach(p => {
           p.y -= m.speed * dt * p.vy; p.x += Math.sin(t * 0.6 + p.ph) * m.drift * dt;
-          if (p.y < -4) { p.y = H + 4; p.x = Math.random() * W; }
-          const a = m.opacity * (1 - m.twinkle * 0.5 * (1 + Math.sin(t * 2 + p.ph)));
+          if (p.y < y0 - 4) { p.y = y1 + 4; p.x = anyX(); } else if (p.y > y1 + 4) { p.y = y0 - 4; p.x = anyX(); }
+          const edge = m.area ? Math.max(0, Math.min(1, (p.y - y0) / 40, (y1 - p.y) / 40, (p.x - x0) / 40, (x1 - p.x) / 40)) : 1;
+          const a = edge * m.opacity * (1 - m.twinkle * 0.5 * (1 + Math.sin(t * 2 + p.ph)));
           if (a <= 0) return;
           ctx.globalAlpha = Math.min(1, a);
           ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
         });
         ctx.globalAlpha = 1; ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'source-over';
         applyMask(ctx, motesMask, m.invert, W, H);
+      }
+      if (fx.flow) {
+        const w = fx.flow, sx = W / 240, sy = H / 266;
+        ctx.fillStyle = w.color; ctx.globalAlpha = 0.85;
+        w.rows.forEach(([top, bottom], r) => {
+          for (let i = 0; i < w.count; i++) {   // spread by the golden ratio, so nothing lines up
+            const k = (i + r * 7) * 0.618 % 1, x = (i * 240 / w.count + k * 30 + t * w.speed * (0.8 + k * 0.4)) % 240, big = i % 3 ? 1 : 2;
+            ctx.fillRect(Math.round(x) * sx, Math.round(lerp(top, bottom - big, (i * 0.38 + r * 0.2) % 1)) * sy, big * sx, big * sy);
+          }
+        });
+        ctx.globalAlpha = 1;
+      }
+      if (fx.drips) {
+        // A bead swells on the tip, lets go, and breaks into two specks where it lands.
+        const d = fx.drips, sx = W / 240, sy = H / 266, dot = (x, y, w, h) => ctx.fillRect(Math.round(x) * sx, Math.round(y) * sy, w * sx, h * sy);
+        ctx.fillStyle = d.color;
+        d.points.forEach(([x, from, to], i) => {
+          const at = (t + i * d.every * 0.43) % d.every, fall = Math.sqrt((to - from) / 130), s = at - 1.1, land = s - fall;
+          if (s < 0) dot(x, from, 1, at < 0.5 ? 1 : 2);
+          else if (land < 0) dot(x, from + 130 * s * s, 1, 3);
+          else if (land < 0.28) { const o = 1 + land * 14, y = to - Math.sin(land / 0.28 * Math.PI) * 3; dot(x - o, y, 1, 1); dot(x + o, y, 1, 1); }
+        });
       }
       if (fx.lamp) {
         const f = fx.lamp,
@@ -464,12 +505,16 @@ window.IH_FX = (function () {
 
   // Everything a location can switch on, in one call.
   function showLocation(loc) {
-    stopAmbient(); stopLiving();
     setScene(loc.scene);
+    setSceneFx(loc);
+    setStars(loc.starWindow || null);
+  }
+  // Only the live effects. A cutscene step switches them on with `sceneFx`; {} switches them off.
+  function setSceneFx(loc) {
+    stopAmbient(); stopLiving();
     if (loc.livingBg) startLiving(loc.livingBg);
     // Rising particles and ambient effects share one canvas, so shimmer wins.
     if (loc.ambientFx && !(loc.livingBg && loc.livingBg.shimmer)) startAmbient(loc.ambientFx);
-    setStars(loc.starWindow || null);
   }
   function stopAll() { stopMove(); stopAmbient(); stopLiving(); setStars(null); }
 
@@ -539,5 +584,5 @@ window.IH_FX = (function () {
     })(t0);
   }
 
-  return { swingGauge, swingNeedle, runCounter, showLocation, stopAll, moveTo, moveToCanvas, MOVE_MS, scaleTo, startBackdrop, stopBackdrop };
+  return { swingGauge, swingNeedle, runCounter, showLocation, setSceneFx, stopAll, moveTo, moveToCanvas, MOVE_MS, scaleTo, startBackdrop, stopBackdrop };
 })();

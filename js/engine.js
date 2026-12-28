@@ -654,9 +654,14 @@
       if (scale !== null) FX.scaleTo(scale, FX.MOVE_MS[node.move || 'cut']);
       FX.moveTo(node.scene, node.move || 'cut', spotOf(currentLocation()), () => {
         moving = false;
-        if (gen === renderGen) showNode(key, nodeId, src, node);
+        if (gen !== renderGen) return;
+        if (node.sceneFx) FX.setSceneFx(node.sceneFx);
+        showNode(key, nodeId, src, node);
       });
-    } else showNode(key, nodeId, src, node);
+    } else {
+      if (node.sceneFx) { sceneBorrowed = true; FX.setSceneFx(node.sceneFx); }   // back to the location's own effects afterwards
+      showNode(key, nodeId, src, node);
+    }
   }
 
   function showNode(key, nodeId, src, node) {

@@ -60,7 +60,7 @@ window.IH_ROUTE = (function () {
     { x: 392, y: 344, w: 128, h: 100, src: 'rooftop' },
     { x: 130, y: 323, w: 88,  h: 72,  src: 'florist', above: true },  // its name goes above the stop
     { x: 250, y: 214, w: 160, h: 80,  src: 'cornfield' },
-    { x: 94,  y: 130, w: 128, h: 120 },                        // plaza; the road ends beside it
+    { x: 94,  y: 130, w: 128, h: 120, src: 'plaza' },          // plaza; the road ends beside it
   ].map(p => { const q = Object.assign({ img: new Image() }, p); q.img.src = p.src ? 'sprites/map/' + p.src + '.png' : standIn(p); return q; });
 
   const land = layer(), art = new Image();       // the painted map

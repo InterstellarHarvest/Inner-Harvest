@@ -1,8 +1,8 @@
 // Inner Harvest cases and game-wide settings. No logic in here.
 //
 // Story text follows the scripts for the prologue and Cases 1 to 5.
-// Everything but Case 5 has all its art. A scene written as { label, note, color }
-// is drawn by the engine as a labeled box. To use real art, replace it with a path such as
+// A scene written as { label, note, color } has no art yet, and is drawn by the engine as a
+// labeled box. To use real art, replace it with a path such as
 // 'sprites/scene/prologue/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
 // portrait box; give them sprites: { sheet: 'sprites/npc/len.png' }.
 //
@@ -60,18 +60,17 @@ const CORN_ROOT = {
   lit: 'sprites/map/corn_root_lit.png', label: [18, 410], line: '118,426 74,408', pin: [376, 444],
   paths: ['M112 418L124 402L234 372L248 372L354 404L362 412L370 434L362 454L346 474L334 488L320 500L308 508L288 518L238 532L220 530L162 498L122 456Z'],
 };
-// The oak has no blueprint picture yet, so its areas are simple outlines.
 const OAK_LEAF = {
-  label: [18, 76], line: '120,120 40,84', pin: [330, 150],
-  paths: ['M100 180L84 140L108 104L150 92L176 58L230 44L286 52L320 84L366 96L392 136L380 180L340 212L290 204L238 220L186 206L136 212Z'],
+  lit: 'sprites/map/oak_leaf_lit.png', label: [18, 76], line: '64,71 152,91', pin: [240, 200],
+  paths: ['M222 58L244 58L256 66L256 70L274 70L282 74L290 86L290 96L308 96L314 102L342 104L354 122L364 122L376 132L376 156L382 160L386 172L400 176L408 188L408 206L404 214L394 220L392 234L380 244L328 244L316 236L314 230L290 230L280 216L270 228L256 230L234 226L226 232L208 232L194 222L184 230L174 230L168 240L160 244L124 242L120 246L102 246L90 236L88 228L80 228L72 220L70 180L82 166L96 164L98 148L112 136L112 122L116 114L128 106L142 104L154 92L178 94L188 80L204 78L210 66Z'],
 };
 const OAK_ROOT = {
-  label: [18, 410], line: '130,420 74,406', pin: [366, 440],
-  paths: ['M214 346H262L330 372L404 384L428 404L360 402L306 396L356 440L372 482L318 440L268 396L276 452L262 516L240 456L232 396L190 444L134 484L148 438L186 394L120 408L56 404L84 384L152 372Z'],
+  lit: 'sprites/map/oak_root_lit.png', label: [18, 446], line: '108,434 74,440', pin: [238, 502],
+  paths: ['M58 404L66 396L74 390L128 368L196 350L284 350L344 370L404 392L412 398L418 404L402 426L384 442L250 514L246 516L230 516L226 514L132 464L68 422Z'],
 };
-// Case 5 shows these placeholder scenes more than once.
-const OAK_PLAZA_BOX = { label: 'The plaza', note: 'Concrete in every direction. One enormous yellow oak in a hole the size of a doormat, with a chain around it. A brass plaque. A thin line of grass, far off.', color: '#7a725c' };
-const OAK_ROOT_BOX = { label: 'The roots', note: 'A flat gray slab for a ceiling, dripping something chalky. Thick brown roots in rust-colored soil, and giant orange nails leaning like masts.', color: '#4a3024' };
+// The translator's small light at the deepest root, and in the lobby at night. The pictures are
+// painted without it; the glow is drawn live (see `livingBg` in js/effects.js).
+const suitLight = (color, max) => ({ livingBg: { period: 5, rise: 1.4, glow: { color, x: 48.5, y: 49, size: 52, min: max * 0.7, max }, relight: { size: 60, min: 0.5, max: 0.95, filter: 'brightness(1.9) saturate(1.2)' } } });
 // Questions that stay on offer until the player moves on.
 const OAK_ASK = [
   { label: 'What did we tell ourselves?', goto: 'told' },
@@ -190,9 +189,9 @@ const IH_DATA = {
     husk:      { name: 'Kernel Husk', role: 'Corn farmer', sprites: { sheet: 'sprites/npc/husk.png' } },
     sue:       { name: 'Sue Crose', role: 'Leaf cell, sugar dispatch', voice: 'plant', pulse: '#ff9ad0', sprites: { sheet: 'sprites/npc/sue.png' } },
     nick:      { name: 'Nick Sapp', role: 'Houseguest', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/nick.png' } },
-    vayne:     { name: 'Vayne Glory', role: 'Leaf vein cell, still green', portrait: 'Vayne', voice: 'plant', pulse: '#ff7ab8' },
-    clora:     { name: 'Clora', role: 'Chloroplast, catcher', portrait: 'Clora', voice: 'plant', pulse: '#59c8ff' },
-    rusty:     { name: 'Rusty Ferris', role: 'Root cell, locksmith', portrait: 'Rusty', voice: 'plant', pulse: '#59c8ff' },
+    vayne:     { name: 'Vayne Glory', role: 'Leaf vein cell, still green', voice: 'plant', pulse: '#ff7ab8', sprites: { sheet: 'sprites/npc/vayne.png' } },
+    clora:     { name: 'Clora', role: 'Chloroplast, catcher', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/clora.png' } },
+    rusty:     { name: 'Rusty Ferris', role: 'Root cell, locksmith', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/rusty.png' } },
     radio:     { name: 'The radio', role: 'GROWING THINGS', sprites: { sheet: 'sprites/npc/radio.png' } },
     translator:{ name: 'Translator', role: 'No speaker found', sprites: { sheet: 'sprites/npc/translator.png' } },
     translator_amber: { name: 'Translator', role: 'No speaker found', light: '#f6ad13', sprites: { sheet: 'sprites/npc/translator_amber.png' } },
@@ -2552,10 +2551,10 @@ const IH_DATA = {
           },
         },
         arrival: {
-          speaker: 'The plaza',
+          speaker: 'The plaza', sprites: { icon: 'sprites/object/ch5/plaza.png' },
           nodes: {
             start: {
-              scene: { label: 'Founder’s Square', note: 'The road stops at a wide circle of smooth, pale concrete. In the exact middle stands one enormous oak, the color of a lemon.', color: '#6a6658' },
+              scene: 'sprites/scene/ch5/arrival.png',
               text: [['', 'The road stops at a wide circle of smooth, pale concrete, so bright in the morning sun that it hurts to look at. A sign says FOUNDER’S SQUARE.'],
                      ['', 'In the exact middle, in a hole hardly bigger than a doormat, stands one enormous oak. It is the color of a lemon. Somebody has wrapped a chain around the trunk, with a padlock on it the size of a loaf of bread.']],
               next: 'halloway', exitLabel: 'Walk out to the tree.',
@@ -2569,10 +2568,10 @@ const IH_DATA = {
           },
         },
         dropper: {
-          speaker: 'Eyedropper',
+          speaker: 'Eyedropper', sprites: { icon: 'sprites/object/ch5/eyedropper.png' },
           nodes: {
             start: {
-              scene: { label: 'Eyedropper', note: 'Your water drop, at a neat round bite in the edge of a yellow leaf. Green veins run away from it like rivers.', color: '#6a6430' }, move: 'shrink', scale: -3,
+              scene: 'sprites/scene/ch5/eyedropper.png', move: 'shrink', scale: -3,
               text: [['', 'The machine hums in the middle of all that concrete. The lights dim. It’s ten in the morning, so nobody notices.'],
                      ['', 'Dot climbs Halloway’s stepladder with the eyedropper and finds a yellow leaf with a neat round bite out of the edge. A caterpillar has been. It didn’t finish.'],
                      ['halloway', 'Tell it I’m not ANGRY.\nI’m CONCERNED.'],
@@ -2582,7 +2581,7 @@ const IH_DATA = {
           },
         },
         arrive_leaf: {
-          speaker: 'Leaf',
+          speaker: 'Leaf', sprites: { icon: 'sprites/object/ch5/leaf.png' },
           nodes: {
             start: {
               text: [['', 'A great hall of cells, pale yellow and nearly see-through, like a greenhouse with nobody in it. Sunlight pours in from above and doesn’t seem to land on anything. Straight through the middle runs one thick vein, bright green, like a hedge in a snowfield.']],
@@ -2597,7 +2596,7 @@ const IH_DATA = {
           },
         },
         arrive_chloroplast: {
-          speaker: 'Chloroplast',
+          speaker: 'Chloroplast', sprites: { icon: 'sprites/object/ch5/chloroplast.png' },
           nodes: {
             start: {
               text: [['', 'You squeeze through two thin skins into a long, oval room. It should be as green as a pool table. It looks as if somebody took the paint off.'],
@@ -2608,7 +2607,7 @@ const IH_DATA = {
           },
         },
         arrive_roots: {
-          speaker: 'Roots',
+          speaker: 'Roots', sprites: { icon: 'sprites/object/ch5/roots.png' },
           nodes: {
             start: {
               text: [['', 'It’s dark, and it has a ceiling. A flat gray slab runs overhead as far as you can see, and something chalky is dripping off it.'],
@@ -2620,24 +2619,24 @@ const IH_DATA = {
         },
         // The odd moment. It plays at the roots as soon as the player has both clues it needs.
         visit: {
-          speaker: 'The roots',
+          speaker: 'The roots', sprites: { icon: 'sprites/object/ch5/roots.png' },
           nodes: {
             start: {
-              scene: OAK_ROOT_BOX, scale: -4,
+              scene: 'sprites/scene/ch5/roots.png', scale: -4,
               text: [['', 'Rusty stops tapping.'], ['rusty', 'There they go again.']],
               next: 'who', exitLabel: 'There WHO go again?',
             },
             who: { text: [['rusty', 'Next door.\nDownstairs.']], next: 'down', exitLabel: 'Follow the root down.' },
             down: {
-              scene: { label: 'The deepest root', note: 'Dark, smooth soil, curved like the bottom of a bowl. Hundreds of pale threads, twisted together in threes, stop just short of the oak’s root.', color: '#2a2630' }, move: 'wobble',
+              scene: 'sprites/scene/ch5/deep_roots.png', move: 'wobble', sceneFx: suitLight('#4fae5c', 0.28),
               text: [['', 'You follow the root down, past the last of the nails, to the deepest tip of the whole tree. The soil is different here. It’s dark and smooth, and it curves up on every side, like the bottom of a bowl.'],
                      ['', 'Pale threads are growing out of it. There are hundreds of them, twisted together in threes, and every one leans toward the oak. They stop just short of the root. You could slide a sheet of paper into the gap, if you had one your size.']],
               next: 'nobody', exitLabel: 'Rhizo?',
             },
             nobody: { text: 'Nobody answers.\nThese threads aren’t violet.', next: 'out', auto: 2600 },
-            out:    { text: 'The translator’s light goes out.', next: 'teal', auto: 2400 },
+            out:    { sceneFx: {}, text: 'The translator’s light goes out.', next: 'teal', auto: 2400 },
             teal: {
-              scene: { label: 'The deepest root', note: 'The same threads and the same gap, now lit teal by the translator on your suit.', color: '#1c4a54' },
+              sceneFx: suitLight('#16c9b0', 0.6),
               text: 'Then it comes back on.\nIt isn’t amber this time.\nIt’s teal.', next: 'visit', auto: 2600,
             },
             visit:  { text: [['translator_teal', 'visit?']], signal: 'slow', next: 'all', auto: 3600 },
@@ -2665,7 +2664,7 @@ const IH_DATA = {
               next: 'end', exitLabel: 'Did you get that, Dot?',
             },
             end: {
-              setsFlag: 'heard_visit',
+              setsFlag: 'heard_visit', sceneFx: suitLight('#4fae5c', 0.28),
               text: [['dot', '(writing) “visit.”\nWith a question mark.\nThat’s the first one that’s had an END on it.']],
               options: [{ label: 'An end to what?', goto: 'what' }, { label: 'Can I see the other slips?', goto: 'others' }],
             },
@@ -2674,10 +2673,10 @@ const IH_DATA = {
           },
         },
         ending: {
-          speaker: 'The roots',
+          speaker: 'The roots', sprites: { icon: 'sprites/object/ch5/roots.png' },
           nodes: {
             start: {
-              scene: OAK_ROOT_BOX, scale: -4,
+              scene: 'sprites/scene/ch5/roots.png', scale: -4,
               text: [['', 'At the roots. Rusty has stopped work to listen.'],
                      ['dot', 'So it isn’t short of iron.\nThere’s enough down there to build a second tree.'],
                      ['dot', 'It’s the CONCRETE.\nThere’s lime in it.\nEvery time it rains, a bit washes out and soaks into the ground.']],
@@ -2696,7 +2695,7 @@ const IH_DATA = {
             bigger: { text: [['rusty', 'WHO did?'], ['you', 'I’ll have a word with her.']], next: 'sky', exitLabel: 'What if we took the concrete away?' },
             sky:    { text: [['', 'He looks up at the slab for a long time.'], ['rusty', 'You’d move the SKY?']], next: 'plaza', exitLabel: 'Somebody has to ask her first.' },
             plaza: {
-              scene: OAK_PLAZA_BOX, move: 'grow', scale: 0,
+              scene: 'sprites/scene/ch5/plaza.png', move: 'grow', scale: 0,
               text: [['', 'You ride a droplet off the end of a yellow leaf and land on the plaza at full size. Halloway is holding the padlock, for comfort.'],
                      ['halloway', 'Is it the invaders?']],
               next: 'in_it', exitLabel: 'It’s the plaza.',
@@ -2730,14 +2729,14 @@ const IH_DATA = {
               next: 'list', exitLabel: 'Write her a list.',
             },
             list: {
-              scene: { label: 'The checklist', note: 'TO UNLOCK AN OAK, with five empty boxes.', color: '#5a4a34' },
+              scene: 'sprites/scene/ch5/checklist.png',
               type: 'terminal',
               text: 'TO UNLOCK AN OAK\n\n[ ] Lift the concrete off the roots. Go gently, and take every last crumb away.\n[ ] Work sulfur into the soil. It slowly turns to acid.\n[ ] In early spring, feed it the kind of iron that stays unlocked.\n[ ] Test the soil every year. This takes a while.\n[ ] No more nails.',
               next: 'bucket', exitLabel: 'Hand it to Halloway.',
             },
             bucket: { text: [['halloway', 'What do I do with the bucket?'], ['dot', 'Put it under the drip in the lobby.']], next: 'later' },
             later: {
-              scene: { label: 'The next spring', note: 'Young grass all the way to the road, and a very green oak with a picnic underneath it. In the grass is one round dip that nobody is sitting in.', color: '#4a7a3a' },
+              scene: 'sprites/scene/ch5/next_spring.png',
               text: [['', 'The next spring. The concrete is gone. There’s young grass all the way to the road, and the oak is covered in new leaves, soft and very green.'],
                      ['', 'A picnic is going on underneath it. Ines has brought tomatoes. Eda has brought tofu. Husk has brought nothing, and is whispering to nobody in particular that it’s a lovely spot. Len has wheeled “Gerald” down in a cabbage crate.']],
               next: 'plaque', exitLabel: 'Sit down with them.',
@@ -2763,7 +2762,7 @@ const IH_DATA = {
           speaker: 'The lobby', sprites: { icon: 'sprites/object/prologue/lobby.png' },
           nodes: {
             start: {
-              scene: { label: 'The lobby, that evening', note: 'Empty except for “Gerald” and his one can. The form is on the front desk: EVERYTHING UNUSUAL? The box is the whole form now.', color: '#4a3450' },
+              scene: 'sprites/scene/ch5/front_desk.png',
               text: [['', 'Back at the Bureau, the evening after the case. The lobby is empty except for “Gerald” and his one can.'],
                      ['', 'The form is on the front desk: ANYTHING UNUSUAL? The box is the whole form now. Somebody has changed ANYTHING to EVERYTHING.']],
               options: [{ label: 'Write “It asked a question.”', goto: 'question' }, { label: 'Write “It could have, and it didn’t.”', goto: 'could' }],
@@ -2782,7 +2781,7 @@ const IH_DATA = {
             pile: { text: [['dot', 'That’s “Nobody.”\nThings that got said when nobody was there.']], options: [{ label: 'That’s a lot of slips.', goto: 'lot' }, { label: 'Can you lay them out?', goto: 'rug' }] },
             lot:  { text: [['dot', 'That’s only “Nobody.”\nYou should see “Cabbages.”']], options: [{ label: 'Who’s “Nobody”?', goto: 'pile', requires: { not: { nodeVisited: 'cut_slips.pile' } } }, { label: 'Can you lay them out?', goto: 'rug' }] },
             rug: {
-              scene: { label: 'The rug', note: 'Slips of paper in rows, five to a row. Every row is the same. The rows run off the end of the rug and under the front desk.', color: '#5a3a3a' },
+              scene: 'sprites/scene/ch5/rug.png',
               text: [['', 'She lays the “Nobody” pile out by date, on Len’s good rug. The rug is five slips wide.'],
                      ['', '“Hello.”\n“We heard you.”\n“are growing things.”\n“May we”\n“visit?”']],
               next: 'rows',
@@ -2868,12 +2867,18 @@ const IH_DATA = {
               next: 'trophy',
             },
             trophy: {
-              scene: { label: 'The trophy case', note: 'A brown and crispy clump of something on a velvet cushion. A sign: PROPRIETARY. DO NOT WATER.', color: '#3a2438' },
+              scene: 'sprites/scene/ch5/trophy_case.png',
+              sceneFx: { ambientFx: { motes: { color: '#d8b48a', count: 16, speed: 5, drift: 5, size: 1.2, opacity: 0.55, twinkle: 0.9, area: [14, 22, 62, 58] } } },
               text: 'Upstairs, in the Director’s trophy case, a brown and crispy clump of something sits on a velvet cushion. The sign says PROPRIETARY. DO NOT WATER. Nobody has looked at it in years.',
               next: 'dark',
             },
             dark: {
-              scene: { label: 'The dark lobby', note: 'Your translator, hanging on its hook. One small light is still on.', color: '#141824' },
+              scene: 'sprites/scene/ch5/dark_lobby.png',
+              sceneFx: { livingBg: {
+                period: 4.6, rise: 2.2,
+                glow: { color: '#0fcfa4', x: 50, y: 61.7, size: 46, min: 0.3, max: 0.68 },
+                relight: { size: 62, min: 0.45, max: 1, filter: 'brightness(2.5) saturate(1.15)' },
+              } },
               text: 'Down in the dark lobby, your translator is hanging on its hook. The little light is still on.\nIt’s teal.',
               exitLabel: 'Continue',
             },
@@ -2883,16 +2888,16 @@ const IH_DATA = {
       locations: [
         {
           id: 'plaza', label: 'Plaza', outside: true, scale: 0,
-          scene: OAK_PLAZA_BOX,
+          scene: 'sprites/scene/ch5/plaza.png',
           info: 'The oak at normal size, with Halloway, a padlock and a great deal of concrete.',
           map: { box: [330, 14, 130, 34] },
           enter: {
-            to: 'leaf', x: 30, y: 42, label: 'Oak: go inside', button: 'Shrink device', cutscene: 'dropper',
+            to: 'leaf', x: 26, y: 35, label: 'Oak: go inside', button: 'Shrink device', cutscene: 'dropper',
             requires: { nodeVisited: 'halloway.start' }, warn: 'Talk to the customer first.\nI know.\nBut she’s the customer.',
           },
           sources: {
             oak: {
-              type: 'examination', speaker: 'The oak', label: 'Look at the oak',
+              type: 'examination', speaker: 'The oak', sprites: { icon: 'sprites/object/ch5/twig.png' }, label: 'Look at the oak',
               nodes: {
                 start: {
                   text: 'Eighty feet of tree, and none of it looks well.\nIt’s still August.\nNothing else for miles has turned.',
@@ -2950,7 +2955,7 @@ const IH_DATA = {
               },
             },
             plaque: {
-              type: 'examination', speaker: 'The plaque', label: 'Read the plaque',
+              type: 'examination', speaker: 'The plaque', sprites: { icon: 'sprites/object/ch5/plaque.png' }, label: 'Read the plaque',
               nodes: {
                 start: {
                   text: '“ON THIS SPOT, THE BUREAU FOUND ITS UNUSUAL MOSS.”',
@@ -2994,9 +2999,11 @@ const IH_DATA = {
         },
         {
           id: 'leaf', label: 'Leaf', scale: -4, arrive: 'arrive_leaf', map: OAK_LEAF,
-          scene: { label: 'Inside the leaf', note: 'A hall of pale yellow, nearly see-through cells. Sunlight falls straight through them. One thick, bright green vein runs across the middle.', color: '#7a7434' },
+          scene: 'sprites/scene/ch5/leaf.png',
+          livingBg: { period: 8, glow: { color: '#fff0a0', x: 60, y: 8, size: 70, min: 0, max: 0.3 }, relight: { size: 90, min: 0, max: 0.8, filter: 'brightness(1.16)' } },   // sunlight, coming and going
+          ambientFx: { flow: { color: '#e8fbff', count: 9, speed: 15, rows: [[139, 151], [161, 173]] } },   // water in the vein
           info: 'Leaves turn light into sugar. Veins bring in water and minerals from the roots, and the cells right beside a vein are served first.',
-          deeper: { to: 'chloroplast', x: 72, y: 32, label: 'Go deeper: a chloroplast', button: 'Go deeper' },
+          deeper: { to: 'chloroplast', x: 73, y: 27, label: 'Go deeper: a chloroplast', button: 'Go deeper' },
           sources: {
             vayne: {
               type: 'conversation', who: 'vayne', label: 'Talk to Vayne', temper: 'prickly',
@@ -3046,7 +3053,9 @@ const IH_DATA = {
         {
           id: 'chloroplast', parent: 'leaf', label: 'Chloroplast', scale: -5, arrive: 'arrive_chloroplast',
           requires: { clueFound: 'leaf_iron' }, lockHint: 'Don’t go in yet.\nFind out what that cell’s run out of first.',
-          scene: { label: 'Inside the chloroplast', note: 'A long, oval, nearly colorless room. A few flat discs in small stacks. Sunlight falls straight through the floor.', color: '#85835a' },
+          scene: 'sprites/scene/ch5/chloroplast.png',
+          livingBg: { period: 7, glow: { color: '#ffd75a', x: 55, y: 6, size: 80, min: 0.02, max: 0.3 }, relight: { size: 100, min: 0, max: 1, filter: 'brightness(1.22)' } },
+          ambientFx: { motes: { color: '#fffbe0', count: 30, speed: -46, drift: 4, size: 1.7, opacity: 0.95, twinkle: 0.6, area: [0, 0, 100, 84] } },   // light, falling out through the floor
           info: 'Chloroplasts are where a leaf catches light. They catch it with a green substance called chlorophyll.',
           sources: {
             clora: {
@@ -3101,7 +3110,8 @@ const IH_DATA = {
         },
         {
           id: 'root', label: 'Roots', scale: -4, arrive: 'arrive_roots', map: OAK_ROOT,
-          scene: OAK_ROOT_BOX,
+          scene: 'sprites/scene/ch5/roots.png',
+          ambientFx: { drips: { color: '#efe2cd', every: 3.4, points: [[40, 58, 92], [149, 60, 85]] } },   // lime, washing out of the concrete
           info: 'Roots can only take up iron that has dissolved in water. Oak roots let out acid to help loosen it from the soil.',
           leaveGuard: { source: 'visit', unlessFlag: 'heard_visit', requires: { clueFound: ['locked_out', 'alkaline'] }, atOnce: true },
           sources: {
@@ -3170,7 +3180,7 @@ const IH_DATA = {
           },
         },
       ],
-      mapLabel: 'Plant map: oak', mapSoil: 'M0 344H476',
+      mapLabel: 'Plant map: oak', mapImage: 'sprites/map/oak.png',
       hints: {
         low:  'The Director says it wants iron.\nShe might be half right.\nFind out which half.',
         mid:  'Something’s missing at the top of that tree.\nGo to the bottom and see if it’s missing there.',
