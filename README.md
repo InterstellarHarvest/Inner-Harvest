@@ -5,7 +5,7 @@ A retro-pixel detective game played inside living plants, from the makers of
 [Hunger, Harvest, & History](https://github.com/InterstellarHarvest/Hunger-Harvest-History).
 
 **Status: playable test build.** The prologue and Cases 1 to 3 run from start to finish.
-The prologue, Case 1 and Case 2 have all their artwork. Case 3 shows labeled boxes until its art is ready.
+The prologue and Cases 1 to 3 have all their artwork.
 
 To play, open `index.html` in a browser. There is nothing to install or build.
 
@@ -34,7 +34,7 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `sprites/map/` | Plant maps, plus a `_lit` layer for each part that lights up | 238×278 |
 | `sprites/map/route.png` | The paper delivery map between cases | 240×266 |
 | `sprites/map/van.png` | The van on that map, shown at 1x | 80×48 |
-| `sprites/map/` | The places on it (`bureau`, `greenhouse`, `rooftop`), before and after side by side, 16 px apart | See `PLACES` in `js/route.js` |
+| `sprites/map/` | The places on it (`bureau`, `greenhouse`, `rooftop`, `florist`), before and after side by side, 16 px apart | See `PLACES` in `js/route.js` |
 | `sprites/ui/` | Icons and badges | |
 
 File names are lowercase with underscores, no spaces, and use the names from the game: `gerald.png`,

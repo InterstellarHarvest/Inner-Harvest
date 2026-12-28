@@ -1,8 +1,8 @@
 // Inner Harvest cases and game-wide settings. No logic in here.
 //
 // Story text follows the scripts for the prologue and Cases 1 to 3.
-// The prologue and Cases 1 and 2 have all their art; most of Case 3's is still to come. A scene written as { label, note, color } is drawn by the
-// engine as a labeled box. To use real art, replace it with a path such as
+// The prologue and Cases 1 to 3 have all their art. A scene written as { label, note, color }
+// is drawn by the engine as a labeled box. To use real art, replace it with a path such as
 // 'sprites/scene/prologue/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
 // portrait box; give them sprites: { sheet: 'sprites/npc/len.png' }.
 //
@@ -42,19 +42,15 @@ const BEAN_ROOT = {
   lit: 'sprites/map/bean_root_lit.png', label: [18, 410], line: '146,414 74,406', pin: [376, 424],
   paths: ['M376 402L394 420L392 440L382 466L360 494L356 498L288 526L266 530L248 524L180 492L176 488L154 460L144 432L142 412L146 408L160 396L264 368L272 368Z'],
 };
-// Questions that stay on offer until the player moves on.
-// The carnation's map has no picture yet, so its areas are drawn as plain shapes.
+
 const CARNATION_PETAL = {
-  label: [18, 76], line: '150,120 40,84', pin: [356, 130],
-  paths: ['M238 214L196 206L160 178L144 142L150 104L176 76L204 88L222 62L254 62L272 88L300 76L326 104L332 142L316 178L280 206Z'],
+  lit: 'sprites/map/carnation_petal_lit.png', label: [18, 76], line: '146,104 74,84', pin: [350, 104],
+  paths: ['M138 108L168 82L180 74L208 62L224 56L256 58L272 64L296 76L308 84L328 98L334 108L332 112L326 120L304 142L294 150L278 158L272 160L248 166L218 166L202 162L188 158L182 156L174 152L166 146L162 142L142 120Z'],
 };
 const CARNATION_STEM = {
-  label: [18, 326], line: '230,340 74,334', pin: [320, 330],
-  paths: ['M218 218H258L248 256V478L228 492V256Z', 'M228 340L172 316L136 336L176 332L228 356Z', 'M248 300L304 276L340 296L300 292L248 316Z'],
+  lit: 'sprites/map/carnation_stem_lit.png', label: [18, 326], line: '228,344 74,330', pin: [268, 344],
+  paths: ['M102 258L132 176L204 164L266 162L272 162L336 184L368 230L368 324L246 366L244 488L238 494L230 500L228 366L110 306Z'],
 };
-// Case 3 shows these two placeholder scenes more than once.
-const COLD_BOX  = { label: 'The cold room', note: 'Buckets of blue carnations, every flower shut. Crates of tomatoes along the back wall. A dial by the door.', color: '#3a4a5a' };
-const PETAL_BOX = { label: 'Inside the petal', note: 'Rounded cells with bright blue veins between them. Some have started to sag, and the floor is tilting.', color: '#5a4258' };
 // Questions that stay on offer until the player moves on.
 const FLORIST_ASK = [
   { label: 'Who’s the florist?', goto: 'florist' },
@@ -144,10 +140,10 @@ const IH_DATA = {
     old_leaf:  { name: 'Leaf cell', role: 'Bottom leaf of a bean', voice: 'plant', pulse: '#ff9ad0', sprites: { sheet: 'sprites/npc/old_leaf.png' } },
     root_hair: { name: 'Root hair', role: 'The bean\u2019s caller', voice: 'plant', pulse: '#ffb454', sprites: { sheet: 'sprites/npc/root_hair.png' } },
     baci:      { name: 'Baci', role: 'Clover\u2019s bacterium', voice: 'bacteria', pulse: '#7fe0ff', sprites: { sheet: 'sprites/npc/baci.png' } },
-    ines_florist: { name: 'Ines Marlow', role: 'Tomato grower, now a florist' },
-    petula:    { name: 'Petula', role: 'Petal cell, resigned', voice: 'plant', pulse: '#59c8ff' },
-    stan:      { name: 'Stan', role: 'Stem cell', voice: 'plant', pulse: '#ff9ad0' },
-    eileen:    { name: 'Eileen', role: 'Switches', voice: 'plant', pulse: '#ff6b4a' },
+    ines_florist: { name: 'Ines Marlow', role: 'Tomato grower, now a florist', sprites: { sheet: 'sprites/npc/ines_florist.png' } },
+    petula:    { name: 'Petula', role: 'Petal cell, resigned', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/petula.png' } },
+    stan:      { name: 'Stan', role: 'Stem cell', voice: 'plant', pulse: '#ff9ad0', sprites: { sheet: 'sprites/npc/stan.png' } },
+    eileen:    { name: 'Eileen', role: 'Switches', voice: 'plant', pulse: '#ff6b4a', sprites: { sheet: 'sprites/npc/eileen.png' } },
     translator:{ name: 'Translator', role: 'No speaker found', sprites: { sheet: 'sprites/npc/translator.png' } },
     translator_amber: { name: 'Translator', role: 'No speaker found', light: '#f6ad13', sprites: { sheet: 'sprites/npc/translator_amber.png' } },
   },
@@ -1398,10 +1394,10 @@ const IH_DATA = {
           },
         },
         shop: {
-          speaker: 'Bloom Service',
+          speaker: 'Bloom Service', sprites: { icon: 'sprites/object/ch3/shop.png' },
           nodes: {
             start: {
-              scene: { label: 'Bloom Service', note: 'A small flower shop with no fresh flowers in it. A thick steel door marked COLD ROOM, propped open with a brick.', color: '#4a4038' },
+              scene: 'sprites/scene/ch3/shop.png',
               text: [['', 'A small shop with a striped awning. Dot takes the hand brake with her, because it’s a brick. At the back of the shop is a thick steel door marked COLD ROOM.'],
                      ['dot', 'I’ll prop that open with the brick.\nI don’t trust a door that shuts by itself.'],
                      ['you', 'Won’t the van roll away?'],
@@ -1411,10 +1407,10 @@ const IH_DATA = {
           },
         },
         dropper: {
-          speaker: 'Eyedropper',
+          speaker: 'Eyedropper', sprites: { icon: 'sprites/object/ch3/eyedropper.png' },
           nodes: {
             start: {
-              scene: { label: 'Eyedropper', note: 'Your water drop, on the frilly edge of a blue petal that is slowly rolling shut.', color: '#2f3f5a' }, move: 'shrink', scale: -3,
+              scene: 'sprites/scene/ch3/eyedropper.png', move: 'shrink', scale: -3,
               text: [['', 'The machine hums between the buckets. The lights dim all the way down the street.'],
                      ['', 'The eyedropper comes down and sets your water drop on the frilly edge of a blue petal, which is slowly rolling shut.'],
                      ['dot', 'Elbows in.\nQuick as you like.']],
@@ -1423,7 +1419,7 @@ const IH_DATA = {
           },
         },
         arrive_petal: {
-          speaker: 'Petal',
+          speaker: 'Petal', sprites: { icon: 'sprites/object/ch3/petal.png' },
           nodes: {
             start: {
               text: [['', 'A wide hall of rounded cells, with veins of bright blue between them. Some cells still stand plump. Others have started to sag. The whole floor is tilting, very slowly, like a ship.'],
@@ -1433,7 +1429,7 @@ const IH_DATA = {
           },
         },
         arrive_stem: {
-          speaker: 'Stem',
+          speaker: 'Stem', sprites: { icon: 'sprites/object/ch3/stem.png' },
           nodes: {
             start: {
               text: [['', 'Tall, clear pipes with blue water streaming up them. The green cells beside them are plump and neat. Far below, the stem stops at one clean, slanting cut, and under that is only bucket.'],
@@ -1443,7 +1439,7 @@ const IH_DATA = {
           },
         },
         arrive_nucleus: {
-          speaker: 'Nucleus',
+          speaker: 'Nucleus', sprites: { icon: 'sprites/object/ch3/nucleus.png' },
           nodes: {
             start: {
               text: [['', 'A round, dim hall. Long threads are wound on spools from floor to ceiling, and nearly all of them are dark. One row glows red. A small, lumpy shape is working its way along it, and with every step another light comes on.'],
@@ -1453,10 +1449,10 @@ const IH_DATA = {
           },
         },
         ending: {
-          speaker: 'The carnations',
+          speaker: 'The carnations', sprites: { icon: 'sprites/object/ch3/carnations.png' },
           nodes: {
             start: {
-              scene: PETAL_BOX, scale: -4,
+              scene: 'sprites/scene/ch3/petal.png', scale: -4,
               text: [['', 'In the petal. The floor has nearly rolled shut. Petula has been listening.'],
                      ['dot', 'So it isn’t the dye.\nThe dye goes up the stem, and the stem’s having a lovely week.'],
                      ['dot', 'It’s the tomatoes.\nThey’re ripening, and ripening tomatoes give off ethylene.\nTo a tomato that means “hurry up.”\nTo a carnation it means “time to go.”']],
@@ -1484,7 +1480,7 @@ const IH_DATA = {
             first: { text: [['petula', 'Well.\nThat’s the whole job.']], next: 'buds', exitLabel: 'Goodbye, Petula.' },
             buds:  { text: [['petula', 'Tell the buds to check who it’s from.']], next: 'room', exitLabel: 'I’ll tell them.' },
             room: {
-              scene: COLD_BOX, move: 'grow', scale: 0,
+              scene: 'sprites/scene/ch3/cold_room.png', move: 'grow', scale: 0,
               text: [['', 'You ride a droplet off the edge of the petal and land in the cold room at full size.'],
                      ['ines_florist', 'Is it the dye?'],
                      ['you', 'It isn’t the dye.'],
@@ -1510,13 +1506,13 @@ const IH_DATA = {
               next: 'list', exitLabel: 'Write Ines a list.',
             },
             list: {
-              scene: { label: 'The checklist', note: 'TO KEEP A CARNATION, with four empty boxes.', color: '#5a4a34' },
+              scene: 'sprites/scene/ch3/checklist.png',
               type: 'terminal',
               text: 'TO KEEP A CARNATION\n\n[ ] Move the tomatoes out. Never store ripening fruit with flowers.\n[ ] Air the room, then turn it back down to nearly freezing.\n[ ] Take out the folded flowers. They give off ethylene too.\n[ ] Treat new carnations with an ethylene blocker before storing them.',
               next: 'later',
             },
             later: {
-              scene: { label: 'Two weeks later', note: 'Blue carnations, wide open. The tomatoes have a table of their own by the front window, with a sign.', color: '#3a4a6a' },
+              scene: 'sprites/scene/ch3/weeks_later.png',
               text: 'Two weeks later. The cold room is full of blue carnations, wide open. One bunch is boxed up for a wedding. The tomatoes have a table of their own by the front window, under a sign: NO ADMITTANCE TO FLOWERS. THEY KNOW WHAT THEY DID.',
               exitLabel: 'What did we learn?',
             },
@@ -1527,14 +1523,14 @@ const IH_DATA = {
           speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
           nodes: {
             start: {
-              scene: { label: 'The van, after dark', note: 'Halfway up a hill. The translator on the dashboard, with its little green light on. The form on your knee.', color: '#262c42' },
+              scene: 'sprites/scene/ch3/van_night.png',
               text: 'The van, after dark, halfway up a hill. The translator sits on the dashboard with its little green light on.\nThe form is on your knee: ANYTHING UNUSUAL?\nThe box now takes up most of the page.',
               options: [{ label: 'Write “No.”', goto: 'no' }, { label: 'Write “A petal asked for her job back.”', goto: 'petal' }],
             },
             no:    { text: [['dot', 'Nothing?\nThat’ll be a first.']], next: 'out', exitLabel: 'Put the pen down.' },
             petal: { text: [['dot', 'That’s not unusual.\nThat’s Thursday.']], next: 'out', exitLabel: 'Put the pen down.' },
-            out:   { text: 'The translator’s light goes out.', next: 'amber', auto: 2400 },
-            amber: { text: 'Then it comes back on.\nAmber.', next: 'guess', auto: 2200 },
+            out:   { scene: 'sprites/scene/ch3/van_night_dark.png', text: 'The translator’s light goes out.', next: 'amber', auto: 2400 },
+            amber: { scene: 'sprites/scene/ch3/van_night_amber.png', text: 'Then it comes back on.\nAmber.', next: 'guess', auto: 2200 },
             guess: { text: [['translator_amber', 'are [TRANSLATOR: farming? raising? growing?]']], signal: 'slow', glitch: 5, steady: 'are [TRANSLATOR:', next: 'settle', auto: 3400 },
             settle: { text: [['', 'The words flicker, and settle.'], ['translator_amber', 'are growing things.']], next: 'stall', auto: 3600 },
             stall: {
@@ -1549,7 +1545,7 @@ const IH_DATA = {
               next: 'open', exitLabel: 'Open it up.',
             },
             open: {
-              scene: { label: 'Inside the translator', note: 'No wires. It is packed to the corners with damp green moss, and pale roots run into every part of the case.', color: '#2a4030' },
+              scene: 'sprites/scene/ch3/moss.png',
               text: [['', 'She puts on her glasses, turns the translator over and unscrews the back.\nThere are no wires.\nIt is packed to the corners with damp green moss. Under the moss, pale threads run down into every part of the case.'],
                      ['you', 'Are those roots?'],
                      ['dot', 'Looks like it.'],
@@ -1591,7 +1587,7 @@ const IH_DATA = {
       locations: [
         {
           id: 'cold_room', label: 'Cold room', outside: true, scale: 0,
-          scene: COLD_BOX,
+          scene: 'sprites/scene/ch3/cold_room.png',
           info: 'The carnations at normal size, with Ines and a great many tomatoes.',
           map: { box: [330, 14, 130, 34] },
           enter: {
@@ -1600,7 +1596,7 @@ const IH_DATA = {
           },
           sources: {
             carnations: {
-              type: 'examination', speaker: 'The carnations', label: 'Look at the carnations',
+              type: 'examination', speaker: 'The carnations', sprites: { icon: 'sprites/object/ch3/carnations.png' }, label: 'Look at the carnations',
               nodes: {
                 start: {
                   text: 'Bucket after bucket of blue carnations.\nIt’s like walking in on a room full of people who have just stopped talking.',
@@ -1639,7 +1635,7 @@ const IH_DATA = {
               },
             },
             room: {
-              type: 'examination', speaker: 'The cold room', label: 'Look around the room',
+              type: 'examination', speaker: 'The cold room', sprites: { icon: 'sprites/object/ch3/crates.png' }, label: 'Look around the room',
               nodes: {
                 start: {
                   text: 'Steel shelves and buckets of blue carnations, hundreds of them, every flower shut. Crates are stacked to the ceiling along the back wall. A dial glows by the door.\nIt’s cool in here, but nobody needs a coat.',
@@ -1665,7 +1661,7 @@ const IH_DATA = {
         },
         {
           id: 'petal', label: 'Petal', scale: -4, arrive: 'arrive_petal', map: CARNATION_PETAL,
-          scene: PETAL_BOX,
+          scene: 'sprites/scene/ch3/petal.png',
           info: 'Petals are there to be noticed. When a flower’s work is done, signals tell the petals to stop.',
           deeper: { to: 'nucleus', x: 67, y: 44, label: 'Go deeper: nucleus', button: 'Go deeper' },
           sources: {
@@ -1737,7 +1733,7 @@ const IH_DATA = {
         {
           id: 'nucleus', parent: 'petal', label: 'Nucleus', scale: -5, arrive: 'arrive_nucleus',
           requires: { nodeVisited: 'petula.told' }, lockHint: 'That’s her private office.\nAsk her who told her to go first.',
-          scene: { label: 'Inside the nucleus', note: 'Long threads on spools, nearly all of them dark. One row glows red.', color: '#3a2a4a' },
+          scene: 'sprites/scene/ch3/nucleus.png',
           info: 'The nucleus keeps the cell’s instructions, called genes. Most stay switched off until a signal calls for them.',
           sources: {
             eileen: {
@@ -1771,7 +1767,7 @@ const IH_DATA = {
                 dark:   { text: [['', 'Nothing lights up. The label says HOW TO GROW A ROOT.'], ['dot', 'Every cell gets the full set.\nMost of it never comes up.']], fx: { color: '#8a7fa8', label: 'Gene reader: switched off' } },
                 row: {
                   text: [['', 'Red lights run all the way down it: CURL. SOFTEN. WILT.\nThe last one says MAKE MORE ETHYLENE.'], ['dot', 'So it passes it on.\nLike a chain letter.']],
-                  revealsClue: 'genes', fx: { color: '#ff4a3a', label: 'Gene reader: the whole row is on' },
+                  revealsClue: 'genes', fx: { color: '#ff4a3a', label: 'Gene reader: the whole row is on', picture: 'sprites/scene/ch3/nucleus_read.png' },
                 },
                 eileen: { text: [['', 'Nothing.'], ['eileen', 'I’m not a gene.\nI’m STAFF.']], fx: { color: '#e8d890', label: 'Gene reader: not a gene' } },
               },
@@ -1780,7 +1776,7 @@ const IH_DATA = {
         },
         {
           id: 'stem', label: 'Stem', scale: -4, arrive: 'arrive_stem', map: CARNATION_STEM,
-          scene: { label: 'Inside the stem', note: 'Clear pipes with blue water streaming up them. Far below, one clean, slanting cut.', color: '#2f5a3a' },
+          scene: 'sprites/scene/ch3/stem.png',
           info: 'A cut stem keeps drinking. Water runs up the same pipes it used when there were roots.',
           sources: {
             stan: {
@@ -1813,8 +1809,7 @@ const IH_DATA = {
           },
         },
       ],
-      mapLabel: 'Plant map: carnation',
-      mapOutline: ['M152 430H324L304 542H172Z', 'M155 450H321'],   // the bucket and its water
+      mapLabel: 'Plant map: carnation', mapImage: 'sprites/map/carnation.png',
       hints: {
         low:  'Somebody told those petals to go.\nFind out which way the message came in.',
         mid:  'Flowers don’t all quit on the same day by accident.\nWhat does everyone in that room have in common?',

@@ -915,7 +915,6 @@
     else for (let i = 0; i < 560; i += 28) svg += '<path d="M' + i + ' 0V556M0 ' + i + 'H476" stroke="#123846" fill="none"/>';
     svg += '<text class="map-title" x="14" y="26">' + escHtml(CASE.mapLabel) + (CASE.mapImage ? '' : ' (placeholder)') + '</text>';
     if (CASE.mapSoil) svg += '<path d="' + CASE.mapSoil + '" stroke="#59d9ff" stroke-dasharray="6 6"/>';
-    if (CASE.mapOutline) svg += CASE.mapOutline.map(d => '<path d="' + d + '" fill="none" stroke="#2b7890" stroke-width="2"/>').join('');
     CASE.locations.filter(l => l.map).forEach(loc => {
       const m = loc.map;
       if (m.box) {
