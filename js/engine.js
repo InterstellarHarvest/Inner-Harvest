@@ -73,7 +73,7 @@
       currentLocation: null,
       caseState: defaultCaseState(),
       completed: [],            // ids of cases finished through to "Continue"
-      results: [],              // { caseId, score, wrongGuesses } per solved case
+      results: [],              // { caseId, score, wrongGuesses, lines } per solved case
       totalScore: 0,
       tipsSeen: [],             // tutorial tips already shown
       rank: 0
@@ -165,7 +165,7 @@
   }
 
   // ── Screens ─────────────────────────────────────────────────────
-  // TITLE, CUTSCENE, INVESTIGATING, DIALOGUE, MAP, DIAGNOSING, SOLVED, TRAVEL, RANK_UP, VICTORY
+  // TITLE, CUTSCENE, INVESTIGATING, DIALOGUE, MAP, DIAGNOSING, SOLVED, RANK_UP, VICTORY
   let screen = 'TITLE';
   let moving = false;           // a scene transition is playing; clicks on the world wait
   const canAct = () => !moving && ['INVESTIGATING', 'DIALOGUE', 'MAP'].includes(screen);
@@ -190,7 +190,7 @@
       updateScene();
     }
   }
-  const caseTag = id => { const c = CASES[caseIndex(id)]; return c.tag || c.name; };
+  const caseTag = id => { const c = CASES[caseIndex(id)]; return (c.tag || c.name) + (/^Case/.test(c.tag || '') ? ' of ' + META.caseCount : ''); };
 
   // Clear whatever the right-hand panel was doing before drawing something new in it.
   let renderGen = 0;            // delayed dialogue steps check this before touching the panel
@@ -204,6 +204,7 @@
     activeSource = activeNode = null;
     headerFor = null;
     speakerBar.innerHTML = '';
+    closeRoute();
   }
   function renderInfo(html) {
     infoArea.innerHTML = html;
@@ -718,7 +719,8 @@
     if (!CASE) return;
     const loc = currentLocation(), live = canAct() && screen !== 'MAP' && !sceneBorrowed, parent = loc.parent && locationById(loc.parent);
     const outside = CASE.locations.find(l => l.outside);
-    $('location-path').innerHTML = [loc.outside ? null : outside, parent, loc].filter(Boolean)
+    if (ROUTE.isOpen()) $('location-path').textContent = 'On the road';
+    else $('location-path').innerHTML = [loc.outside ? null : outside, parent, loc].filter(Boolean)
       .map((l, i, all) => i < all.length - 1 ? '<span>' + escHtml(l.label) + ' › </span>' : escHtml(l.label)).join('');
     mapBtn.classList.toggle('off', !!loc.outside || !canUseMap());
     mapBtn.textContent = screen === 'MAP' ? 'Close map' : 'Map';
@@ -1144,6 +1146,7 @@
       [calm ? 'Nobody left annoyed' : 'Somebody left annoyed', calm ? CALM_POINTS : 0],
     ].filter(Boolean);
   }
+  const bestPossible = c => 100 + CLUE_POINTS + CALM_POINTS + EXTRA_POINTS * c.clues.filter(x => x.bonus).length;
   const caseScore = () => scoreLines().reduce((sum, line) => sum + line[1], 0);
 
   function solveCase() {
@@ -1152,7 +1155,7 @@
     // Replaying a case replaces its old score.
     const old = STATE.results.find(r => r.caseId === CASE.id);
     if (old) { STATE.totalScore -= old.score; STATE.results.splice(STATE.results.indexOf(old), 1); }
-    STATE.results.push({ caseId: CASE.id, score: score, wrongGuesses: cs.wrongGuesses });
+    STATE.results.push({ caseId: CASE.id, score: score, wrongGuesses: cs.wrongGuesses, lines: scoreLines() });
     STATE.totalScore += score;
     saveState();
     playEnding();
@@ -1175,13 +1178,34 @@
     setScreen('SOLVED');
     renderInfo(
       '<div class="info-header green">✓ Case Solved!</div>' +
-      '<div class="score-line">+' + STATE.results.find(r => r.caseId === CASE.id).score + ' points</div>' +
+      '<div class="score-line"><b id="tally">0</b> of ' + bestPossible(CASE) + ' points<span>Total ' + STATE.totalScore + '</span></div>' +
       '<div class="score-lines">' + scoreLines().map(([label, points]) => '<div' + (points ? '' : ' class="none"') + '><span>' + escHtml(label) + '</span><b>' +
         (points > 0 ? '+' : points < 0 ? '−' : '') + Math.abs(points) + '</b></div>').join('') + '</div>' +
       '<div class="info-body"><p class="explanation-title">' + escHtml(ex.title) + '</p><p>' + paragraphs(ex.body) + '</p></div>' +
       (ex.funFact ? '<div class="fun-fact-box"><div class="fun-fact-label">✨ Fun Fact</div>' + escHtml(ex.funFact) + '</div>' : '') +
       '<button class="retro-btn green" data-act="complete">Continue →</button>');
+    tallyScore();
   }
+
+  // The score adds up one line at a time. A click or a key finishes it at once, and players
+  // who turn motion off see it finished.
+  const TALLY_MS = 600;
+  let finishTally = null;
+  function tallyScore() {
+    const rows = Array.from(infoArea.querySelectorAll('.score-lines div')), points = scoreLines().map(l => l[1]), gen = renderGen;
+    let sum = 0, i = 0, timer = null;
+    const step = () => {
+      if (gen !== renderGen || !$('tally')) { finishTally = null; return; }
+      rows[i].classList.add('in');
+      sum += points[i];
+      $('tally').textContent = sum;
+      if (++i < rows.length) timer = setTimeout(step, TALLY_MS); else finishTally = null;
+    };
+    finishTally = () => { while (finishTally) { clearTimeout(timer); step(); } clearTimeout(timer); };
+    timer = setTimeout(step, TALLY_MS);
+    if (calm()) finishTally();
+  }
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function finishCase() {
     if (CASE.epilogue) playCutscene('cut_' + CASE.epilogue, completeCase); else completeCase();
@@ -1195,13 +1219,85 @@
     if (up) showRankUp(); else goToNextCase();
   }
 
-  function goToNextCase() {
-    const next = CASES[caseIndex(CASE.id) + 1];
-    if (!next) { showVictory(); return; }
+  // ── The road between cases ──────────────────────────────────────
+  // The scene side becomes the van's delivery map (js/route.js) and the next case's `drive`
+  // cutscene plays on the right while the van is moving. Stop 0 is the Bureau.
+  const ROUTE = window.IH_ROUTE, ROAD_SCALE = 3;
+  const spotsEl = $('route-spots'), cardEl = $('route-card');
+  let cardFor = null;
+  function closeRoute() { ROUTE.hide(); closePlace(); spotsEl.innerHTML = ''; }
+  // Places already visited can be pointed at (they light up) and clicked (a card about them
+  // opens; the same click, the x or Escape closes it), like the areas on a plant map.
+  function addPlaceButtons(from) {
+    spotsEl.innerHTML = CASES.slice(0, from + 1).map((c, i) => { const b = ROUTE.box(i);
+      return '<button data-act="place" data-arg="' + i + '" style="left:' + b.left + 'px;top:' + b.top + 'px;width:' + b.width + 'px;height:' + b.height + 'px" aria-label="' + escHtml(c.stop.place) + '"></button>'; }).join('');
+  }
+  ['pointerover', 'focusin'].forEach(e => spotsEl.addEventListener(e, ev => { const b = ev.target.closest('button'); if (b) ROUTE.lit(+b.dataset.arg); }));
+  ['pointerout', 'focusout'].forEach(e => spotsEl.addEventListener(e, () => ROUTE.lit(cardFor)));
+  function closePlace() { cardFor = null; cardEl.hidden = true; ROUTE.lit(null); }
+  function openPlace(arg) {
+    const i = +arg;
+    if (cardFor === i) { closePlace(); return; }
+    const c = CASES[i], r = STATE.results.find(x => x.caseId === c.id), below = ROUTE.box(i).top < 230;
+    cardFor = i;
+    ROUTE.lit(i);
+    cardEl.className = below ? 'low' : '';
+    cardEl.innerHTML = '<button class="card-x" data-act="place-close" aria-label="Close">x</button><div class="card-case">' + escHtml(c.tag) + '</div><div class="card-name">' + escHtml(c.name) + '</div>' +
+      '<p>' + escHtml(c.stop.after) + '</p>' + (r && r.lines ? '<div class="card-lines">' + r.lines.map(l => '<div><span>' + escHtml(l[0]) + '</span><b>' + (l[1] > 0 ? '+' : l[1] < 0 ? '−' : '') + Math.abs(l[1]) + '</b></div>').join('') +
+      '<div class="sum"><span>Score</span><b>' + r.score + '</b></div></div>' : '');
+    cardEl.hidden = false;
+  }
+  // Every stop on the map. Cases that aren't written yet show as a scrambled name and a "?".
+  function routePlaces(from, to) {
+    return CASES.map(c => c.stop.place).concat(META.laterStops).map((name, i) => {
+      const known = i <= from || i === to;
+      return { name: known ? name : scramble(name, i), known: known, done: i <= from };
+    });
+  }
+  // Zoom out to the map, then drive and talk. scene is what the van arrives at.
+  function takeTheRoad(from, to, tag, cutscene, ms, scene, onDone) {
+    const map = ROUTE.prepare({ from: from, to: to, places: routePlaces(from, to), tag: tag, ms: ms });
     leavePanel();
-    setScreen('TRAVEL');
-    renderInfo('<div class="info-header accent">Next Case</div><div class="info-body"><p>On the way to <b>' + escHtml(next.name) + '</b>.</p></div>');
-    FX.playFlash(META.accent, () => { if (screen === 'TRAVEL') enterCase(next.id); });
+    setScreen('CUTSCENE');
+    $('location-path').textContent = 'On the road';
+    renderInfo('');
+    moving = true;
+    const gen = renderGen;
+    FX.scaleTo(ROAD_SCALE, FX.MOVE_MS.grow);
+    FX.moveToCanvas(map, 'grow', ROUTE.spot(from), () => {
+      moving = false;
+      if (gen !== renderGen) return;
+      playCutscene(cutscene, () => {
+        const here = renderGen;
+        renderInfo('');
+        speakerBar.innerHTML = '';
+        ROUTE.whenThere(() => {
+          if (here !== renderGen) return;
+          FX.scaleTo(0, FX.MOVE_MS.shrink);
+          FX.moveTo(scene, 'shrink', Object.assign({ from: map }, ROUTE.spot(to)), () => { if (here === renderGen) onDone(); });
+          closeRoute();
+        });
+      });
+      ROUTE.show();
+      addPlaceButtons(from);
+      $('location-path').textContent = 'On the road';
+    });
+  }
+  const firstScene = c => c.cutscenes[c.intro].nodes.start.scene;
+
+  // After the newest case there is nowhere to go yet, so the van drives home (that case's `home`
+  // cutscene) and the final screen follows.
+  function goToNextCase() {
+    const at = caseIndex(CASE.id), next = CASES[at + 1];
+    if (!next) {
+      if (!CASE.cutscenes.home) { showVictory(); return; }
+      takeTheRoad(at, 0, ['No more deliveries', 'Going home'], 'cut_home', 7000, firstScene(CASES[0]), showVictory);
+      return;
+    }
+    enterCase(next.id, { hold: true });
+    $('location-name').textContent = CASE.name;
+    $('location-subtitle').textContent = '';
+    takeTheRoad(at, at + 1, [caseTag(next.id), next.name], 'cut_drive', 9000, firstScene(next), () => enterCase(next.id));
   }
 
   // ── Ranks ───────────────────────────────────────────────────────
@@ -1209,18 +1305,25 @@
   const badgeStyle = (rank, px) => 'width:' + px + 'px;height:' + px + 'px;background-image:url(' + META.badgeSheet + ');background-size:' +
     (px * META.ranks.length) + 'px ' + px + 'px;background-position:' + (-px * rank) + 'px 0';
 
+  function badgeRow(px) {
+    return '<div class="badge-row">' + META.ranks.map((r, i) => '<div class="badge-slot' + (i < STATE.rank ? ' earned' : i === STATE.rank ? ' newest' : '') +
+      '" title="' + escHtml(r.name) + '"><div class="hb-sprite" style="' + badgeStyle(i, px) + '"></div></div>').join('') + '</div>';
+  }
   function showRankUp() {
     leavePanel();
     setScreen('RANK_UP');
+    const rank = META.ranks[STATE.rank];
     renderInfo('<div class="rank-up">' +
       '<div class="rank-up-title">Rank Up!</div>' +
       '<canvas id="rankup-badge" class="badge-pixelate-canvas" width="512" height="512"></canvas>' +
-      '<div class="rank-up-name">' + escHtml(META.ranks[STATE.rank].name) + '</div>' +
+      '<div class="rank-reveal"><div class="rank-up-name" style="color:' + rank.color + '">' + escHtml(rank.name) + '</div>' +
+      '<div class="rank-up-line"><span>Dot:</span> ' + escHtml(rank.line) + '</div></div>' + badgeRow(48) +
       '<div class="rank-up-score">Score: ' + STATE.totalScore + '</div>' +
       '<button class="retro-btn accent" data-act="next">Continue →</button></div>');
-    const canvas = $('rankup-badge'), img = new Image();
+    const canvas = $('rankup-badge'), img = new Image(), gen = renderGen;
     img.onload = () => pixelateBadge(canvas, img, STATE.rank - 1, STATE.rank);
     img.src = META.badgeSheet;
+    setTimeout(() => { const el = gen === renderGen && infoArea.querySelector('.rank-up'); if (el) el.classList.add('shown'); }, 2600);
   }
 
   // The old badge breaks into bigger and bigger pixels, then the new one resolves.
@@ -1251,14 +1354,15 @@
     victoryScreen.innerHTML =
       '<canvas class="backdrop" width="960" height="640"></canvas>' +
       '<div class="victory-title">' + escHtml(META.ending.title) + '</div>' +
+      '<div class="victory-note">' + escHtml(META.ending.note) + '</div>' +
       '<div class="hb-sprite" style="' + badgeStyle(STATE.rank, 128) + '"></div>' +
       '<div class="victory-rank" style="color:' + rank.color + '">' + escHtml(STATE.playerName) + ' — ' + escHtml(rank.name) + '</div>' +
-      '<div class="victory-score">Total Score: ' + STATE.totalScore + '</div>' +
-      '<div class="victory-breakdown">' + CASES.map(c => {
+      '<div class="rank-up-line"><span>Dot:</span> ' + escHtml(rank.line) + '</div>' +
+      '<div class="final-table">' + CASES.map(c => {
         const r = STATE.results.find(x => x.caseId === c.id);
-        return r ? '<div class="victory-case-line">' + escHtml(c.name) + ' — ' + r.score + ' pts (' + (r.wrongGuesses ? r.wrongGuesses + ' wrong' : 'clean') + ')</div>' : '';
-      }).join('') + '</div>' +
-      '<div class="victory-best">Best: ' + bestScore() + '</div>' +
+        return r ? '<div><span>' + escHtml(c.tag) + '</span><span>' + escHtml(c.name) + '</span><b>' + r.score + (r.wrongGuesses ? '' : ' (clean)') + '</b></div>' : '';
+      }).join('') + '<div class="sum"><span></span><span>Total score</span><b>' + STATE.totalScore + '</b></div>' +
+      '<div class="best"><span></span><span>Best</span><b>' + bestScore() + '</b></div></div>' +
       '<button class="retro-btn accent" data-act="title">Return to Title</button>';
     FX.startBackdrop(victoryScreen.querySelector('.backdrop'));
   }
@@ -1448,7 +1552,7 @@
     'goto': id => renderNode(activeSource, id), 'hint': callForHint, 'hide-hint': hideHint,
     'map': toggleMap, 'area': pickArea, 'location': goToLocation, 'enter': enterPlant, 'tool': useTool,
     'diagnose': clickDiagnose, 'card': pickCard, 'slot': clickSlot, 'unknown': askAboutUnknown, 'submit': submitDiagnosis,
-    'complete': finishCase, 'next': goToNextCase,
+    'place': openPlace, 'place-close': closePlace, 'complete': finishCase, 'next': goToNextCase,
     'menu': () => caseMenuOpen() ? closeCaseMenu() : openCaseMenu(), 'jump': jumpToCase,
     'help': openHelp, 'help-close': closeHelp, 'help-tab': showHelpTab, 'teach-got': Teach.dismiss,
     'more': () => infoArea.scrollBy({ top: infoArea.clientHeight * 0.7, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
@@ -1461,6 +1565,7 @@
 
   game.addEventListener('click', e => {
     if (justDragged) return;
+    if (finishTally) finishTally();
     byKeyboard = e.detail === 0;
     const el = e.target.closest('[data-act]');
     if (caseMenuOpen() && !e.target.closest('#level-select, #menu-case')) closeCaseMenu();
@@ -1472,6 +1577,7 @@
     if (e.key === 'Escape') {
       if (helpOpen()) closeHelp();
       else if (Teach.isActive()) Teach.dismiss();
+      else if (cardFor !== null) closePlace();
       else if (screen === 'MAP') closeMap();
       else closeCaseMenu();
     } else if (e.key === 'Enter' && e.target === nameInput) startGame();
@@ -1480,6 +1586,7 @@
       byKeyboard = true;
       pickArea(e.target.closest('.map-area').dataset.arg);
     }
+    else if ((e.key === 'Enter' || e.key === ' ') && finishTally) finishTally();
     else if ((e.key === 'Enter' || e.key === ' ') && typing && !helpOpen() && !Teach.isActive()) {
       e.preventDefault();       // while text types, Enter or Space finishes it
       byKeyboard = true;

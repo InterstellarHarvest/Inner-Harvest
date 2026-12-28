@@ -16,6 +16,8 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `data/cases.js` | Cases, ranks, tips and other wording. The comments list every setting a case can use. |
 | `js/engine.js` | Game rules, dialogue, saving and screens |
 | `js/effects.js` | Placeholder scenes, travel and shrinking animations, the scale strip, and scene effects such as glow and water |
+| `js/route.js` | The delivery map between cases: the road, the stops, the places and the van |
+| `css/transitions.css` | Looks of the score, rank up, delivery map and final screens |
 | `css/style.css` | Layout and looks. The color palette is at the top. |
 | `index.html` | Page layout and handbook text |
 | `sprites/` | All pictures. See "Adding art" below. |
@@ -30,6 +32,9 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `sprites/npc/` | Everyone who speaks, people and cells | 96×96, or a 384×288 talking sheet |
 | `sprites/tool/` | Test tools | 96×96 |
 | `sprites/map/` | Plant maps, plus a `_lit` layer for each part that lights up | 238×278 |
+| `sprites/map/route.png` | The paper delivery map between cases | 240×266 |
+| `sprites/map/van.png` | The van on that map, shown at 1x | 80×48 |
+| `sprites/map/` | The places on it (`bureau`, `greenhouse`, `rooftop`), before and after side by side, 16 px apart | See `PLACES` in `js/route.js` |
 | `sprites/ui/` | Icons and badges | |
 
 File names are lowercase with underscores, no spaces, and use the names from the game: `gerald.png`,
@@ -40,6 +45,12 @@ character `sprites: { sheet: 'sprites/npc/name.png' }`. A sheet is one 96×96 po
 sheet laid out as in HHH: nine talking frames in the left three columns and the resting portrait
 at the top right. The engine reads the layout from the size, so no JSON file is needed.
 Anything without art keeps its labeled box.
+
+## Adding a case to the delivery map
+
+Give the case a `stop` (the place's name, and a line about how things turned out there) and a
+`drive` cutscene, which plays while the van is on the way. Take its place out of `laterStops`.
+After the newest case the van drives home, using that case's `home` cutscene.
 
 ## Notes
 
