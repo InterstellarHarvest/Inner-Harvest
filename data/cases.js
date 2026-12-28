@@ -923,10 +923,10 @@ const IH_DATA = {
           },
         },
         stairs: {
-          speaker: 'The stairs',
+          speaker: 'The stairs', sprites: { icon: 'sprites/object/ch2/stairs.png' },
           nodes: {
             start: {
-              scene: { label: 'The stairs', note: 'Far too many stairs. A sign on the lift says OUT OF ORDER SINCE 2041.', color: '#4a4038' },
+              scene: 'sprites/scene/ch2/stairs.png',
               text: [['', 'A stairwell in a very old tower. A sign on the lift says OUT OF ORDER SINCE 2041. Dot is on the landing with a flask. You are carrying the machine.'],
                      ['dot', 'The SAA told her eight weeks.\nTen floors. Lift with your knees.']],
               options: STAIRS_ASK,
