@@ -4146,15 +4146,13 @@ const IH_DATA = {
       },
       cure: {
         intro: 'That’s it, from the ceiling down.\nNow, what do we do for them?\nDon’t tell the Director yet.',
-        wrongOrder: 'Right three.\nWrong boxes.',
+        wrongOrder: 'Right two.\nWrong boxes.',
         hint: 'You’ve looked after a plant for us before.\nHe’s downstairs, and he’s got four new leaves.\nDo what we do for him.',
         cards: [
           { id: 'everyone', text: 'Everybody in the Bureau, with a can each.' },
           { id: 'hole',     text: 'A hole in the roof, back where it was.' },
-          { id: 'trickle',  text: 'A trickle, and no more until it’s dry.' },
           { id: 'sun',      text: 'A hot, sunny windowsill.' },
           { id: 'one',      text: 'One person, with one can.' },
-          { id: 'soak',     text: 'Ten years’ worth, all in one go.' },
           { id: 'rain',     text: 'The rainwater in Len’s bucket.' },
           { id: 'nobody',   text: 'Nobody. It says so on the sign.' },
         ],
@@ -4163,11 +4161,6 @@ const IH_DATA = {
             wrong: {
               hole: 'And when it doesn’t rain?\nWe can do better than a hole.',
               sun: 'It’s as dry as toast already.\nYou’d only be browning it.',
-            } },
-          { label: 'How much', accept: ['trickle'], otherwise: 'That isn’t an amount.\nHow much did your one little drop do?',
-            wrong: {
-              soak: 'One drop woke a whole frond.\nThat much would drown the lot.',
-              rain: 'That’s what to give it.\nI want to know how MUCH.',
             } },
           { label: 'Who looks after it', accept: ['one'], otherwise: 'That’s not a who.\nHow did we get “Gerald” right, in the end?',
             wrong: {

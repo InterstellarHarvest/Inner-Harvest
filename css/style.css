@@ -1348,7 +1348,6 @@ body {
 .board-four .slot-arrow { font-size: 18px; line-height: 15px; }
 #board.board-cure .slot { height: 66px; }
 .board-cure .slot-arrow { visibility: hidden; font-size: 0; line-height: 14px; height: 14px; }   /* treatments aren’t a chain */
-#board.board-cure.board-three .slot { height: 52px; padding: 2px 12px; }
 .board-solved { margin-bottom: 10px; padding: 6px 12px; border-left: 3px solid #4ade80; background: rgba(74,222,128,0.07); font-size: 18px; line-height: 1.05; color: #a9cdb8; }
 .board-solved p { margin-bottom: 5px; }
 .board-solved p:last-child { margin-bottom: 0; }
