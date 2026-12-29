@@ -107,7 +107,9 @@
     if (record(raw.remembered)) s.remembered = raw.remembered;
     for (const r of list(raw.results)) {
       if (record(r) && known(r.caseId) && !s.results.some(v => v.caseId === r.caseId)) {
-        s.results.push({ caseId: r.caseId, score: count(r.score), wrongGuesses: count(r.wrongGuesses), lines: list(r.lines) });
+        const lines = list(r.lines).filter(line => Array.isArray(line) &&
+          typeof line[0] === 'string' && Number.isSafeInteger(line[1]));
+        s.results.push({ caseId: r.caseId, score: count(r.score), wrongGuesses: count(r.wrongGuesses), lines });
         s.totalScore += count(r.score);
       }
     }
@@ -1935,6 +1937,7 @@
   function startOver() { resumePrompt.classList.add('hidden'); nameInput.focus(); }
 
   function returnToTitle() {
+    if (screen !== 'VICTORY') return;
     if (hiddenNext()) { lightsOut(); return; }
     const name = STATE.playerName;
     STATE = defaultState();
@@ -2132,7 +2135,7 @@
   }
 
   game.addEventListener('click', e => {
-    if (justDragged || (modal && !modal.contains(e.target))) return;
+    if (justDragged || e.target.closest('[inert], .overlay.hidden') || (modal && !modal.contains(e.target))) return;
     if (finishTally) finishTally();
     byKeyboard = e.detail === 0;
     const el = e.target.closest('[data-act]');

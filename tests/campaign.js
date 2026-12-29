@@ -23,7 +23,7 @@ async () => {
      'lettuce.we.moss lettuce.why.back.little canopy_probe.fronds canopy_sniffer.shut.green canopy_dye.water',
      'turnip.job.what_to.bottom', 'peas.job.in_what peas.gerald.fourth network_dye.follow']
   ];
-  const q = sel => [...document.querySelectorAll(sel)].find(e => !e.closest('.hidden') && e.getClientRects().length && getComputedStyle(e).visibility === 'visible');
+  const q = sel => [...document.querySelectorAll(sel)].find(e => !e.closest('.hidden, [inert]') && e.getClientRects().length && getComputedStyle(e).visibility === 'visible');
   const save = () => JSON.parse(localStorage.inner_harvest_save);
   const pause = () => new Promise(resolve => setTimeout(resolve, 5));
   async function until(selector) {
@@ -36,7 +36,7 @@ async () => {
       }
       if (q(selector)) return q(selector);
       if (!q('#action-area') && q('.dialogue-option')) {
-        const options = [...document.querySelectorAll('.dialogue-option')];
+        const options = [...document.querySelectorAll('.dialogue-option')].filter(e => !e.closest('[inert]'));
         (options.filter(e => !e.classList.contains('asked')).pop() || options.at(-1)).click();
       }
     }

@@ -136,5 +136,16 @@ function exercise() {
       }
     }
   }
+  solveCase();
+  const damaged = JSON.parse(JSON.stringify(STATE));
+  const result = damaged.results[0];
+  result.lines.push(null, ['bad', 'text'], {});
+  assert.deepEqual(decodeSave(damaged).results, STATE.results);
+  assert.equal(decodeSave({caseId: 'tomato'}), null);
+  moving = true;
+  STATE.caseState.hintUsed = false;
+  screen = 'INVESTIGATING';
+  callForHint();
+  assert.equal(STATE.caseState.hintUsed, false);
   console.log({sources, steps, tools, wins, misses});
 }

@@ -195,6 +195,18 @@ def campaign(page):
     title(page)
     scores = page.evaluate((TESTS / 'campaign.js').read_text())
     assert scores == [140, 145, 145, 180, 180, 180, 195], scores
+    title(page)
+    page.click('[data-act=resume]')
+    page.wait_for_selector('#victory-screen:not(.hidden)')
+    assert save(page)['totalScore'] == 1165
+    assert len(save(page)['completed']) == 7
+    page.click('[data-act=title]')
+    page.click('#begin-btn')
+    page.wait_for_selector('#dialogue-text')
+    fresh = save(page)
+    assert fresh['caseId'] == 'prologue' and fresh['totalScore'] == 0
+    assert not fresh['completed'] and not fresh['caseState']['slots']
+    assert page.evaluate("localStorage.inner_harvest_best") == '1165'
 
 
 def run(pw, name):
