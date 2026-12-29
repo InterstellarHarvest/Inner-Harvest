@@ -103,7 +103,7 @@ window.IH_MANNERS = {
       rude: ['Maybe nobody wants to talk to you.', 'Your opinion is important to us.\nPlease HOLD it.', 3],
       more: [['You’re a hair with a phone.', 'I AM the phone.'],
              ['Wrong number, obviously.', 'This call may be recorded for training purposes.\nYOURS.']],
-      annoyed: 'All of our root hairs are busy.\nYou are number nine million in the queue.',
+      annoyed: 'Every root hair is busy.\nYou are number nine million in the queue.',
       shut: 'Beep.\nBeep.\nBeep.',
       sorry: ['I’m sorry. I’ll stay on the line.', 'Thank you for your patience.\nYou’re through to the root hair.\nHello.'],
     },
@@ -163,7 +163,7 @@ window.IH_MANNERS = {
       more: [['Do you have a manager?', 'I have a STEM.\nGood luck.'],
              ['I’ve had faster sugar from a rock.', 'Rock candy is a DIFFERENT DEPARTMENT.\nGoodbye.']],
       annoyed: 'Your question has been noted.\nIt has been noted in PENCIL.',
-      shut: 'You’ve reached sugar dispatch.\nWe are open to everybody.\nExcept YOU.',
+      shut: 'You’ve reached sugar dispatch.\nI am open to everybody.\nExcept YOU.',
       sorry: ['I’m sorry. Five stars.', 'FIVE?\nI’ve never had five.\nI’m having it framed.'],
     },
     rhizo: {
