@@ -6,6 +6,7 @@
   'use strict';
 
   const FX = window.IH_FX;
+  FX.setGate(rule => !!CASE && meetsRequirements(rule));     // for effects that wait for a clue
   const META = IH_DATA.meta;
   const CASES = IH_DATA.cases;
 
@@ -651,14 +652,20 @@
       sceneBorrowed = true; moving = true;
       renderInfo(''); speakerBar.innerHTML = ''; headerFor = null;
       updateScene();
-      if (scale !== null) FX.scaleTo(scale, FX.MOVE_MS[node.move || 'cut']);
-      FX.moveTo(node.scene, node.move || 'cut', spotOf(currentLocation()), () => {
+      if (scale !== null) setTimeout(() => { if (gen === renderGen) FX.scaleTo(scale, FX.MOVE_MS[node.move || 'cut']); }, node.windup ? node.windup.ms : 0);
+      const go = () => FX.moveTo(node.scene, node.move || 'cut', Object.assign({ cue: node.cue }, spotOf(currentLocation())), () => {
         moving = false;
         if (gen !== renderGen) return;
         if (node.sceneFx) FX.setSceneFx(node.sceneFx);
         showNode(key, nodeId, src, node);
       });
+      // Something happens in the old picture first, such as the machine starting up.
+      if (node.windup && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        FX.cue(node.windup.cue);
+        setTimeout(() => { if (gen === renderGen) go(); }, node.windup.ms);
+      } else go();
     } else {
+      if (node.cue) FX.cue(node.cue);
       if (node.sceneFx) { sceneBorrowed = true; FX.setSceneFx(node.sceneFx); }   // back to the location's own effects afterwards
       showNode(key, nodeId, src, node);
     }
@@ -688,6 +695,7 @@
     const breakFrom = node.steady ? Array.from(last.slice(0, last.indexOf(node.steady) + node.steady.length)).length : 0;
     const done = () => {
       stopTalkAnim();
+      if (node.cueAfter) FX.cue(node.cueAfter);
       if (node.sceneFxAfter) { sceneBorrowed = true; FX.setSceneFx(node.sceneFxAfter); }   // once the words are out
       if (node.glitch) startGlitch(target, last, node.glitch, breakFrom);
       $('dialogue-after').hidden = false;
@@ -774,18 +782,22 @@
   }
   // A test shows its own picture of the result, a gauge, a compass or a counter (any can go over a picture), or else a color wash, and a line saying what happens.
   function showTestEffect(fx) {
-    const el = $('scene-test'), dial = fx.gauge !== undefined || fx.needle !== undefined;
+    hideTestEffect();
+    const el = $('scene-test'), key = fx.live || FX.liveKey(fx.picture), moves = FX.hasLive(key), dial = fx.gauge !== undefined || fx.needle !== undefined;
     el.style.setProperty('--fx', fx.color);
-    el.innerHTML = (fx.picture ? '<img src="' + escHtml(fx.picture) + '" alt="">' : !dial && fx.count === undefined ? '<i></i>' : '') +
+    el.innerHTML = (fx.picture ? '<img src="' + escHtml(fx.picture) + '" alt="">' : !dial && fx.count === undefined && !fx.live ? '<i></i>' : '') +
+      (moves ? '<canvas class="live" width="240" height="266"></canvas>' : '') +
       (dial ? '<canvas width="36" height="36"></canvas>' : fx.count !== undefined ? '<div class="counter"></div>' : '') + '<b' + (fx.labelHigh ? ' class="high"' : '') + '>' + escHtml(fx.label) + '</b>';
     if (fx.rise) ['--rise-from', '--rise-to'].forEach((v, i) => el.firstChild.style.setProperty(v, fx.rise[i] + '%'));
     if (fx.across) { el.firstChild.className = 'across'; el.firstChild.style.setProperty(fx.across === 'right' ? '--right-from' : '--left-from', '100%'); }
     el.classList.add('on');
-    if (fx.gauge !== undefined) FX.swingGauge(el.querySelector('canvas'), fx.gauge, fx.gaugeFrom);
-    if (fx.needle !== undefined) FX.swingNeedle(el.querySelector('canvas'), fx.needle);
+    if (moves) resultLive = FX.playResult(el.querySelector('canvas.live'), fx.picture, fx.live, fx.live ? 0 : 1600);
+    if (fx.gauge !== undefined) FX.swingGauge(el.querySelector('canvas:not(.live)'), fx.gauge, fx.gaugeFrom, fx.gaugeEnd);
+    if (fx.needle !== undefined) FX.swingNeedle(el.querySelector('canvas:not(.live)'), fx.needle);
     if (fx.count !== undefined) FX.runCounter(el.querySelector('.counter'), fx.count);
   }
-  function hideTestEffect() { $('scene-test').classList.remove('on'); }
+  let resultLive = null;
+  function hideTestEffect() { $('scene-test').classList.remove('on'); if (resultLive) resultLive.stop(); resultLive = null; $('scene-test').querySelectorAll('canvas.live').forEach(c => c.remove()); }
 
   // ── Action buttons ──────────────────────────────────────────────
   function updateActionButtons() {
