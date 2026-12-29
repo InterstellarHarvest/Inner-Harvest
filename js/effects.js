@@ -135,16 +135,17 @@ window.IH_FX = (function () {
     if (moveRAF) cancelAnimationFrame(moveRAF);
     const old = o.from ? copy(o.from) : grab(sceneImg.classList.contains('loaded') ? sceneImg : null, mode === 'slow');
     const pic = new Image();
-    pic.onload = pic.onerror = () => {
+    pic.onload = pic.onerror = () => LIVE.ready(src, IH_LIVE_FX[liveKey(src)] || []).then(() => {
       if (gen !== moveGen) return;
       const next = grab(pic), how = reduceMotion() ? 'cut' : mode;
       stopAmbient(); stopLiving();
       if (how !== 'slow') live.stop();
       $('scene-live').style.zIndex = how === 'slow' ? 13 : '';       // the lantern goes on flickering over the change
-      if (!reduceMotion()) LIVE.firstFrame(next.getContext('2d'), src, IH_LIVE_FX[liveKey(src)] || [], o.cue);
+      if (!reduceMotion()) LIVE.firstFrame(next.getContext('2d'), src, IH_LIVE_FX[liveKey(src)] || [], o.cue, r => gate(r));
+      if (how === 'slow') live.over(moveCvs);
       run(old, next, how, o, gen, () => { $('scene-live').style.zIndex = ''; if (how === 'slow') live.stop(); playLive(src, o.cue); moveCvs.style.display = 'none'; onDone(); });
       setScene(scene);
-    };
+    });
     pic.src = src;
   }
 

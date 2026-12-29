@@ -69,30 +69,28 @@ const OAK_ROOT = {
   paths: ['M58 404L66 396L74 390L128 368L196 350L284 350L344 370L404 392L412 398L418 404L402 426L384 442L250 514L246 516L230 516L226 514L132 464L68 422Z'],
 };
 const MOSS_TOP = {
-  label: [18, 76], line: '132,170 40,84', pin: [250, 214],
-  paths: ['M96 310C70 214 126 116 238 112S408 214 382 310Z'],
+  lit: 'sprites/map/moss_leaf_lit.png', label: [18, 76], line: '118,128 40,84', pin: [248, 176],
+  paths: ['M88 157L118 128L150 104L183 90L207 84L219 68L249 58L267 72L279 88L285 105L306 98L343 114L385 136L384 160L370 190L335 212H150L115 204L88 172Z'],
 };
 const MOSS_ROOT = {
-  label: [18, 430], line: '150,404 74,426', pin: [250, 420],
-  paths: ['M112 342H366L346 420L318 512L280 440L238 532L198 440L162 512L132 420Z'],
+  lit: 'sprites/map/moss_root_lit.png', label: [340, 546], line: '314,517 336,538', pin: [239, 340],
+  paths: ['M160 212H314V290L340 293L400 288V340L394 402L390 452L370 470L316 518L250 508L205 512L160 502L120 480L100 520L80 516L66 458L56 402L66 310L110 294L160 290Z'],
 };
-// The hidden case's pictures. None is painted yet, so each is a labeled box; put its path here when it is.
-const soon = (name, label, note, color) => ({ label, note, color, name: 'ch6/' + name });
 const CH6 = {
-  dock:       soon('dock', 'The dock wall', 'By day. Twelve translators on twelve hooks, lights off. Pale threads climb the bricks.', '#4a4038'),
-  dock_night: soon('dock_night', 'The dock wall', 'Three in the morning. Twelve translators on twelve hooks.', '#14182a'),
-  office:     soon('office', 'The Director’s office', 'New carpet, a trophy case, and a brown clump of moss on a velvet cushion.', '#5a3a3a'),
-  eyedropper: soon('eyedropper', 'Eyedropper', 'One drop falls on the very top of the brown clump.', '#4a3a2c'),
-  canopy:     soon('canopy', 'Canopy', 'A forest of glass fronds, brown and rolled up tight. One is open and green.', '#4a4430'),
-  roots:      soon('roots', 'Roots', 'Pale roots go through the cushion, the shelf and the wall, beside an old brown stain.', '#3a2c28'),
-  network:    soon('network', 'Network', 'Dark threads twisted in threes, in every direction.', '#1c2230'),
-  can:        soon('can', 'The can', 'Two hands on one watering can, over a dry brown clump.', '#5a3a3a'),
-  waking:     soon('waking', 'The waking', 'The same clump, open and green from top to bottom.', '#2f5a3a'),
-  checklist:  soon('checklist', 'Checklist', 'To wake a guest.', '#50483a'),
-  shed:       soon('shed', 'The shed', 'A telephone tied to an old loudspeaker with a scarf, under a dish full of stars.', '#1c2440'),
-  front_desk: soon('front_desk', 'The front desk', 'Gerald and the moss, sharing a lamp, a sign and a plate of biscuits.', '#4a3826'),
-  slip:       soon('slip', 'The oldest slip', '“Hello.” Said by: Cabbage. Nobody.', '#6a5c44'),
-  station_hayes: soon('station_hayes', 'Station Hayes', 'A strange ship docked at the end of a long bridge.', '#0e1428'),
+  dock: 'sprites/scene/ch6/dock.png',
+  dock_night: 'sprites/scene/ch6/dock_night.png',
+  office: 'sprites/scene/ch6/office.png',
+  eyedropper: 'sprites/scene/ch6/eyedropper.png',
+  canopy: 'sprites/scene/ch6/canopy.png',
+  roots: 'sprites/scene/ch6/roots.png',
+  network: 'sprites/scene/ch6/network.png',
+  can: 'sprites/scene/ch6/can.png',
+  waking: 'sprites/scene/ch6/waking.png',
+  checklist: 'sprites/scene/ch6/checklist.png',
+  shed: 'sprites/scene/ch6/shed.png',
+  front_desk: 'sprites/scene/ch6/front_desk.png',
+  slip: 'sprites/scene/ch6/slip.png',
+  station_hayes: 'sprites/scene/ch6/station_hayes.png',
 };
 const MOSS_ASK = [
   { label: 'We haven’t gone anywhere.', goto: 'moved' },
@@ -238,12 +236,12 @@ const IH_DATA = {
     translator:{ name: 'Translator', role: 'No speaker found', sprites: { sheet: 'sprites/npc/translator.png' } },
     translator_amber: { name: 'Translator', role: 'No speaker found', light: '#f6ad13', sprites: { sheet: 'sprites/npc/translator_amber.png' } },
     // Three parts of one living thing. They are the only ones in the game who say “we.”
-    lettuce:   { name: 'Lettuce', role: 'Canopy', voice: 'plant', pulse: '#ff7ab8' },
-    turnip:    { name: 'Turnip', role: 'Roots', voice: 'plant', pulse: '#59c8ff' },
-    peas:      { name: 'Peas', role: 'Network', voice: 'plant', pulse: '#ffb454' },
-    unsure:    { name: 'Leaf? Lid? Lettuce?', role: 'Translator isn’t sure', portrait: 'Lettuce', voice: 'plant', pulse: '#ff7ab8' },
+    lettuce:   { name: 'Lettuce', role: 'Canopy', voice: 'plant', pulse: '#ff7ab8', sprites: { sheet: 'sprites/npc/lettuce.png' } },
+    turnip:    { name: 'Turnip', role: 'Roots', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/turnip.png' } },
+    peas:      { name: 'Peas', role: 'Network', voice: 'plant', pulse: '#ffb454', sprites: { sheet: 'sprites/npc/peas.png' } },
+    unsure:    { name: 'Leaf? Lid? Lettuce?', role: 'Translator isn’t sure', voice: 'plant', pulse: '#ff7ab8', sprites: { sheet: 'sprites/npc/lettuce.png' } },
     chorus:    { name: 'Every translator', role: 'In the building', voice: 'plant', light: '#22b8d6', sprites: { sheet: 'sprites/npc/translator_teal.png' } },
-    hq:        { name: 'Station Hayes', role: 'Incoming message', portrait: 'Station Hayes' },
+    hq:        { name: 'Station Hayes', role: 'Incoming message', sprites: { sheet: 'sprites/object/ch6/station_hayes.png' } },
     translator_teal: { name: 'Translator', role: 'No speaker found', light: '#22b8d6', sprites: { sheet: 'sprites/npc/translator_teal.png' } },
   },
 
@@ -3333,7 +3331,7 @@ const IH_DATA = {
             blink:  { cue: 'blink', text: 'They blink three times, all together.', next: 'out', auto: 2600 },
             out:    { cue: 'out', text: 'Then they go out, one by one, down the whole length of the dock.', next: 'yours', auto: 4200 },
             yours:  { text: 'Yours is last.', next: 'kettle', auto: 2400 },
-            kettle: { text: 'Somewhere in the dark, a kettle clicks off.', next: 'dot', auto: 2400 },
+            kettle: { cue: 'click', text: 'Somewhere in the dark, a kettle clicks off.', next: 'dot', auto: 2400 },
             dot:    { text: [['dot', '...\nWell.\nThat’s a first.']], exitLabel: 'Continue' },
           },
         },
@@ -3374,7 +3372,7 @@ const IH_DATA = {
           },
         },
         dropper: {
-          speaker: 'Eyedropper', portrait: 'Eyedropper',
+          speaker: 'Eyedropper', sprites: { icon: 'sprites/object/ch6/eyedropper.png' },
           nodes: {
             start: {
               text: [['', 'The machine hums. The lights dim. Dot comes up the stairs with the eyedropper, and Halloway throws both arms across the case.'],
@@ -3394,7 +3392,7 @@ const IH_DATA = {
           },
         },
         arrive_canopy: {
-          speaker: 'Canopy', portrait: 'Canopy',
+          speaker: 'Canopy', sprites: { icon: 'sprites/object/ch6/canopy.png' },
           nodes: {
             start: {
               text: 'From outside it was moss. From in here it’s a forest of glass. Hundreds of tall, clear fronds stand in every direction, each rolled up as tight as an umbrella and brown with dust. Nothing moves. Nothing hums. Your translator is dark.',
@@ -3413,7 +3411,7 @@ const IH_DATA = {
           },
         },
         arrive_roots: {
-          speaker: 'Roots', portrait: 'Roots',
+          speaker: 'Roots', sprites: { icon: 'sprites/object/ch6/roots.png' },
           nodes: {
             start: {
               text: [['', 'There’s no water to ride down on, so you climb. Thick, pale roots grip the velvet like fingers. They’ve gone right through the cushion, through the shelf and into the wall, along the edge of the brown stain. Far below, where the wall goes dark, you can just make out twelve hooks.'],
@@ -3423,7 +3421,7 @@ const IH_DATA = {
           },
         },
         arrive_network: {
-          speaker: 'Network', portrait: 'Network',
+          speaker: 'Network', sprites: { icon: 'sprites/object/ch6/network.png' },
           nodes: {
             start: {
               text: [['', 'A web, in every direction. Thousands of threads twist together in threes, from the leaves down to the roots and back again, and every one of them is dark.'],
@@ -3435,7 +3433,7 @@ const IH_DATA = {
         },
         // The odd moment. It plays in the network as soon as the player has both clues it needs.
         names: {
-          speaker: 'The network', portrait: 'Network', place: 'Director’s office › Roots › Network',
+          speaker: 'The network', sprites: { icon: 'sprites/object/ch6/network.png' }, place: 'Director’s office › Roots › Network',
           nodes: {
             start: {
               scene: CH6.network, scale: -5,
@@ -3467,7 +3465,7 @@ const IH_DATA = {
           },
         },
         ending: {
-          speaker: 'The moss', portrait: 'The moss',
+          speaker: 'The moss', sprites: { icon: 'sprites/object/ch6/moss_dry.png', later: { step: 'cut_ending.waking', icon: 'sprites/object/ch6/moss.png' } },
           nodes: {
             start: {
               scene: CH6.network, scale: -5,
@@ -3493,10 +3491,10 @@ const IH_DATA = {
             minding: { text: [['peas', 'It was yours, dear.\nWe were only minding it.']], next: 'ride', exitLabel: 'Take the drop.' },
             hurry:   { text: [['peas', 'There’s no hurry.\nThere never is.']], next: 'ride', exitLabel: 'Take the drop.' },
             ride: {
-              scene: CH6.canopy, move: 'wobble', scale: -4, cue: 'frond',
+              scene: CH6.canopy, move: 'wobble', scale: -4,
               text: 'You ride the drop up through the canopy.', next: 'rolls', auto: 1800,
             },
-            rolls: { cue: '-frond', text: 'Behind you, the one green frond rolls itself up again, neatly, from the tip. On your suit, the teal light goes out.', next: 'office' },
+            rolls: { cue: 'roll', text: 'Behind you, the one green frond rolls itself up again, neatly, from the tip. On your suit, the teal light goes out.', next: 'office' },
             office: {
               scene: CH6.office, move: 'grow', scale: 0,
               text: [['', 'You’re standing in the office at full size, slightly blue. Halloway takes her hand off her eyes.'],
@@ -3530,9 +3528,9 @@ const IH_DATA = {
             },
             pour:    { scene: CH6.can, text: 'They pour it together. It’s only a trickle. Halloway doesn’t breathe.', next: 'nothing', auto: 2600 },
             nothing: { text: 'Nothing happens.', next: 'frond', auto: 3200 },
-            frond:   { text: 'One frond unrolls.', next: 'waking', auto: 1800 },
+            frond:   { cue: 'one', text: 'One frond unrolls.', next: 'waking', auto: 1800 },
             waking: {
-              scene: CH6.waking, move: 'slow',
+              scene: CH6.waking, move: 'slow', cue: 'unroll',
               text: 'Then the one next to it. Then all of them, from the top down, as fast as people standing up to clap. The brown goes green. Under the velvet, something pale stretches out and takes hold of the wall.',
               next: 'lights',
             },
@@ -3572,7 +3570,7 @@ const IH_DATA = {
                      ['radio', 'Beans are growing.\nCorn is growing.\nWe have a caller.']],
               options: [{ label: '“Yes.”', goto: 'loud' }, { label: '“Yes. You may.”', goto: 'loud' }, { label: '“Hello. We heard you, too. Yes.”', goto: 'loud' }],
             },
-            loud:  { place: 'Cornfield', text: [['husk', '(as loud as he can) THEY SAID YES!']], next: 'five' },
+            loud:  { place: 'Cornfield', cue: 'loud', text: [['husk', '(as loud as he can) THEY SAID YES!']], next: 'five' },
             five:  { place: 'Cornfield', text: 'Five seconds go by.', next: 'five_more', auto: 5000 },
             five_more: { scene: CH6.waking, text: 'Then five more. Back in the Director’s office, everybody is standing around the moss with their coats on.', next: 'teal', auto: 5000 },
             teal:  { cue: 'answer', text: 'It turns the brightest teal you’ve ever seen.', next: 'answered', auto: 2600 },
@@ -3649,12 +3647,12 @@ const IH_DATA = {
           info: 'The trophy case at normal size, with Halloway in front of it.',
           map: { box: [288, 14, 176, 34] },
           enter: {
-            to: 'canopy', x: 50, y: 56, label: 'Moss: go inside', button: 'Shrink device', cutscene: 'dropper',
+            to: 'canopy', x: 49, y: 52, label: 'Moss: go inside', button: 'Shrink device', cutscene: 'dropper',
             requires: { nodeVisited: 'halloway.start' }, warn: 'She’s in front of it for a reason.\nFind out what it is.',
           },
           sources: {
             case: {
-              type: 'examination', speaker: 'The trophy case', portrait: 'Trophy case', label: 'Look at the trophy case',
+              type: 'examination', speaker: 'The trophy case', sprites: { icon: 'sprites/object/ch6/trophy_case.png' }, label: 'Look at the trophy case',
               nodes: {
                 start: {
                   text: 'New carpet, clean windows, fresh paint. A trophy case fills one wall. In the middle of it, on a velvet cushion, sits the clump. The sign says PROPRIETARY. DO NOT WATER. The lock has been taken off, by order.',
@@ -3671,7 +3669,7 @@ const IH_DATA = {
               },
             },
             translator: {
-              type: 'examination', speaker: 'Your translator', portrait: 'Translator, dried out', label: 'Look at your translator',
+              type: 'examination', speaker: 'Your translator', sprites: { icon: 'sprites/object/ch6/translator_dry.png' }, label: 'Look at your translator',
               nodes: {
                 start: {
                   text: 'It’s very light. You hadn’t noticed it used to weigh something.',
@@ -3816,7 +3814,7 @@ const IH_DATA = {
           id: 'root', label: 'Roots', scale: -4, arrive: 'arrive_roots', map: MOSS_ROOT,
           scene: CH6.roots,
           info: 'Real mosses have no true roots, only fine threads that hold on. These are thicker than that, and they go a long way.',
-          deeper: { to: 'network', x: 75, y: 33, label: 'Go deeper: the network', button: 'Go deeper' },
+          deeper: { to: 'network', x: 74, y: 28, label: 'Go deeper: the network', button: 'Go deeper' },
           sources: {
             turnip: {
               type: 'conversation', who: 'turnip', label: 'Talk to the biggest root', temper: 'patient',
@@ -3923,7 +3921,7 @@ const IH_DATA = {
           },
         },
       ],
-      mapLabel: 'Plant map: moss', mapSoil: 'M0 326H476',
+      mapLabel: 'Plant map: moss', mapImage: 'sprites/map/moss.png',
       hints: {
         low:  'Everybody got ready for a visitor last week.\nFind out what got done.',
         mid:  'Something’s been looking after that moss for ten years.\nIt wasn’t any of us.',

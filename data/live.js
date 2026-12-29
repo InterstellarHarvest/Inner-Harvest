@@ -31,10 +31,19 @@ const SUGAR_DRIPS = { kind: 'drips', every: 2.6, color: '#5f8ff0', points: [[93,
 // The rug: the slips nearest you first, then away from you, off the rug and under the desk.
 const RUG_ROWS = [[21, 234, 199, 23], [32, 202, 177, 20], [43, 174, 155, 17], [51, 150, 139, 15], [58, 130, 125, 14], [64, 113, 112, 12], [70, 98, 99, 11], [75, 86, 89, 10], [84, 69, 74, 8], [84, 62, 74, 7], [84, 55, 74, 7], [84, 50, 74, 5], [84, 43, 74, 7]];
 
-// The hidden case: the lights of the twelve translators (yours is the last), and the round the drop makes in the network.
+// The hidden case: the lights of the twelve translators (yours is the last), and the round the drop makes from knot to knot.
 const TEAL = '#16c9b0';
-const HOOKS = [92, 186].flatMap(y => [0, 1, 2, 3, 4, 5].map(i => [30 + i * 36, y]));
-const ROUND = [[120, 82], [172, 132], [150, 194], [90, 194], [68, 132]];
+const HOOKS = [114, 169].flatMap(y => [34, 69, 103, 138, 172, 207].map(x => [x, y]));
+const DROP_ART = { kind: 'carry', picture: 'sprites/object/ch6/drop.png', color: '#4f9ff0' };
+const ROUND = [[120, 68], [153, 79], [179, 100], [185, 133], [177, 165], [152, 184], [120, 192], [87, 184], [62, 165], [51, 133], [60, 100], [86, 79]];
+const FROND = { kind: 'unroll', mask: 'frond', patch: 'frond_air', also: 'canopy_puddle', x: 68, flat: 142, tint: '#9a6a42' };
+// Dot's pencil: Z, E, L, ', K, E, T, H in single strokes, each letter from its own left edge.
+const LETTERS = [[0, [[[0, 0], [9, 0], [0, 13], [9, 13]]]], [14, [[[0, 0], [0, 13], [8, 13]], [[8, 0], [0, 0]], [[0, 6], [6, 6]]]], [27, [[[0, 0], [0, 13], [8, 13]]]], [38, [[[1, 0], [0, 4]]]],
+  [43, [[[0, 0], [0, 13]], [[8, 0], [0, 7], [8, 13]]]], [56, [[[0, 0], [0, 13], [8, 13]], [[8, 0], [0, 0]], [[0, 6], [6, 6]]]], [68, [[[0, 0], [10, 0]], [[5, 0], [5, 13]]]], [83, [[[0, 0], [0, 13]], [[9, 0], [9, 13]], [[0, 7], [9, 6]]]]];
+const NAME = LETTERS.flatMap(([left, lines], i) => lines.map(line => line.map(([x, y]) => [74 + left + x, 180 + y + [0, 1, 0, 0, 1, 0, 0, 1][i]])));
+
+// The old loudspeaker's horn, which shakes when Husk shouts.
+const HORN = [[[151, 88], [172, 92], [188, 105], [198, 125], [198, 148], [190, 164], [176, 176], [158, 182], [140, 180], [124, 170], [111, 152], [106, 130], [112, 108], [128, 94]]];
 
 const IH_LIVE_FX = {
   // ── Prologue ──
@@ -165,28 +174,60 @@ const IH_LIVE_FX = {
   'ch5/next_spring': [{ kind: 'clouds', clouds: 'spring_clouds', patch: 'spring_air', speed: 2.2 }, { kind: 'sway', box: [22, 62, 110, 116], mask: 'oak_leaves', patch: 'oak_leaves_air', amp: 2.6, period: 4.2, top: true }, { kind: 'steam', x: 166, y: 176, h: 26, color: '#ffffff', max: 0.8 }],
 
   // ── The hidden case ──
-  // Its pictures aren't painted yet. These places fit the prompts, and need checking against the art.
+  // Still on purpose: the checklist, the dry moss, the brown fronds and the roots. They look dead, and that is the case.
   'ch6/dock_night': [
+    { kind: 'steam', x: 172, y: 185, h: 24, color: '#8c94c4', max: 0.5, until: 'click' },
     { kind: 'lights', points: HOOKS, color: TEAL, until: 'blink' },
     { kind: 'lights', points: HOOKS, color: TEAL, blinks: 3, cue: 'blink', until: 'out' },
-    { kind: 'lights', points: HOOKS, color: TEAL, off: 0.42, cue: 'out' },
+    { kind: 'lights', points: HOOKS, color: TEAL, off: 0.28, cue: 'out' },
   ],
   'ch6/dock': [{ kind: 'lights', points: HOOKS, color: TEAL, on: 0.42, cue: 'on' }],
+  'ch6/office': [{ kind: 'motes', area: [34, 66, 66, 204], count: 16, color: '#ffe0a8', vy: 3, vx: 1, drift: 3, max: 0.8 }, { kind: 'glint', points: [[91, 78], [148, 78], [104, 171]], every: 5 }],
   'ch6/eyedropper': [dip(0.62)],
   'ch6/canopy': [
-    { kind: 'glow', x: 120, y: 190, r: 70, color: '#58e08a', min: 0.16, max: 0.34, period: 5, requires: { nodeVisited: 'cut_arrive_canopy.quiet' }, until: 'frond' },
-    { kind: 'glow', x: 120, y: 190, r: 70, color: '#58e08a', min: 0.16, max: 0.34, period: 5, rise: 1.4, cue: 'frond' },
+    Object.assign({ shut: true, requires: { not: { nodeVisited: 'cut_arrive_canopy.quiet' } }, until: 'frond' }, FROND),
+    Object.assign({ secs: 2.6, cue: 'frond' }, FROND),
+    Object.assign({ secs: 2.2, back: true, cue: 'roll' }, FROND),
+    { kind: 'ripple', mask: 'canopy_puddle', amp: 1.5, wave: 1.6, speed: 2, requires: { nodeVisited: 'cut_arrive_canopy.quiet' }, until: 'roll' },
+    { kind: 'shine', mask: 'frond', color: '#e8ffb0', dx: -0.55, dy: 1, gap: 260, width: 34, speed: 62, max: 0.42, requires: { nodeVisited: 'cut_arrive_canopy.quiet' }, until: 'roll' },
   ],
+  'ch6/roots': [{ kind: 'glow', x: 180, y: 74, r: 26, color: '#4f9ff0', min: 0, max: 0.4, period: 4.8, box: [160, 54, 204, 92], requires: { nodeVisited: 'cut_arrive_network.start' } }],     // the drop going by, once you've met it
   'ch6/network': [
-    { kind: 'carry', path: ROUND, hold: 1.1, go: 0.7, color: '#4f9ff0', until: 'hold' },
-    { kind: 'carry', path: [[120, 150]], hold: 1, go: 1, color: '#4f9ff0', cue: 'hold' },
-    { kind: 'glow', x: 120, y: 133, r: 190, color: TEAL, min: 0.75, max: 0.75, rise: 0.2, cue: 'answer' },
+    Object.assign({ path: ROUND, hold: 0.7, go: 0.6, size: 24, until: 'hold' }, DROP_ART),
+    { kind: 'pulse', mask: 'net_threads', color: TEAL, tint: 0.9, min: 0.12, max: 0.26, period: 1.2, rise: 0.15, cue: 'answer' },
+    Object.assign({ path: [[120, 131]], hold: 1, go: 0.9, size: 48, cue: 'hold' }, DROP_ART),
   ],
-  drop_followed: [{ kind: 'carry', path: ROUND, hold: 0.25, go: 0.4, color: '#4f9ff0' }],
+  drop_followed: [Object.assign({ path: ROUND, hold: 0.2, go: 0.35, size: 24 }, DROP_ART)],
+  'ch6/can': [
+    { kind: 'motes', area: [4, 58, 58, 128], count: 12, color: '#ffc080', vy: 3, vx: 1, drift: 3, max: 0.6 },
+    { kind: 'shine', mask: 'can_stream', color: '#ffffff', dx: 0.25, dy: 1, gap: 15, width: 8, speed: 60, max: 0.7 },
+    { kind: 'grow', patch: 'one_frond', at: [119, 91], r: 24, secs: 1.1, cue: 'one' },
+  ],
   'ch6/waking': [
-    { kind: 'glow', x: 120, y: 160, r: 60, color: TEAL, min: 0.05, max: 0.2, period: 5, until: 'answer' },
-    { kind: 'glow', x: 120, y: 160, r: 150, color: TEAL, min: 0.7, max: 0.95, period: 3, rise: 1.2, cue: 'answer' },
+    { kind: 'uncover', patch: 'moss_dry', at: [120, 88], r: 100, secs: 2.8, cue: 'unroll' },
+    { kind: 'motes', area: [4, 58, 58, 128], count: 12, color: '#ffc080', vy: 3, vx: 1, drift: 3, max: 0.6 },
+    { kind: 'drips', every: 3.4, color: '#c8d4e8', points: [[93, 50, 66]] },
+    { kind: 'shimmer', mask: 'moss_drops', color: '#ffffff', max: 0.8, size: 2, speed: 1.4, until: 'answer' },
+    { kind: 'pulse', mask: 'moss_awake', color: TEAL, tint: 0.9, min: 0.12, max: 0.3, period: 3, rise: 1.2, cue: 'answer' },
+    { kind: 'glow', x: 116, y: 100, r: 110, color: TEAL, min: 0.1, max: 0.2, period: 3, rise: 1.2, cue: 'answer' },
   ],
-  'ch6/front_desk': [{ kind: 'lamp', x: 120, y: 40, r: 100, amount: 0.2 }],
-  'ch6/slip': [{ kind: 'ink', text: 'Zel’keth', x: 92, y: 196, color: '#2a2430', each: 0.22, cue: 'write' }],
+  'ch6/shed': [
+    { kind: 'stars', sky: '#04112c', points: [[120, 1], [131, 1], [152, 1], [91, 3], [104, 3], [111, 2], [138, 2], [196, 2], [78, 5], [115, 5], [142, 5], [182, 4], [100, 7], [108, 7], [128, 6], [162, 6], [145, 9], [156, 9], [89, 11], [120, 11], [137, 10], [195, 10], [56, 13], [81, 12], [170, 21], [71, 26], [57, 33], [191, 32], [76, 40]] },
+    { kind: 'blink', x: 124, y: 15, w: 3, h: 3, color: '#ff7a40', dark: '#4a2424', r: 10 },
+    { kind: 'sway', box: [0, 0, 60, 78], mask: 'shed_corn_left', patch: 'shed_air_left', amp: 2.2, period: 4.6 },
+    { kind: 'sway', box: [196, 10, 240, 78], mask: 'shed_corn_right', patch: 'shed_air_right', amp: 2, period: 4.9, phase: 1.3 },
+    { kind: 'lamp', x: 43, y: 172, r: 90, amount: 0.34 },
+    { kind: 'rattle', on: 1.5, off: 60, shapes: HORN, cue: 'loud' },
+  ],
+  'ch6/front_desk': [
+    { kind: 'lamp', x: 198, y: 45, r: 110, amount: 0.2 },
+    { kind: 'stars', sky: '#211a30', points: [[136, 5], [157, 2], [162, 3], [151, 5]] }, { kind: 'stars', sky: '#201e58', points: [[137, 18], [134, 21], [154, 20]] },
+  ],
+  'ch6/slip': [{ kind: 'ink', strokes: NAME, color: '#43261f', speed: 62, cue: 'write' }],
+  'ch6/station_hayes': [
+    { kind: 'stars', sky: '#050512', points: [[72, 10], [165, 12], [35, 16], [28, 28], [78, 33], [13, 50], [222, 77], [11, 87], [206, 104], [225, 130], [169, 133], [138, 165]] },
+    { kind: 'pulse', mask: 'ship_windows', color: '#0c6a66', min: 0, max: 0.9, period: 5 },
+    { kind: 'glow', x: 61, y: 102, r: 34, color: '#2fd8c8', min: 0.06, max: 0.34, period: 5 },
+    { kind: 'lamp', x: 54, y: 180, r: 30, amount: 0.3 },
+  ],
 };

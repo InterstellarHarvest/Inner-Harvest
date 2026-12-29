@@ -269,7 +269,8 @@
   function ownerOf(who, src) {
     const c = IH_DATA.cast[who];
     if (c) return Object.assign({ isPerson: true }, c, { name: castName(who) });
-    return { name: src.speaker, role: src.label || '', sprites: src.sprites, portrait: src.portrait };
+    const later = src.sprites && src.sprites.later;       // { step, icon }: the picture changes once that step has been seen
+    return { name: src.speaker, role: src.label || '', sprites: later && meetsRequirements({ nodeVisited: later.step }) ? { icon: later.icon } : src.sprites, portrait: src.portrait };
   }
   const ownerLabel = o => fillName(o.portrait || o.name || o.speaker || (o.who && (IH_DATA.cast[o.who].portrait || IH_DATA.cast[o.who].name)) || '?');
   const hueOf = str => Array.from(str).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);   // a steady color per name
