@@ -1662,8 +1662,8 @@
   // The opening poster, once per page load. Any key or click fades it out into the painted room, and only then
   // does the menu appear on the machine, with the resume question if there is a save.
   function showPoster() {
-    const poster = $('poster'), img = $('poster-img');
-    let leaving = false;
+    const poster = $('poster'), img = $('poster-img'), painting = $('title-painting');
+    let ready = false, leaving = false;
     setScreen('TITLE');
     FX.startBackdrop($('title-backdrop'));
     titleScreen.classList.add('postered');
@@ -1673,9 +1673,15 @@
       poster.classList.remove('leaving');
       if (screen === 'TITLE') showTitle();     // not if IH.jumpToCase has started a case meanwhile
     }
+    // On a slow connection the poster stays until the room behind it has loaded, 5 seconds at most.
     function dismiss() {
-      if (leaving) return;
+      if (!ready || leaving) return;
       leaving = true;
+      if (painting.complete) { leave(); return; }
+      $('poster-prompt').textContent = 'Shrinking...';
+      Promise.race([painting.decode().catch(() => {}), new Promise(r => setTimeout(r, 5000))]).then(leave);
+    }
+    function leave() {
       poster.classList.add('leaving');
       titleScreen.classList.add('arriving');   // the room fades in as the poster fades out
       LADYBUG.start();
@@ -1691,8 +1697,8 @@
     window.addEventListener('keydown', onKey, true);
     poster.addEventListener('click', dismiss);
     // A missing picture must never block the game.
-    if (img.complete && !img.naturalWidth) finish();
-    else img.addEventListener('error', () => { if (!leaving) { leaving = true; finish(); } });
+    img.decode().then(() => { ready = true; poster.classList.add('ready'); },
+      () => { if (!leaving) { leaving = true; finish(); } });
   }
 
   function startGame() {
@@ -1916,6 +1922,7 @@
   });
 
   function fitViewport() {
+    $('scale-root').style.visibility = 'visible';
     $('scale-root').style.transform = 'scale(' + Math.min(window.innerWidth / 960, window.innerHeight / 640) + ')';
   }
   window.addEventListener('resize', fitViewport);
