@@ -310,7 +310,7 @@ const IH_DATA = {
   //              nodes begin at `start`. On a return visit a character opens with `again`, or with
   //              `done` once every question on offer has been heard to the end
   //   nodes:     { text, options? | follow? | next? | exitLabel?, revealsClue?, givesTool?, setsFlag?, moodShift?,
-  //                locksSource?, fx?, glow?, signal?, scene?, move?, scale?, auto?, glitch?, steady?, blink?, remember?, countsAs?, type?, teach?,
+  //                locksSource?, fx?, glow?, signal?, scene?, move?, scale?, auto?, glitch?, steady?, blink?, unlit?, remember?, countsAs?, type?, teach?,
   //                sceneFx?, sceneFxAfter?, cue?, cueAfter?, windup? }
   //              cue tells the moving parts of the picture (data/live.js) that something happens; cueAfter does it once
   //              the words are out, and '-name' takes a cue back. windup: { cue, ms } plays it in the old picture
@@ -342,6 +342,7 @@ const IH_DATA = {
   //              signal: 'slow' puts a long silence and one big vine before the first line
   //              glitch: once typed, the text breaks up and this many characters of static follow it
   //              steady: letters up to the end of this phrase never change; the damage grows after it
+  //              unlit: the picture beside the text is dark, and lights up at the next step without this
   //              blink: the picture beside the text goes dark and comes back this many times
   //              remember: { name: value } is kept in the save for later cases, which read it with
   //              requires: { remembered: { name: value } }
@@ -369,10 +370,18 @@ const IH_DATA = {
       ],
       cutscenes: {
         orientation: {
-          speaker: 'Orientation tape', sprites: { icon: 'sprites/object/prologue/tape.png' },
+          speaker: 'Orientation tape', sprites: { icon: 'sprites/object/prologue/tape.png' }, place: 'The Bureau › Training room',
           nodes: {
             start: {
-              scene: 'sprites/scene/prologue/training_screen.png', type: 'tape', glitch: 40, steady: 'We just liked the word.',
+              scene: 'sprites/scene/prologue/training_screen.png', unlit: true,   // the TV is off, and so is its light on the room
+              text: [['', 'Your first day at the Cellular Investigation Bureau.\nThe ad said “Small positions available.”\nYou took it to mean part-time.'],
+                     ['', 'The Bureau looks into sick plants. Nobody has mentioned how FAR into them.'],
+                     ['', 'So far they’ve given you a folding chair, a dark room and a tape marked “WATCH FIRST.”']],
+              next: 'press', exitLabel: 'Play the tape.',
+            },
+            press: { unlit: true, cue: 'play', text: 'You press PLAY.\nThe television thinks about it.', next: 'tape', auto: 2000 },
+            tape: {
+              type: 'tape', glitch: 40, steady: 'We just liked the word.',
               text: 'WELCOME TO THE CELLULAR INVESTIGATION BUREAU.\n\nWe are not a government bureau.\nWe just liked the word.\n\nToday you will be made very small. This is completely— completely— complete',
               next: 'form',
             },

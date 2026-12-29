@@ -215,6 +215,7 @@
     actionArea.style.display = name === 'INVESTIGATING' || name === 'DIALOGUE' ? 'block' : 'none';
     titleScreen.classList.toggle('hidden', name !== 'TITLE');
     if (name !== 'TITLE') LADYBUG.stop();
+    hideCredits();
     victoryScreen.classList.toggle('hidden', name !== 'VICTORY');
     mapView.classList.toggle('hidden', name !== 'MAP');
     areaInfo.classList.toggle('hidden', name !== 'MAP');
@@ -224,8 +225,8 @@
     if (overlay) { FX.stopAll(); hideHint(); closeCaseMenu(); }
     else {
       FX.stopBackdrop();
-      menuRank.textContent = META.ranks[STATE.rank].name;
-      menuRank.style.color = META.ranks[STATE.rank].color;
+      if (name !== 'RANK_UP') rankHeld = false;
+      drawMenuRank();
       menuCase.textContent = caseTag(STATE.caseId);
       updateScene();
     }
@@ -809,7 +810,7 @@
     updateActionButtons();
     if (node.fx) showTestEffect(node.fx);
     const picture = speakerBar.querySelector('.speaker-portrait');
-    if (picture) { picture.classList.toggle('blinking', !!node.blink); picture.style.setProperty('--blinks', node.blink || 0); }
+    if (picture) { picture.classList.toggle('unlit', !!node.unlit); picture.classList.toggle('blinking', !!node.blink); picture.style.setProperty('--blinks', node.blink || 0); }
 
     const target = $('dialogue-text'), gen = renderGen;
     // A broken tape stays word-perfect up to the end of the `steady` phrase.
@@ -835,6 +836,7 @@
       if (who && !typedAll) startTalkAnim(ownerOf(who, src)); else stopTalkAnim();
     }, done, breakFrom, isMuddled(key, node));
     if (node.signal === 'slow' && !read) slowSignal(target, lines[0].text, (IH_DATA.cast[lines[0].who] || {}).light, speak);
+    else if (entering) onEntered = () => { if (gen === renderGen) speak(); };      // no words while the screen is still black
     else speak();
   }
 
@@ -1554,25 +1556,62 @@
   const badgeStyle = (rank, px) => 'width:' + px + 'px;height:' + px + 'px;background-image:url(' + META.badgeSheet + ');background-size:' +
     (px * META.ranks.length) + 'px ' + px + 'px;background-position:' + (-px * rank) + 'px 0';
 
-  function badgeRow(px) {
-    return '<div class="badge-row">' + META.ranks.map((r, i) => '<div class="badge-slot' + (i < STATE.rank ? ' earned' : i === STATE.rank ? ' newest' : '') +
-      '" title="' + escHtml(r.name) + '"><div class="hb-sprite" style="' + badgeStyle(i, px) + '"></div></div>').join('') + '</div>';
+  // Ranks not reached in this run are never named or shown clearly: a few gray blocks and steady gibberish.
+  // While the rank-up screen is still building up to the new rank, that one counts as not reached (`rankHeld`).
+  let rankHeld = false;
+  const LOCKED_BLOCKS = 8;      // a locked badge is this many blocks wide
+  const shownRank = () => STATE.rank - (rankHeld ? 1 : 0);
+  const badge = (i, px) => i <= shownRank() ? '<div class="hb-sprite badge" style="' + badgeStyle(i, px) + '"></div>'
+    : '<canvas class="hb-sprite badge locked" data-rank="' + i + '" width="' + LOCKED_BLOCKS + '" height="' + LOCKED_BLOCKS + '" style="width:' + px + 'px;height:' + px + 'px"></canvas>';
+  // Fills in the locked badges inside an element, once they are on the page.
+  function paintLockedBadges(root) {
+    const img = new Image();
+    img.onload = () => root.querySelectorAll('.badge.locked').forEach(c => {
+      const ctx = c.getContext('2d'), cell = img.naturalHeight;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, c.dataset.rank * cell, 0, cell, cell, 0, 0, c.width, c.height);
+    });
+    img.src = META.badgeSheet;
+  }
+  function drawMenuRank() {
+    const rank = META.ranks[shownRank()];
+    menuRank.textContent = rank.name;
+    menuRank.style.color = rank.color;
+  }
+
+  function drawBadgeRow(row) {
+    row.innerHTML = META.ranks.map((r, i) => {
+      const locked = i > shownRank();
+      return '<div class="badge-slot' + (locked ? '' : i < STATE.rank ? ' earned' : ' newest') + '" title="' + (locked ? 'Not earned yet' : escHtml(r.name)) + '">' + badge(i, 48) + '</div>';
+    }).join('');
+    paintLockedBadges(row);
   }
   function showRankUp() {
     leavePanel();
+    rankHeld = true;
     setScreen('RANK_UP');
     const rank = META.ranks[STATE.rank];
     renderInfo('<div class="rank-up">' +
       '<div class="rank-up-title">Rank Up!</div>' +
       '<canvas id="rankup-badge" class="badge-pixelate-canvas" width="512" height="512"></canvas>' +
       '<div class="rank-reveal"><div class="rank-up-name" style="color:' + rank.color + '">' + escHtml(rank.name) + '</div>' +
-      '<div class="rank-up-line"><span>Dot:</span> ' + escHtml(rank.line) + '</div></div>' + badgeRow(48) +
+      '<div class="rank-up-line"><span>Dot:</span> ' + escHtml(rank.line) + '</div></div><div class="badge-row"></div>' +
       '<div class="rank-up-score">Score: ' + STATE.totalScore + '</div>' +
       '<button class="retro-btn accent" data-act="next">Continue →</button></div>');
+    drawBadgeRow(infoArea.querySelector('.badge-row'));
     const canvas = $('rankup-badge'), img = new Image(), gen = renderGen;
     img.onload = () => pixelateBadge(canvas, img, STATE.rank - 1, STATE.rank);
     img.src = META.badgeSheet;
-    setTimeout(() => { const el = gen === renderGen && infoArea.querySelector('.rank-up'); if (el) el.classList.add('shown'); }, 2600);
+    setTimeout(() => {
+      const el = gen === renderGen && infoArea.querySelector('.rank-up');
+      if (!el) return;
+      rankHeld = false;
+      el.classList.add('shown');
+      drawBadgeRow(el.querySelector('.badge-row'));
+      drawMenuRank();
+      if (helpOpen()) drawLadder();
+    }, 2600);
   }
 
   // The old badge breaks into bigger and bigger pixels, then the new one resolves.
@@ -1630,6 +1669,16 @@
       Object.values(s.caseState.nodesVisited).some(v => v.length > 0));
   }
 
+  // Clicking the ladybug puts the credits on the big panel. They go away by themselves, or at another click.
+  const CREDITS_MS = 12000;
+  let creditsTimer = null;
+  function hideCredits() { clearTimeout(creditsTimer); titleScreen.classList.remove('credits'); }
+  function toggleCredits() {
+    if (titleScreen.classList.contains('credits')) { hideCredits(); return; }
+    titleScreen.classList.add('credits');
+    creditsTimer = setTimeout(hideCredits, CREDITS_MS);
+  }
+
   // The lamp comes on, then the machine's panels. The class goes again afterwards, so nothing replays by itself.
   let wakeTimer = null;
   function wakeMenu() {
@@ -1655,7 +1704,7 @@
     wakeMenu();
     nameInput.value = '';
     nameInput.placeholder = savedName() || META.defaultPlayerName;
-    titleIcon.classList.toggle('dev', devMode);
+    showCaseKeys();
     const saved = loadState();
     if (hasProgress(saved)) showResumePrompt(saved);
   }
@@ -1702,6 +1751,40 @@
       () => { if (!leaving) { leaving = true; finish(); } });
   }
 
+  // On the way into the game: the machine's panels switch off, the lamp goes out, and the room breaks up into blocks
+  // (enterGame in js/effects.js). `go` starts or resumes the game behind the black. Any click or key after the first
+  // half second ends it. Players who turn motion off go straight in.
+  let entering = null, onEntered = null, enteredAt = 0;      // entering jumps to the end
+  function leaveMenu(go) {
+    if (entering) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
+    clearTimeout(wakeTimer);
+    titleScreen.classList.remove('waking');
+    titleScreen.classList.add('closing');
+    enteredAt = performance.now();
+    new Image().src = 'sprites/scene/prologue/training_screen.png';      // on its way before it is needed
+    const lampOff = c => {                                               // the same shade as #title-lamp-off in css/menu.css
+      c.save(); c.globalCompositeOperation = 'multiply'; c.translate(180, 72); c.scale(178, 122);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+      [[0, '#434d46'], [0.42, '#4f5a52'], [0.74, '#a9b1a8'], [1, '#ffffff']].forEach(([at, color]) => g.addColorStop(at, color));
+      c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore();
+    };
+    entering = FX.enterGame({ picture: $('title-painting'), bug: $('title-ladybug'), lampOff }, go,
+      () => screen === 'VICTORY' || ($('scene-img').classList.contains('loaded') && !moving) || ROUTE.isOpen(), () => {
+        entering = null;
+        titleScreen.classList.remove('closing');
+        const next = onEntered;
+        onEntered = null;
+        if (next) next();
+      });
+  }
+  ['click', 'keydown'].forEach(type => window.addEventListener(type, e => {
+    if (!entering) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (performance.now() - enteredAt > 500 && !e.repeat) entering();
+  }, true));
+
   function startGame() {
     // Starting replaces the save, so never while playing or while the resume question is up.
     if (screen !== 'TITLE' || !resumePrompt.classList.contains('hidden')) return;
@@ -1715,10 +1798,12 @@
       return;
     }
     const name = typed || savedName() || META.defaultPlayerName;
-    STATE = defaultState();
-    STATE.playerName = name;
-    Teach.reset();
-    enterCase(CASES[0].id);
+    leaveMenu(() => {
+      STATE = defaultState();
+      STATE.playerName = name;
+      Teach.reset();
+      enterCase(CASES[0].id);
+    });
   }
 
   function showResumePrompt(saved) {
@@ -1768,13 +1853,20 @@
 
   // ── Case menu and developer mode ────────────────────────────────
   // Developer mode makes every case in the menu clickable. To switch it on, type "god" in
-  // the name box and click the title icon 10 times; one more click switches it off.
+  // the name box and click the title icon (the leaf badge) 10 times; one more click switches it off.
+  // While it is on, the badge glows and the title's small panel has a key for every case.
   let devMode = (function () { try { return localStorage.getItem(DEV_KEY) === '1'; } catch (e) { return false; } })();
   let devClicks = 0, devTimer = null;
   function setDevMode(on) {
     devMode = on;
     try { localStorage.setItem(DEV_KEY, on ? '1' : '0'); } catch (e) {}
-    titleIcon.classList.toggle('dev', on);
+    showCaseKeys();
+  }
+  function showCaseKeys() {
+    titleScreen.classList.toggle('dev', devMode);
+    $('title-keys').innerHTML = !devMode ? '' : '<b>All-access parsley</b><div>' + CASES.map((c, i) =>
+      '<button data-act="title-jump" data-arg="' + escHtml(c.id) + '" aria-label="' + escHtml(c.name) + '">' + (i || 'P') + '</button>' +
+      '<span>' + escHtml(c.name) + '</span>').join('') + '<i>Pick a case, any case.</i></div>';
   }
   titleIcon.addEventListener('click', () => {
     if (devMode) { setDevMode(false); return; }
@@ -1785,7 +1877,7 @@
     if (nameInput.value.toLowerCase().includes('god')) { setDevMode(true); nameInput.value = ''; }
   });
 
-  // Names of cases not reached yet show as steady gibberish.
+  // Names of cases and ranks not reached yet show as steady gibberish.
   function scramble(str, seed) {
     const glyphs = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#@%&$*?/<>=+';
     let r = ((seed + 1) * 2654435761) >>> 0;
@@ -1812,12 +1904,24 @@
   function closeCaseMenu() { caseMenu.style.display = 'none'; }
   const caseMenuOpen = () => caseMenu.style.display === 'block';
   function jumpToCase(id) { closeCaseMenu(); leavePanel(); enterCase(id); }
+  // From the title: a saved game carries on with its name and results, as it does in the case menu.
+  function jumpFromTitle(id) {
+    const typed = nameInput.value.trim(), saved = loadState();
+    STATE = Object.assign(defaultState(), hasProgress(saved) ? saved : { playerName: savedName() || META.defaultPlayerName });
+    if (VALID_NAME.test(typed)) STATE.playerName = typed;
+    jumpToCase(id);
+  }
 
   // ── Handbook ────────────────────────────────────────────────────
+  function drawLadder() {
+    const ladder = $('hb-rank-ladder'), top = shownRank();
+    ladder.innerHTML = META.ranks.map((r, i) =>
+      '<div class="hb-rank' + (i === top ? ' current' : i > top ? ' unknown' : '') + '">' + badge(i, 64) +
+      '<div class="hb-rank-name">' + escHtml(i > top ? scramble(r.name, i) : r.name) + '</div></div>').join('<div class="hb-rank-arrow">→</div>');
+    paintLockedBadges(ladder);
+  }
   function openHelp() {
-    $('hb-rank-ladder').innerHTML = META.ranks.map((r, i) =>
-      '<div class="hb-rank' + (i === STATE.rank ? ' current' : '') + '"><div class="hb-sprite badge" style="' + badgeStyle(i, 64) + '"></div>' +
-      '<div class="hb-rank-name">' + escHtml(r.name) + '</div></div>').join('<div class="hb-rank-arrow">→</div>');
+    drawLadder();
     helpOverlay.classList.remove('help-hidden');
     pauseTypewriter();
   }
@@ -1875,13 +1979,13 @@
   // ── Input ───────────────────────────────────────────────────────
   // Any element with data-act runs the matching action, with data-arg passed in.
   const ACTIONS = {
-    'start': startGame, 'resume': resumeGame, 'start-over': startOver, 'title': returnToTitle,
+    'start': startGame, 'resume': () => leaveMenu(resumeGame), 'start-over': startOver, 'title': returnToTitle,
     'notes': () => { if (!moving) showFieldNotes(); }, 'source': enterSource, 'end-talk': endDialogue,
     'goto': choose, 'hint': callForHint, 'hide-hint': hideHint,
     'map': toggleMap, 'area': pickArea, 'location': goToLocation, 'enter': enterPlant, 'tool': useTool,
     'diagnose': clickDiagnose, 'card': pickCard, 'slot': clickSlot, 'unknown': askAboutUnknown, 'submit': submitBoard,
     'place': openPlace, 'place-close': closePlace, 'complete': finishCase, 'next': goToNextCase,
-    'menu': () => caseMenuOpen() ? closeCaseMenu() : openCaseMenu(), 'jump': jumpToCase,
+    'menu': () => caseMenuOpen() ? closeCaseMenu() : openCaseMenu(), 'jump': jumpToCase, 'title-jump': jumpFromTitle, 'credits': toggleCredits,
     'help': openHelp, 'help-close': closeHelp, 'help-tab': showHelpTab, 'teach-got': Teach.dismiss,
     'more': () => infoArea.scrollBy({ top: infoArea.clientHeight * 0.7, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   };

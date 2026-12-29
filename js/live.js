@@ -499,6 +499,70 @@ window.IH_LIVE = (function () {
       };
     },
 
+    // The same television before and while it comes on: { box, edge, light }. `light` is the standby light, [x, y, w, h].
+    // Off: the glass is black and the room is dark. With warm: true it switches on: a line of light that opens into
+    // snow, a picture that rolls until it catches, and the room brightening with it. Then it gets out of the way.
+    telly(s, pic) {
+      const [x0, y0, x1, y1] = s.box, w = x1 - x0, h = y1 - y0, mid = Math.round((y0 + y1) / 2), was = canvas(), p = canvas();
+      const glass = c => { c.beginPath(); s.edge.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); };
+      const room = (c, lit) => {                                    // 0 is the dark room, 1 is as painted
+        const v = steps(lit, 12), mix = (a, b) => Math.round(a + (b - a) * v);
+        c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgb(' + mix(74, 255) + ',' + mix(80, 255) + ',' + mix(112, 255) + ')';
+        c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+      };
+      const dead = c => {
+        c.fillStyle = '#0b1117'; c.fillRect(x0, y0, w, h);
+        c.fillStyle = '#101921'; c.beginPath(); c.ellipse(x0 + w * 0.5, mid, w * 0.43, h * 0.4, 0, 0, TAU); c.fill();
+        c.fillStyle = '#17232b';                                    // a little of the room, reflected
+        for (let y = 0; y < 34; y++) { c.fillRect(x0 + 34 - Math.floor(y / 2), y0 + 13 + y, 13, 1); c.fillRect(x0 + 52 - Math.floor(y / 2), y0 + 13 + y, 4, 1); }
+      };
+      const standby = (c, a) => {
+        const [x, y, lw, lh] = s.light;
+        c.globalAlpha = 0.35 + 0.65 * a; c.drawImage(pic, x, y, lw, lh, x, y, lw, lh); c.globalAlpha = 1;
+        c.globalCompositeOperation = 'lighter'; pool(c, x + lw / 2, y + lh / 2, 15, '255,170,80', 0.34 * a); c.globalCompositeOperation = 'source-over';
+      };
+      const inGlass = (c, draw) => { c.save(); glass(c); c.clip(); draw(); c.restore(); };
+      const off = c => { room(c, 0); inGlass(c, () => dead(c)); };
+      if (!s.warm) {
+        const f = (c, t) => { off(c); standby(c, steps(wave(t + 1.2, 2.4), 5)); };
+        f.still = 0;
+        return f;
+      }
+      const LINE = 1.7, OPEN = 1.95, SNOW = 2.25, ROLL = 2.75, END = 3.7;
+      return (c, t) => {
+        if (t >= END) return;
+        if (t < LINE) { off(c); standby(c, t < 0.12 ? 0 : t < 0.9 ? Math.floor(t * 16) % 2 : 1); return; }     // the tape goes in
+        wipe(was); was.drawImage(c.canvas, 0, 0);                    // the running tape, from the effect under this one
+        const n = Math.floor(t * 18), flick = rand(n);
+        room(c, t < OPEN ? 0.12 : t < SNOW ? 0.45 + 0.2 * flick : t < ROLL ? 0.4 + 0.25 * flick : clamp(0.6 + 0.4 * (t - ROLL) / (END - ROLL - 0.2), 0, 1));
+        inGlass(c, () => {
+          dead(c);
+          if (t < OPEN) {
+            const half = Math.round(w / 2 * clamp((t - LINE) / 0.16, 0.04, 1)), cx = Math.round((x0 + x1) / 2);
+            c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(120,220,190,0.25)'; c.fillRect(cx - half, mid - 4, half * 2, 9);
+            c.fillStyle = 'rgba(190,245,215,0.6)'; c.fillRect(cx - half, mid - 2, half * 2, 5); c.globalCompositeOperation = 'source-over';
+            c.fillStyle = '#f6ffe8'; c.fillRect(cx - half, mid - 1, half * 2, 2);
+            return;
+          }
+          wipe(p);
+          if (t < ROLL) {                                          // snow
+            p.fillStyle = '#5f8f84'; p.fillRect(x0, y0, w, h);
+            for (let i = 0; i < 1100; i++) { const k = rand(i + n * 7.3), size = 1 + Math.floor(rand(i + n * 3.1) * 4); p.fillStyle = i % 3 === 0 ? '#23403f' : i % 3 === 1 ? '#a9d3b8' : '#ecf5cd'; p.fillRect(x0 + Math.floor(k * w), y0 + Math.floor(rand(k * 91 + i) * h / 2) * 2, size, 2); }
+          } else {                                                 // the picture, rolling slower and slower
+            const u = clamp((t - ROLL) / 0.75, 0, 1), slip = Math.round((1 - u) * (1 - u) * 2 * h) % h;
+            p.drawImage(was.canvas, x0, y0, w, h, x0, y0 - slip, w, h);
+            if (slip) { p.drawImage(was.canvas, x0, y0, w, h, x0, y1 - slip, w, h); p.fillStyle = '#0b1117'; p.fillRect(x0, y1 - slip - 3, w, 6); }
+            for (let i = 0; i < 260 * (1 - u); i++) { const k = rand(i + n * 5.7); p.fillStyle = i % 2 ? '#a9d3b8' : '#23403f'; p.fillRect(x0 + Math.floor(k * w), y0 + Math.floor(rand(k * 77 + i) * h), 3, 1); }
+          }
+          const tall = Math.max(2, Math.round(h * steps(clamp((t - OPEN) / (SNOW - OPEN), 0, 1), 9)));
+          c.drawImage(p.canvas, x0, y0, w, h, x0, mid - (tall >> 1), w, tall);
+          const over = steps(0.75 * clamp(1 - (t - OPEN) / 0.6, 0, 1), 8);
+          if (over) { c.fillStyle = 'rgba(240,255,225,' + over + ')'; c.fillRect(x0, mid - (tall >> 1), w, tall); }
+        });
+        standby(c, 1 - clamp((t - ROLL) / 0.6, 0, 1));
+      };
+    },
+
     // Something that rattles: { shapes: [outline], amp, on, off }. It rings twice, then rests.
     rattle(s, pic) {
       return (c, t) => {
@@ -661,7 +725,7 @@ window.IH_LIVE = (function () {
     return { play, stop, cue, over };
   }
   // Load the pictures firstFrame needs. Nothing to wait for if none of the effects starts by covering something.
-  const covers = s => ['deal', 'uncover'].includes(s.kind) || (s.kind === 'unroll' && s.shut), parts = s => [s.mask, s.patch, s.also].filter(Boolean).map(stencil);
+  const covers = s => ['deal', 'uncover', 'telly'].includes(s.kind) || (s.kind === 'unroll' && s.shut), parts = s => [s.mask, s.patch, s.also].filter(Boolean).map(stencil);
   const ready = (src, specs) => Promise.all(specs.some(covers) ? [picture(src)].concat(specs.filter(covers).flatMap(parts)).map(i => i.wait) : []);
   // The first moment of a picture's effects, for joining a change of scene without a jump.
   function firstFrame(c, src, specs, cue, gate) {

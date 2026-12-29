@@ -2,12 +2,14 @@
 // and both directions, so this only shows the right cell in the right place. Times are in data/ladybug.js.
 const LADYBUG = (function () {
   const T = IH_LADYBUG, F = T.frames, W = T.width, H = T.height;
+  const bug = document.getElementById('title-bug');       // the clickable spot, which walks along with it
   const canvas = document.getElementById('title-ladybug'), ctx = canvas.getContext('2d');
   const load = src => { const img = new Image(); img.src = src; return img; };
   const sheets = { walk: load('sprites/ui/menu/ladybug_walk.webp'), turn: load('sprites/ui/menu/ladybug_turn.webp') };
   // Without its pictures the sill just stays empty.
   const ready = Promise.all([sheets.walk.decode(), sheets.turn.decode()]).then(() => true, () => false);
 
+  bug.style.visibility = 'hidden';                        // until the ladybug is there
   let run = 0;                  // goes up on every start and stop, so an older start can't carry on
   let on = false, raf = null, elapsed = 0, last = null, shown = -1;
 
@@ -22,6 +24,8 @@ const LADYBUG = (function () {
     clear();
     const f = F[i];
     ctx.drawImage(sheets[f.sheet], f.sx, f.sy, W, H, f.x, f.y, W, H);
+    bug.style.transform = 'translate(' + f.x * 0.625 + 'px,' + f.y * 0.625 + 'px)';     // the painting is shown at 0.625
+    bug.style.visibility = '';
     shown = i;
   }
   function tick(now) {

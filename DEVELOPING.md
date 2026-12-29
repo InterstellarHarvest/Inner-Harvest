@@ -18,7 +18,7 @@ published to [the public game](https://interstellarharvest.github.io/Inner-Harve
 | `js/ladybug.js`, `data/ladybug.js` | The ladybug on the title menu's window sill, and its frame-by-frame timing |
 | `js/lamp.js` | The light of the lamp on the title menu |
 | `js/route.js` | The delivery map between cases: the road, the stops, the places and the van |
-| `css/transitions.css` | Looks of the score, rank up, delivery map and final screens |
+| `css/transitions.css` | Looks of the way in from the title menu, the score, rank up, delivery map and final screens |
 | `css/style.css` | Layout and looks. The color palette is at the top. |
 | `index.html` | Page layout and handbook text |
 | `sprites/` | All pictures. See "Adding art" below. |
@@ -88,4 +88,6 @@ that drive plays before the epilogue, for a case that ends back at the Bureau.
 - Saves use `inner_harvest_*` names in browser storage. The three games share storage on
   GitHub Pages, so keep these names different from the other games.
 - Developer mode makes every case in the case menu clickable. Type `god` in the name box
-  and click the title icon 10 times. Click the icon once more to turn it off.
+  and click the title icon (the leaf badge over the title) 10 times within a few seconds. The badge then glows and
+  the small panel shows a key for every case. Click the badge once more to turn it off.
+- Clicking the ladybug on the title menu shows the credits (`#title-credits` in `index.html`).

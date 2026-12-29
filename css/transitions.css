@@ -1,4 +1,20 @@
-/* The screens between cases. */
+/* The screens between cases, and the way in from the title menu. */
+
+/* ── Switching off ──
+   On the way into the game (`closing`, from leaveMenu in js/engine.js): the panels shut like a CRT and the lamp goes
+   out. Then the canvas takes over (enterGame in js/effects.js). It lies under the game's scanlines, over all else. */
+.closing > #title-panel, .closing ~ #resume-prompt > .resume-btns { animation: crt-off 0.3s linear both; }
+.closing > #title-status, .closing > #title-keys, .closing ~ #resume-prompt > .resume-panel { animation: crt-off 0.3s linear 0.08s both; }
+@keyframes crt-off {
+  0%   { transform: none; filter: none; opacity: 1; }
+  50%  { transform: scale(1, 0.008); filter: brightness(2.4); opacity: 1; }
+  85%  { transform: scale(0.05, 0.008); filter: brightness(2.6); opacity: 1; }
+  100% { transform: scale(0, 0.008); opacity: 0; }
+}
+.closing #title-lamp { display: none; }
+.closing #title-lamp-off { animation: lamp-out 0.5s linear both; }
+@keyframes lamp-out { 0%, 58% { opacity: 0; } 60% { opacity: 0.85; } 68% { opacity: 0.3; } 78%, 100% { opacity: 1; } }
+#title-exit { position: absolute; inset: 0; width: 960px; height: 640px; display: none; z-index: 155; image-rendering: pixelated; }
 
 /* Score: each line drops in as it is counted */
 .score-line b { font-weight: normal; font-size: 30px; color: #4ade80; }
@@ -17,9 +33,7 @@
 .rank-reveal .rank-up-line { min-height: 50px; padding: 0 20px; }
 .badge-row { display: flex; justify-content: center; gap: 12px; margin: 12px 0 8px; }
 .badge-slot { width: 58px; height: 58px; padding: 3px; border: 2px solid #22343a; background: var(--panel-dark); }
-.badge-slot .hb-sprite { filter: grayscale(1) brightness(0.45); image-rendering: pixelated; }
 .badge-slot.earned { border-color: var(--accent-faint); }
-.badge-slot.earned .hb-sprite, .shown .badge-slot.newest .hb-sprite { filter: none; }
 .shown .badge-slot.newest { border-color: #f3c969; box-shadow: 0 0 12px rgba(243,201,105,0.5); animation: land 0.35s steps(5); }
 @keyframes land { from { transform: translateY(-26px) scale(1.5); } to { transform: none; } }
 

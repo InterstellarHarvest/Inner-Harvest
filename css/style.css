@@ -1035,13 +1035,8 @@ body {
   flex: 1;
   min-width: 0;
 }
-.hb-sprite.badge {
-  opacity: 0.5;
-  filter: grayscale(0.5);
-  transition: all 0.2s;
-}
+.hb-sprite.badge.locked { filter: grayscale(1) brightness(0.6); image-rendering: pixelated; }
 .hb-rank.current .hb-sprite.badge {
-  opacity: 1;
   filter: drop-shadow(0 0 8px rgba(var(--accent-rgb),0.7));
 }
 .hb-rank-name {
@@ -1053,6 +1048,7 @@ body {
   letter-spacing: 1px;
   min-height: 22px;
 }
+.hb-rank.unknown .hb-rank-name { color: #5b6b78; }
 .hb-rank.current .hb-rank-name {
   color: var(--accent);
   text-shadow: 0 0 4px rgba(var(--accent-rgb),0.5);
@@ -1222,6 +1218,8 @@ body {
 .speaker-portrait.cell.talking { animation: cell-halo 0.6s steps(4) infinite alternate; }
 .speaker-portrait.cell.talking::before { animation: cell-light 0.6s steps(4) infinite alternate; }
 .speaker-portrait.blinking > * { animation: light-blink 0.8s steps(1) var(--blinks) 0.6s; }
+/* A screen that is off, until the step that switches it on */
+.speaker-portrait.unlit > * { filter: brightness(0.09) saturate(0.4); }
 @keyframes light-blink { 0%, 100% { filter: none; } 50% { filter: brightness(0.25); } }
 @keyframes cell-talk {
   from { filter: brightness(1) drop-shadow(0 0 0 var(--pulse)); }
