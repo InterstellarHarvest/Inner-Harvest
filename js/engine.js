@@ -790,7 +790,7 @@
     hideTestEffect();
     const el = $('scene-test'), key = fx.live || FX.liveKey(fx.picture), moves = FX.hasLive(key), dial = fx.gauge !== undefined || fx.needle !== undefined;
     el.style.setProperty('--fx', fx.color);
-    el.innerHTML = (fx.picture ? '<img src="' + escHtml(fx.picture) + '" alt="">' : !dial && fx.count === undefined && !fx.live ? '<i></i>' : '') +
+    el.innerHTML = (fx.picture ? '<img src="' + escHtml(fx.picture) + '" alt="">' : !dial && fx.count === undefined && !fx.live && fx.wash !== false ? '<i></i>' : '') +
       (moves ? '<canvas class="live" width="240" height="266"></canvas>' : '') +
       (dial ? '<canvas width="36" height="36"></canvas>' : fx.count !== undefined ? '<div class="counter"></div>' : '') + '<b' + (fx.labelHigh ? ' class="high"' : '') + '>' + escHtml(fx.label) + '</b>';
     if (fx.rise) ['--rise-from', '--rise-to'].forEach((v, i) => el.firstChild.style.setProperty(v, fx.rise[i] + '%'));

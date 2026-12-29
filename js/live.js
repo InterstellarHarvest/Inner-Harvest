@@ -289,6 +289,30 @@ window.IH_LIVE = (function () {
       };
     },
 
+    // Dye in a shape: { mask, color, ... } and one of these:
+    //   at, r, secs           a blot that spreads from a point as far as r, and stays there
+    //   from, to, secs, rest, pool?   a stretch of color that runs from row `from` down to row `to`, sinks away into the stencil `pool`,
+    //                         and comes again after `rest` seconds
+    dye(s, pic) {
+      const [ink, sunk] = [s.mask, s.pool].map(name => once(() => {
+        const c = canvas(); c.drawImage(pic, 0, 0, W, H); c.globalCompositeOperation = 'color'; c.fillStyle = s.color; c.fillRect(0, 0, W, H);
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.25; c.fillRect(0, 0, W, H); cut(c, name); return c.canvas;
+      }));
+      const f = (c, t) => {
+        if (s.at) { c.beginPath(); c.arc(s.at[0], s.at[1], s.r * Math.sqrt(clamp(t / s.secs, 0, 1)), 0, TAU); c.clip(); c.drawImage(ink(), 0, 0); return; }
+        const u = t % (s.secs + s.rest), LONG = 46, head = s.from + (s.to + LONG - s.from) * u / s.secs;
+        for (let y = s.from; y < s.to; y++) {
+          const a = steps(clamp((y - head + LONG) / 24, 0, 1) * clamp((head - y) / 6, 0, 1), 6);
+          if (a) { c.globalAlpha = a; c.drawImage(ink(), 0, y, W, 1, 0, y, W, 1); }
+        }
+        const late = u - s.secs * 0.72;
+        if (s.pool && late > 0) { c.globalAlpha = 0.7 * steps(clamp(late / 0.5, 0, 1) * clamp((s.secs * 0.28 + s.rest * 0.7 - late) / 1, 0, 1), 8); c.drawImage(sunk(), 0, 0); }
+        c.globalAlpha = 1;
+      };
+      f.still = s.at ? 99 : s.secs * 0.5;
+      return f;
+    },
+
     // Glints inside a shape that come and go out of step: { mask, color, max, size, speed, tall? }. size is how long they get.
     shimmer(s) {
       const p = canvas(), color = rgb(s.color), size = s.size || 6, tall = s.tall || 1;
@@ -581,7 +605,7 @@ window.IH_LIVE = (function () {
     const ctx = el.getContext('2d');
     let raf = null, gen = 0, showing = null, layers = [], cues = {}, waiting = [], base = null, under = null;
     const moving = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const files = specs => specs.flatMap(s => [s.mask, s.patch, s.clouds, s.also].filter(Boolean).map(stencil).concat([s.plain, s.picture].filter(Boolean).map(picture)));
+    const files = specs => specs.flatMap(s => [s.mask, s.patch, s.clouds, s.also, s.pool].filter(Boolean).map(stencil).concat([s.plain, s.picture].filter(Boolean).map(picture)));
 
     function paint(c, now, gate) {
       const go = moving();
