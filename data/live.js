@@ -31,6 +31,11 @@ const SUGAR_DRIPS = { kind: 'drips', every: 2.6, color: '#5f8ff0', points: [[93,
 // The rug: the slips nearest you first, then away from you, off the rug and under the desk.
 const RUG_ROWS = [[21, 234, 199, 23], [32, 202, 177, 20], [43, 174, 155, 17], [51, 150, 139, 15], [58, 130, 125, 14], [64, 113, 112, 12], [70, 98, 99, 11], [75, 86, 89, 10], [84, 69, 74, 8], [84, 62, 74, 7], [84, 55, 74, 7], [84, 50, 74, 5], [84, 43, 74, 7]];
 
+// The hidden case: the lights of the twelve translators (yours is the last), and the round the drop makes in the network.
+const TEAL = '#16c9b0';
+const HOOKS = [92, 186].flatMap(y => [0, 1, 2, 3, 4, 5].map(i => [30 + i * 36, y]));
+const ROUND = [[120, 82], [172, 132], [150, 194], [90, 194], [68, 132]];
+
 const IH_LIVE_FX = {
   // ── Prologue ──
   'prologue/training_screen': [{ kind: 'tape', box: [42, 15, 198, 136], edge: [[50, 17], [120, 15], [188, 17], [196, 26], [198, 75], [195, 126], [187, 133], [120, 135], [52, 133], [44, 126], [41, 75], [43, 26]] }],
@@ -158,4 +163,30 @@ const IH_LIVE_FX = {
   'ch5/front_desk': [{ kind: 'lamp', x: 200, y: 30, r: 88, amount: 0.22 }],
   'ch5/rug': [{ kind: 'deal', patch: 'rug_bare', rows: RUG_ROWS, each: 0.5, upto: 1, cue: 'first_row', until: 'more_rows' }, { kind: 'deal', patch: 'rug_bare', rows: RUG_ROWS, each: 0.5, from: 1, cue: 'more_rows' }],
   'ch5/next_spring': [{ kind: 'clouds', clouds: 'spring_clouds', patch: 'spring_air', speed: 2.2 }, { kind: 'sway', box: [22, 62, 110, 116], mask: 'oak_leaves', patch: 'oak_leaves_air', amp: 2.6, period: 4.2, top: true }, { kind: 'steam', x: 166, y: 176, h: 26, color: '#ffffff', max: 0.8 }],
+
+  // ── The hidden case ──
+  // Its pictures aren't painted yet. These places fit the prompts, and need checking against the art.
+  'ch6/dock_night': [
+    { kind: 'lights', points: HOOKS, color: TEAL, until: 'blink' },
+    { kind: 'lights', points: HOOKS, color: TEAL, blinks: 3, cue: 'blink', until: 'out' },
+    { kind: 'lights', points: HOOKS, color: TEAL, off: 0.42, cue: 'out' },
+  ],
+  'ch6/dock': [{ kind: 'lights', points: HOOKS, color: TEAL, on: 0.42, cue: 'on' }],
+  'ch6/eyedropper': [dip(0.62)],
+  'ch6/canopy': [
+    { kind: 'glow', x: 120, y: 190, r: 70, color: '#58e08a', min: 0.16, max: 0.34, period: 5, requires: { nodeVisited: 'cut_arrive_canopy.quiet' }, until: 'frond' },
+    { kind: 'glow', x: 120, y: 190, r: 70, color: '#58e08a', min: 0.16, max: 0.34, period: 5, rise: 1.4, cue: 'frond' },
+  ],
+  'ch6/network': [
+    { kind: 'carry', path: ROUND, hold: 1.1, go: 0.7, color: '#4f9ff0', until: 'hold' },
+    { kind: 'carry', path: [[120, 150]], hold: 1, go: 1, color: '#4f9ff0', cue: 'hold' },
+    { kind: 'glow', x: 120, y: 133, r: 190, color: TEAL, min: 0.75, max: 0.75, rise: 0.2, cue: 'answer' },
+  ],
+  drop_followed: [{ kind: 'carry', path: ROUND, hold: 0.25, go: 0.4, color: '#4f9ff0' }],
+  'ch6/waking': [
+    { kind: 'glow', x: 120, y: 160, r: 60, color: TEAL, min: 0.05, max: 0.2, period: 5, until: 'answer' },
+    { kind: 'glow', x: 120, y: 160, r: 150, color: TEAL, min: 0.7, max: 0.95, period: 3, rise: 1.2, cue: 'answer' },
+  ],
+  'ch6/front_desk': [{ kind: 'lamp', x: 120, y: 40, r: 100, amount: 0.2 }],
+  'ch6/slip': [{ kind: 'ink', text: 'Zel’keth', x: 92, y: 196, color: '#2a2430', each: 0.22, cue: 'write' }],
 };

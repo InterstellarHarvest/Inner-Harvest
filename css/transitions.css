@@ -39,7 +39,12 @@
 .card-x { position: absolute; right: 6px; top: 4px; width: 32px; height: 32px; border: 0; background: none; font: 24px 'VT323', monospace; color: #6b4a34; cursor: pointer; }
 .card-x:focus-visible { outline: 2px solid #1b6a52; }
 
+/* The case counter, going one too far */
+#menu-case.glitch { color: #ffb454; text-shadow: 2px 0 #59c8e8; }
+
 /* Final screen */
+#victory-screen.going-dark > * { animation: goDark 1.6s steps(8) forwards; }
+@keyframes goDark { to { opacity: 0; } }
 #victory-screen { gap: 10px; }
 #victory-screen .victory-title { font-size: 20px; }
 .victory-note { font-size: 21px; color: #98a8b8; }

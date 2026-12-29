@@ -52,7 +52,7 @@ window.IH_ROUTE = (function () {
     return c.toDataURL('image/png');
   }
   // The places, in screen pixels: x is the middle, y the ground, w and h the size of one drawing.
-  // Each picture holds its drawings in a row, GAP apart: before and after. (The Bureau's third, at night, isn't used yet.)
+  // Each picture holds its drawings in a row, GAP apart: before and after. The Bureau's third has its lights off, for the hidden case.
   // A place without a `src` has no art yet: it is a "?" until its case is reached, then a labeled box.
   const GAP = 16, PLACES = [
     { x: 64,  y: 463, w: 112, h: 80,  src: 'bureau' },
@@ -100,7 +100,9 @@ window.IH_ROUTE = (function () {
     }
   }
   let hover = null;
-  function set(o) { S = Object.assign({ pos: AT[o.from], puffs: [], flip: o.to < o.from ? -1 : 1, arrived: false, hurry: 1, ms: 9000, age: 0 }, o); hover = null; }
+  // From a stop to the same stop, the van rolls forward a little and that is all.
+  const NUDGE = 8;
+  function set(o) { S = Object.assign({ pos: AT[o.from], goal: AT[o.to] + (o.from === o.to ? NUDGE : 0), stay: o.from === o.to, puffs: [], flip: o.to < o.from ? -1 : 1, arrived: false, hurry: 1, ms: 9000, age: 0 }, o); hover = null; }
   function draw(now) {
     const beat = Math.floor(now / 260), rolling = !S.arrived && S.age > LEAVE_AT, sinceUpdate = S.age - UPDATE_AT;
     g.drawImage(land, 0, 0);
@@ -114,8 +116,8 @@ window.IH_ROUTE = (function () {
     S.places.forEach((pl, i) => {
       const { img, x, y, w, h } = PLACES[i], mid = y - h / 2;
       if (pl.known) {
-        const changing = i === S.from && pl.done && sinceUpdate < UPDATE_MS;
-        if (img.naturalWidth && !(changing && sinceUpdate >= 0)) drawPlace(PLACES[i], pl.done && !changing ? 1 : 0);
+        const changing = i === S.from && !S.stay && pl.done && sinceUpdate < UPDATE_MS;
+        if (img.naturalWidth && !(changing && sinceUpdate >= 0)) drawPlace(PLACES[i], S.stay && i === S.from ? 2 : pl.done && !changing ? 1 : 0);
       } else {                                    // not there yet: a pencilled ring and a question mark
         for (let a = 0; a < 6.283; a += 0.03) if (Math.floor(a * 5) % 4) ink(x + Math.cos(a) * w * 0.4, mid + Math.sin(a) * h * 0.4, 2, 2, '#857350');
         [[-3, -8, 6, 2], [2, -7, 3, 5], [-1, -2, 4, 2], [-1, -1, 2, 3], [-1, 4, 2, 2], [-4, -7, 2, 3]].forEach(q => ink(x + q[0] * 2, mid + q[1] * 2, q[2] * 2, q[3] * 2, '#857350'));
@@ -127,7 +129,7 @@ window.IH_ROUTE = (function () {
         }));
       }
     });
-    if (S.places[S.from].done && sinceUpdate >= 0 && sinceUpdate < UPDATE_MS && PLACES[S.from].img.naturalWidth) burst(PLACES[S.from], sinceUpdate / UPDATE_MS);
+    if (!S.stay && S.places[S.from].done && sinceUpdate >= 0 && sinceUpdate < UPDATE_MS && PLACES[S.from].img.naturalWidth) burst(PLACES[S.from], sinceUpdate / UPDATE_MS);
     out.textAlign = 'center'; out.textBaseline = 'middle'; out.lineJoin = 'round';
     S.places.forEach((pl, i) => {                 // names, inked straight onto the paper, centered under their dots
       out.font = '22px VT323, monospace';
@@ -167,7 +169,7 @@ window.IH_ROUTE = (function () {
     const dt = Math.min(100, now - last); last = now;
     S.age += S.hurry > 1 || calm() ? LEAVE_AT + dt : dt;
     if (!S.arrived && S.age > LEAVE_AT) {
-      const goal = AT[S.to], start = AT[S.from], dir = Math.sign(goal - start), left = Math.abs(goal - S.pos), gone = Math.abs(S.pos - start);
+      const goal = S.goal, start = AT[S.from], dir = Math.sign(goal - start), left = Math.abs(goal - S.pos), gone = Math.abs(S.pos - start);
       const pace = Math.abs(goal - start) / S.ms * 1.15 * Math.max(0.5, Math.min(1, left / 6, (gone + 3) / 6)) * S.hurry;
       S.pos = calm() || left < pace * dt ? goal : S.pos + dir * pace * dt;
       const a = road[Math.max(0, Math.round(S.pos) - 3)], b = road[Math.min(road.length - 1, Math.round(S.pos) + 3)], dx = (b.x - a.x) * dir;

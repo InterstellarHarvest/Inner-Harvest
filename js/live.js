@@ -87,6 +87,46 @@ window.IH_LIVE = (function () {
       };
     },
 
+    // Rows of small lights: { points: [[x, y]], color, r }. Steady, unless one of these is set:
+    //   blinks   they go dark together this many times, then stay on
+    //   off, on  they go out, or come on, one by one, this many seconds apart, in the order of the points
+    lights(s) {
+      const color = rgb(s.color), f = (c, t) => s.points.forEach(([x, y], i) => {
+        const at = t - 0.4 - i * (s.off || s.on || 0);
+        let lit = 1;
+        if (s.blinks) lit = t % 0.9 > 0.55 && t < s.blinks * 0.9 ? 0 : 1;
+        else if (s.off) lit = at < 0 ? 1 : at < 0.1 ? 0.3 : at < 0.18 ? 0.8 : 0;
+        else if (s.on) lit = at < 0 ? 0 : at < 0.1 ? 0.8 : at < 0.18 ? 0.3 : 1;
+        if (!lit) return;
+        c.globalCompositeOperation = 'lighter'; pool(c, x + 0.5, y + 0.5, s.r || 14, color, steps(lit * (0.5 + 0.12 * wave(t + i * 0.37, 3.2)), 12));
+        c.globalCompositeOperation = 'source-over'; c.globalAlpha = lit; c.fillStyle = s.color; c.fillRect(x - 1, y - 1, 3, 3); c.fillStyle = '#e8fffb'; c.fillRect(x, y, 1, 1); c.globalAlpha = 1;
+      });
+      f.still = 99;
+      return f;
+    },
+
+    // A drop of water handed round a loop, from thread to thread: { path: [[x, y]], hold, go, color, picture? }. It rests at each point for
+    // `hold` seconds and takes `go` to reach the next. With one point it hangs there.
+    carry(s) {
+      const n = s.path.length, each = s.hold + s.go;
+      const f = (c, t) => {
+        const i = Math.floor(t / each), u = clamp((t - i * each - s.hold) / s.go, 0, 1), e = u * u * (3 - 2 * u), a = s.path[i % n], b = s.path[(i + 1) % n];
+        const x = Math.round(a[0] + (b[0] - a[0]) * e), y = Math.round(a[1] + (b[1] - a[1]) * e + Math.sin(u * Math.PI) * 3);
+        c.globalCompositeOperation = 'lighter'; pool(c, x, y, 20, rgb(s.color), 0.3); c.globalCompositeOperation = 'source-over';
+        [[-1, -6, 2], [-2, -5, 4], [-3, -4, 6], [-4, -2, 8], [-4, 0, 8], [-4, 2, 8], [-3, 4, 6]].forEach(([dx, dy, w]) => { c.fillStyle = s.color; c.fillRect(x + dx, y + dy, w, 2); });
+        c.fillStyle = '#dff4ff'; c.fillRect(x - 2, y - 2, 2, 3);
+      };
+      f.still = 0;
+      return f;
+    },
+
+    // Handwriting: { text, x, y, color, each }. One letter every `each` seconds.
+    ink(s) {
+      const f = (c, t) => { c.font = '16px VT323, monospace'; c.textBaseline = 'alphabetic'; c.fillStyle = s.color; c.fillText(s.text.slice(0, Math.floor(t / s.each)), s.x, s.y); };
+      f.still = 99;
+      return f;
+    },
+
     // The shrinking machine draws its power: { depth, at, hold, spare? }. The lights sag, stutter and
     // come back, once. spare lists circles [x, y, r] that keep their light, such as the water drop.
     dip(s) {

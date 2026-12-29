@@ -48,6 +48,8 @@ character `sprites: { sheet: 'sprites/npc/name.png' }`. A sheet is one 96×96 po
 sheet laid out as in HHH: nine talking frames in the left three columns and the resting portrait
 at the top right. The engine reads the layout from the size, so no JSON file is needed.
 Anything without art keeps its labeled box.
+A placeholder can also carry a `name`, such as `'ch6/office'`: the name its picture will have. Its effects in
+`data/live.js` then play over the box before the art exists.
 
 ## Adding live effects
 
