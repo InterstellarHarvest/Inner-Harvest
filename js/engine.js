@@ -150,7 +150,7 @@
   function saveNotice(message) {
     $('save-status').textContent = message;
   }
-  let storage = window.IH_SAVES(SAVE_KEY, decodeSave, saveNotice);
+  let storage;
   function saveState() { storage.save(STATE); }
   function loadState() { return storage.load(); }
   function bestScore() { return storage.best(); }
@@ -241,6 +241,10 @@
     activeSource = activeNode = cutsceneDone = null;
     moving = false;
     notesScroll = 0;
+    mapPick = pickedCard = boardReply = wanted = null;
+    mapFromBoard = firstClueTeach = sceneBorrowed = false;
+    endDrag();
+    Teach.reset();
     hideHint();
     resumePrompt.classList.add('hidden');
     saveState();
@@ -262,6 +266,7 @@
   function setScreen(name) {
     if (name !== 'DIAGNOSING') { pickedCard = null; endDrag(); }
     screen = name;
+    fitViewport();
     const overlay = name === 'TITLE' || name === 'VICTORY';
     menuBar.style.display = overlay ? 'none' : 'flex';
     $('content').inert = overlay || !!modal;              // Tab must not reach the Map button behind the title
@@ -968,7 +973,11 @@
 
   const toolSources = loc => Object.values(CASE.sources).filter(s => s.tool && s.locationId === loc.id);
   const visited = s => STATE.caseState.nodesVisited[s.id].length > 0;
-  const testDone = s => s.clueIds.length ? sourceDone(s) : visited(s);
+  function testDone(s) {
+    if (s.clueIds.length) return sourceDone(s);
+    const seen = STATE.caseState.nodesVisited[s.id];
+    return s.resultStep ? seen.includes(s.resultStep) : seen.some(id => s.nodes[id].fx);
+  }
   function toolTray(loc) {
     const list = toolSources(loc);
     if (!list.length) return '';
@@ -976,7 +985,7 @@
       const owned = STATE.caseState.tools.includes(s.tool);
       return '<button class="tool-btn' + (owned ? '' : ' not-yet') + '" data-act="tool" data-arg="' + escHtml(s.id) + '">' +
         (META.tools[s.tool].icon ? '<img src="' + escHtml(META.tools[s.tool].icon) + '" alt="">' : '') +
-        '<span>' + escHtml(META.tools[s.tool].name) + '</span>' + (testDone(s) ? '<span class="check">✓</span>' : '') + '</button>';
+        '<span>' + escHtml(META.tools[s.tool].name) + '</span>' + (testDone(s) ? '<span class="check" aria-label="Completed">✓</span>' : visited(s) ? '<span aria-label="Examined">•</span>' : '') + '</button>';
     }).join('');
   }
   function useTool(key) {
@@ -1363,8 +1372,8 @@
 
   // Dragging. A press that doesn't move is an ordinary click.
   let drag = null, justDragged = false;
-  function dragPoint(e) {       // the game is scaled to the window; convert to its own 960×640 space
-    const g = game.getBoundingClientRect(), s = g.width / 960 || 1;
+  function dragPoint(e) {       // the game is scaled to the window; convert to its own space
+    const g = game.getBoundingClientRect(), s = g.width / game.offsetWidth || 1;
     return { x: (e.clientX - g.left) / s, y: (e.clientY - g.top) / s };
   }
   function slotAt(e) {
@@ -1852,6 +1861,7 @@
     entering = FX.enterGame({ picture: $('title-painting'), bug: $('title-ladybug'), lampOff }, go,
       () => screen === 'VICTORY' || ($('scene-img').classList.contains('loaded') && !moving) || ROUTE.isOpen(), () => {
         entering = null;
+        fitViewport();
         titleScreen.classList.remove('closing');
         const next = onEntered;
         onEntered = null;
@@ -1938,9 +1948,20 @@
   // the name box and click the title icon (the leaf badge) 10 times; one more click switches it off.
   // While it is on, the badge glows and the title's small panel has a key for every case.
   let devMode = (function () { try { return localStorage.getItem(DEV_KEY) === '1'; } catch (e) { return false; } })();
+  function useSlot() {
+    storage?.close();
+    saveNotice('');
+    storage = window.IH_SAVES(devMode ? 'inner_harvest_dev_save' : SAVE_KEY, decodeSave, saveNotice);
+    window.IH = devMode ? { jumpToCase } : {};
+  }
   let devClicks = 0, devTimer = null;
   function setDevMode(on) {
     devMode = on;
+    useSlot();
+    resumePrompt.classList.add('hidden');
+    const saved = loadState();
+    if (hasProgress(saved)) showResumePrompt(saved);
+    nameInput.placeholder = savedName() || META.defaultPlayerName;
     try { localStorage.setItem(DEV_KEY, on ? '1' : '0'); } catch (e) {}
     showCaseKeys();
   }
@@ -1985,7 +2006,12 @@
   }
   function closeCaseMenu() { caseMenu.style.display = 'none'; }
   const caseMenuOpen = () => caseMenu.style.display === 'block';
-  function jumpToCase(id) { closeCaseMenu(); leavePanel(); enterCase(id); }
+  function jumpToCase(id) {
+    if (!devMode || modal || caseIndex(id) < 0) return;
+    closeCaseMenu();
+    leavePanel();
+    enterCase(id);
+  }
   // From the title: a saved game carries on with its name and results, as it does in the case menu.
   function jumpFromTitle(id) {
     const typed = nameInput.value.trim(), saved = loadState();
@@ -2046,12 +2072,12 @@
   // time it matters. If the target isn't on screen yet, the tip waits for it.
   const Teach = (function () {
     const layer = $('teach-layer'), spot = $('teach-spotlight'), card = $('teach-card');
-    let queue = [], active = false;
+    let queue = [], active = false, target = null;
     const visible = el => !!el && el.offsetParent !== null;
 
     function position(el) {
-      // The game is scaled to the window, so convert back to its own 960×640 space.
-      const g = game.getBoundingClientRect(), s = g.width / 960 || 1, r = el.getBoundingClientRect(), pad = 2;
+      // The game is scaled to the window, so convert back to its own space.
+      const g = game.getBoundingClientRect(), s = g.width / game.offsetWidth || 1, r = el.getBoundingClientRect(), pad = 2;
       const top = (r.top - g.top) / s - pad, left = (r.left - g.left) / s - pad, w = r.width / s + pad * 2, h = r.height / s + pad * 2;
       const x0 = Math.max(0, left), y0 = Math.max(0, top);
       spot.style.left = x0 + 'px'; spot.style.top = y0 + 'px';
@@ -2059,9 +2085,9 @@
       const cw = 290, ch = card.offsetHeight, gap = 12, m = 10;
       const spots = [[top + h + gap, left + w / 2 - cw / 2], [top - ch - gap, left + w / 2 - cw / 2],
                      [top + h / 2 - ch / 2, left + w + gap], [top + h / 2 - ch / 2, left - cw - gap]];
-      const best = spots.find(([t, l]) => t >= m && t + ch <= 640 - m && l >= m && l + cw <= 960 - m) || spots[0];
-      card.style.top = Math.max(m, Math.min(best[0], 640 - ch - m)) + 'px';
-      card.style.left = Math.max(m, Math.min(best[1], 960 - cw - m)) + 'px';
+      const best = spots.find(([t, l]) => t >= m && t + ch <= game.offsetHeight - m && l >= m && l + cw <= game.offsetWidth - m) || spots[0];
+      card.style.top = Math.max(m, Math.min(best[0], game.offsetHeight - ch - m)) + 'px';
+      card.style.left = Math.max(m, Math.min(best[1], game.offsetWidth - cw - m)) + 'px';
     }
     function flushPending() {
       if (active || modal) return;
@@ -2072,7 +2098,8 @@
       active = true;
       $('teach-note').innerHTML = t.note;
       layer.classList.remove('teach-hidden');
-      position(document.querySelector(t.target));
+      target = document.querySelector(t.target);
+      position(target);
       beginModal(layer, $('teach-got'));
     }
     function request(t) {
@@ -2082,7 +2109,7 @@
     }
     function dismiss() { active = false; layer.classList.add('teach-hidden'); endModal(); flushPending(); }
     function reset() { queue = []; active = false; layer.classList.add('teach-hidden'); }
-    return { request, flushPending, dismiss, reset, isActive: () => active };
+    return { request, flushPending, dismiss, reset, reposition: () => { if (active && target?.isConnected) position(target); }, isActive: () => active };
   })();
 
   // ── Input ───────────────────────────────────────────────────────
@@ -2143,12 +2170,18 @@
   });
 
   function fitViewport() {
-    $('scale-root').style.visibility = 'visible';
-    $('scale-root').style.transform = 'scale(' + Math.min(window.innerWidth / 960, window.innerHeight / 640) + ')';
+    const root = $('scale-root');
+    const stack = window.innerHeight > window.innerWidth * 1.3 &&
+      !entering && screen !== 'TITLE' && screen !== 'VICTORY';
+    root.classList.toggle('stacked', stack);
+    const scale = Math.min(window.innerWidth / game.offsetWidth, window.innerHeight / game.offsetHeight);
+    root.style.visibility = 'visible';
+    root.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
+    Teach.reposition();
   }
   window.addEventListener('resize', fitViewport);
 
-  window.IH = { jumpToCase: jumpToCase };   // for testing from the browser console
+  useSlot();
 
   fitViewport();
   // Placeholder scenes and the scale strip are drawn as pictures, so their fonts must be ready.
