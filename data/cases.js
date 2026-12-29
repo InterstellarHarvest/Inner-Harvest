@@ -212,11 +212,12 @@ const IH_DATA = {
     teaches: {
       start:     { target: '#action-grid', note: 'Everything you can look into here is a button.' },
       firstClue: { target: '#speaker-bar .back-link', note: 'Each clue card is saved in your <b>Field Notes</b>. Open them here anytime.' },
-      hintCall:  { target: '.comms-btn', note: 'Stuck? You can <b>call Dot for a hint</b> once per case.' },
+      hintCall:  { target: '.comms-btn', note: 'Stuck? You can <b>call Dot for a hint</b> once per case, and once more if you\u2019re choosing a cure.' },
       map:       { target: '#map-btn', note: 'You\u2019re inside. Open the <b>map</b> to see the whole plant, pick a place and travel there.' },
       tools:     { target: '#tool-tray', note: 'Your <b>test tools</b> sit under the scene. Each place shows only the ones that make sense there.' },
       manners:   { target: '#speaker-bar .speaker-name', note: 'Everybody has a <b>temper</b>, and some are shorter than others. Annoyed people keep the useful things to themselves. Keep pushing and they stop talking. An <b>apology</b> usually works.' },
-      board:     { target: '#board-slots', note: '<b>Drag</b> clue cards into the gaps, or tap a card and then tap a gap. A <b>?</b> is a clue you haven\u2019t found. You can submit as soon as all three gaps are full.' },
+      board:     { target: '#board-slots', note: '<b>Drag</b> clue cards into the gaps, or tap a card and then tap a gap. A <b>?</b> is a clue you haven\u2019t found. You can submit as soon as every gap is full.' },
+      cure:      { target: '#board-slots', note: 'This case needs a <b>cure</b>, too. Put a treatment in each gap. Your clues can tell you which ones will work, and your <b>Field Notes</b> are still open. Right first time earns a bonus. A wrong try costs nothing else.' },
     },
     ending: { title: 'Lettuce Rejoice', note: 'Five cases, five cures. The Bureau has run out of plants.' },
     caseCount: 5,                          // numbered cases planned, for "Case 1 of 5"
@@ -282,6 +283,13 @@ const IH_DATA = {
   //   toolWords: { tool: { locked?, nudge? } }   its own words for a tool, in place of the ones in `tools`
   //   beforeEnding: { cutscene, unlessFlag }: a cutscene the story can't do without. If the player
   //              solves the case without hearing it, it plays just before the ending
+  //   chain:     { intro, wrongOrder, slots: [{ label, accept: [clue ids], otherwise, wrong: { clueId: reply } }] }
+  //              the diagnosis board, with three or four gaps. A reply is Dot's line about that card, or a list of
+  //              { requires, text } where the first that applies is used
+  //   cure:      { intro, wrongOrder, cards: [{ id, text }], slots, hint? }   a second board once the diagnosis is right. Its
+  //              slots work like the chain's, but take treatment cards. A gap right first time is worth bonus points, and a
+  //              wrong one costs none. Every wrong card needs a reason the player could have found.
+  //              hint is what Dot says if she is called at this point
   //   cutscenes: { name: { speaker, nodes, place? } }   the same nodes as sources, below. place is what the path
   //              over the scene says, for one that happens somewhere else; a single step can have its own
   //   locations: { id, label, scene, scale, info, sources, map?, parent?, subtitle?, requires?, lockHint?,
@@ -1988,6 +1996,37 @@ const IH_DATA = {
             } },
         ],
       },
+      cure: {
+        intro: 'That holds together.\nNow, what do we DO about it?\nTwo gaps, and I’ve only got the one pen.',
+        wrongOrder: 'Right two.\nWrong way around.',
+        hint: 'It’s in the air, and it’s coming off something.\nDeal with the something.\nThen deal with the air.',
+        cards: [
+          { id: 'water',  text: 'Swap the blue water for plain water.' },
+          { id: 'air',    text: 'Air the room, then turn it back down to nearly freezing.' },
+          { id: 'ripen',  text: 'Warm the tomatoes up, so they finish ripening sooner.' },
+          { id: 'move',   text: 'Move the tomatoes out of the cold room.' },
+          { id: 'reopen', text: 'Give the folded flowers a long drink, until they open again.' },
+          { id: 'seal',   text: 'Keep the door shut tight, so nothing else gets in.' },
+        ],
+        slots: [
+          { label: 'Stop the cause', accept: ['move'], otherwise: 'That doesn’t stop it.\nWhat’s letting the gas off?',
+            wrong: {
+              water: 'The stem’s having a lovely week on that water.\nWhat’s wrong with the AIR?',
+              ripen: 'Ripening’s what lets the gas off.\nYou’d get the lot at once.',
+              seal: 'It’s already in.\nIt came in crates.',
+              air: 'And tomorrow it’s back again.\nWhat’s letting it off?',
+              reopen: 'That’s for the flowers.\nWhat about the thing that did it?',
+            } },
+          { label: 'Look after the rest of the flowers', accept: ['air'], otherwise: 'That won’t help the ones that are still shut.\nWhat’s hanging about in that room?',
+            wrong: {
+              water: 'There’s a bucket in plain water already.\nThat lot folded, too.',
+              reopen: 'That row of switches hasn’t got an “off.”\nThink about the buds.',
+              seal: 'With all that gas still inside?\nLet it OUT.',
+              ripen: 'That’s for the tomatoes.\nWe’re on flowers.',
+              move: 'That stops any more of it.\nWhat about what’s already in there?',
+            } },
+        ],
+      },
       explanation: {
         title: 'Passing Gas',
         body: 'Plants use a gas called ethylene as a signal. In ripening fruit it means “ripen,” and the fruit then gives off even more. In a carnation it switches on the genes that age the petals, so they curl inward and wilt. Growers call this “sleepiness.” In a closed room, a few crates of ripe fruit can reach every flower at once. Keeping flowers very cold, and keeping fruit out, slows it down.',
@@ -2009,6 +2048,8 @@ const IH_DATA = {
       clues: [
         { id: 'rolled',     text: 'The corn is knee high in August. Its leaves are rolled up tight, even at night.', nudge: 'Look at the corn.\nThen ask yourself what time it is.' },
         { id: 'tomatoes',   text: 'Tomatoes wilted and died in this same patch last year.', nudge: 'Something was in that patch before the corn.\nAsk Husk.\nQuietly.' },
+        { id: 'plow',       text: 'Husk bought a secondhand plow this spring. It still had another field’s dirt on it.', nudge: 'Something came to this farm that wasn’t here last year.\nAsk Husk what’s new.\nThen ask how new.',
+          extra: { requires: { nodeVisited: 'nick.moved' }, text: 'Nick grew up in another field. One day his dirt went for a ride.' } },
         { id: 'wet',        text: 'The Soil probe finds plenty of water around the roots.', nudge: 'Husk has a probe.\nAsk if the soil’s dry, and then ask nicely.' },
         { id: 'clear',      text: 'Blue Dye runs through the leaf’s water pipes without a stop. The pipes are clear.', nudge: 'You’ve still got Ines’s Dye.\nTry it in the leaf.' },
         { id: 'no_sugar',   text: 'Sue sends sugar down to the roots every day. The roots say it never arrives.', nudge: 'There’s somebody in that leaf with a complaint.\nLet her make it.' },
@@ -2016,7 +2057,6 @@ const IH_DATA = {
         { id: 'overheard',  text: 'The corn called for Rhizo. Dusty seeds in the soil heard it first, and sprouted.', nudge: 'There’s an old friend waiting by the roots.\nAsk what for.' },
         { id: 'tagged',     text: 'The tagged sugar from the leaf has ended up inside Nick.', nudge: 'Tag one in the leaf.\nThen go and see who’s got it.' },
         { id: 'purple',     text: 'The bottom leaves have purple edges.', bonus: true },
-        { id: 'plow',       text: 'Husk bought a secondhand plow this spring. It still had another field’s dirt on it.', bonus: true },
       ],
       cutscenes: {
         drive: {
@@ -2143,7 +2183,7 @@ const IH_DATA = {
               next: 'heard', exitLabel: 'And it was listening.',
             },
             heard: {
-              text: [['dot', 'The corn called for Rhizo, and the witchweed heard.\nIt woke up, plugged itself in, and helped itself.'],
+              text: [['dot', 'It came in as seed, in the dirt on that plow.\nThe corn called for Rhizo, and the witchweed heard.\nIt woke up, plugged itself in, and helped itself.'],
                      ['dot', 'I left the report blank this time.\nFirst one I’ve got right.']],
               next: 'nick', exitLabel: 'Look through the wall.',
             },
@@ -2197,7 +2237,7 @@ const IH_DATA = {
                      ['', 'Somewhere across the field, an owl leaves.']],
               options: [
                 { label: 'You were right that something was listening.', goto: 'right' },
-                { label: 'The seeds may have come in on the plow.', goto: 'plow', requires: { clueFound: 'plow' } },
+                { label: 'The seeds came in on your plow.', goto: 'plow', requires: { clueFound: 'plow' } },
                 { label: 'It was short of minerals. That’s why it called so loudly.', goto: 'minerals', requires: { clueFound: 'purple' } },
               ],
             },
@@ -2525,7 +2565,8 @@ const IH_DATA = {
                   ],
                 },
                 live:    { text: 'I’m a houseguest!\nLovely place.\nRunning water.', follow: [{ label: 'Who invited you?', goto: 'invited' }] },
-                invited: { text: 'SHE did!\n“Come and find me,” she said.\nSo I did.\nI was only next door.', follow: [{ label: 'She wasn’t talking to you.', goto: 'not_you' }] },
+                invited: { text: 'SHE did!\n“Come and find me,” she said.\nSo I did.\nI was only next door.', follow: [{ label: 'She wasn’t talking to you.', goto: 'not_you' }, { label: 'Have you always been next door?', goto: 'moved' }] },
+                moved:   { text: 'Oh, no.\nI’m from another field altogether.\nNine years I was asleep in that dirt.\nThen the dirt went for a RIDE.\nVery bumpy.\nI slept through most of it.' },
                 not_you: { text: 'She didn’t SAY.\nShe said it to the whole soil.' },
                 sugar:   { text: 'That?\nIt keeps turning up.\nFirst class, too.' },
                 fungus:  { text: 'A FUNGUS?\nI’m a PLANT!\nI’ll have leaves, when I get up there.\nI’ll have FLOWERS.\nRed ones!' },
@@ -2564,17 +2605,31 @@ const IH_DATA = {
         full: 'You’ve got everything you need.\nStart in the soil, then the root, then the leaves.',
       },
       chain: {
-        intro: 'Three gaps.\nWhat started it, what that did, and what Husk saw from the track.\nYou can say it out loud.\nI’ll write quietly.',
+        intro: 'FOUR gaps, this time.\nYou can say it out loud.\nI’ll write quietly.',
         wrongOrder: 'All true.\nNow tell it from the beginning.',
         slots: [
-          { label: 'What started it', accept: ['overheard'], otherwise: 'That’s true, but it isn’t the start.\nWhat came before?',
+          { label: 'How trouble got in', accept: ['plow'], otherwise: 'That’s true, but it isn’t the start.\nHow did trouble get into this field at all?',
+            wrong: {
+              tomatoes: [
+                { requires: { clueFound: 'clear' }, text: 'That wilt fills a pipe with threads.\nWhat did you see in those pipes?' },
+                { requires: { clueFound: 'overheard' }, text: 'Rhizo’s met that one.\nAsk again who it cares for.' },
+                { text: 'Then there’ll be something in the pipes.\nGo and look.' },
+              ],
+              overheard: 'That’s how they woke up.\nHow did they come to be in Husk’s dirt?',
+              purple: 'Being hungry isn’t a way IN.\nWhat’s new on this farm?',
+              turns_off: 'That’s where it’s going.\nWho brought that lump here?',
+              tagged: 'That’s where it’s going.\nHow did Nick get into this field?\nAsk him.',
+              no_sugar: 'That’s a complaint.\nI want to know how trouble got in.',
+              wet: 'That sounds like good news to me.\nWhat went wrong?',
+            } },
+          { label: 'What set it off', accept: ['overheard'], otherwise: 'That’s true, but it isn’t what set it off.\nAsk around by the roots.',
             wrong: {
               tomatoes: [
                 { requires: { clueFound: 'clear' }, text: 'The wilt fills a pipe with threads.\nWhat did you see in those pipes?' },
                 { requires: { clueFound: 'overheard' }, text: 'Rhizo’s met that one.\nAsk again who it cares for.' },
                 { text: 'Then there’ll be something in the pipes.\nGo and look.' },
               ],
-              plow: 'Free dirt.\nWhat was IN it?\nAnd what woke it up?',
+              plow: 'Free dirt.\nIt sat there quietly for months.\nWhat woke it up?',
               purple: 'So it was short of something.\nWhat does a root do about that?',
               wet: 'That sounds like good news to me.\nWhat went wrong?',
               turns_off: 'That’s where it’s going.\nHow did that lump come to be there?',
@@ -2585,6 +2640,7 @@ const IH_DATA = {
             wrong: {
               tomatoes: 'That’s last year.\nWhat’s happening down there tonight?',
               overheard: 'That’s how they woke up.\nWhat did they do next?',
+              plow: 'That’s how they got here.\nWhat did they do to the ROOT?',
               no_sugar: 'She’s sure it left.\nYou can find out where it went.',
               clear: 'So nothing’s in the way.\nThen where does the water go?',
               wet: 'Outside the root, yes.\nWhat happens once it’s in?',
@@ -2593,6 +2649,37 @@ const IH_DATA = {
             wrong: {
               purple: 'True, but that isn’t why he rang.\nWhat’s the whole patch doing?',
               wet: 'He told us that himself.\nBut what worried him?',
+            } },
+        ],
+      },
+      cure: {
+        intro: '(whispering) That’s the one.\nNow, what do we tell him to DO?\nTwo gaps.',
+        wrongOrder: 'Right two.\nWrong way around.\nThis year first, then next year.',
+        hint: 'That lump’s a plant, and it means to flower.\nDon’t let it.\nThen think who’s still asleep in that dirt, and what wakes them.',
+        cards: [
+          { id: 'wilt',    text: 'Treat the whole field for tomato wilt.' },
+          { id: 'plow_up', text: 'Plow the patch into the rest of the field, to break the roots up.' },
+          { id: 'clear',   text: 'Clear the sick patch before anything in it can flower.' },
+          { id: 'starve',  text: 'Stop feeding the soil, so there’s less to steal.' },
+          { id: 'beans',   text: 'Plant soybeans there. They wake the seeds too, but the seeds can’t plug in.' },
+          { id: 'corn',    text: 'Plant more corn there, twice as thick, to crowd them out.' },
+        ],
+        slots: [
+          { label: 'This year: stop it spreading', accept: ['clear'], otherwise: 'That won’t hold it.\nWhat does a weed do, once it’s up?',
+            wrong: {
+              wilt: 'It isn’t the wilt.\nWe’ve just BEEN through this.',
+              plow_up: 'That’s how they got here.\nYou’d be giving the whole field free dirt.',
+              starve: 'She was short already.\nThat’s why she was SHOUTING.',
+              beans: 'Good beans.\nBut that lump’s still down there, getting ready to flower.',
+              corn: 'That’s not a crowd.\nThat’s a BUFFET.',
+            } },
+          { label: 'Next year: use up the seeds', accept: ['beans'], otherwise: 'There are more of them asleep in that dirt.\nWhat happens when somebody calls?',
+            wrong: {
+              wilt: 'It isn’t the wilt.\nIt wasn’t the wilt a minute ago, either.',
+              plow_up: 'That doesn’t use them up.\nThat hands them ROUND.',
+              clear: 'That sees to the ones that woke up.\nWhat about the ones still asleep?',
+              starve: 'Hungry corn calls LOUDER.\nAsk Rhizo.',
+              corn: 'More corn, more calling.\nMore lumps.',
             } },
         ],
       },
@@ -3283,7 +3370,7 @@ const IH_DATA = {
         full: 'You’ve got everything you need.\nStart in the soil, then the root, then the leaves.',
       },
       chain: {
-        intro: 'Three gaps.\nWhat started it, what that did, and what the Director saw.\nShe’ll read this one herself.\nUse short words.',
+        intro: 'Four gaps, from the ground up.\nShe’ll read this one herself.\nUse short words.',
         wrongOrder: 'All true.\nNow tell it from the ground up.',
         slots: [
           { label: 'What started it', accept: ['alkaline'], otherwise: 'That’s true, but it isn’t the start.\nWhat came before?',
@@ -3300,11 +3387,23 @@ const IH_DATA = {
               seedlings: 'Same family, different address.\nWhat’s different about the address?',
               damp: 'So it isn’t either of those.\nWhat else can be wrong with dirt?',
             } },
-          { label: 'What that did', accept: ['locked_out', 'leaf_iron', 'no_needle'], otherwise: 'That doesn’t join the two ends up.\nWhat happened in between?',
+          { label: 'What that did in the roots', accept: ['locked_out'], otherwise: 'That’s not what went wrong at the bottom.\nWho’s down there, and what’s his trouble?',
             wrong: {
               nails: 'That’s what the Director did.\nI’m asking what the soil did.',
               soil_iron: 'It’s there, yes.\nIs anybody getting any?',
               alkaline: 'That’s how it began.\nWho did it make trouble for?',
+              leaf_iron: 'That’s the top of the tree.\nWhat happened at the bottom, first?',
+              no_needle: 'That’s the top of the tree.\nWhat happened at the bottom, first?',
+              leftovers: 'That’s the top of the tree.\nWhat happened at the bottom, first?',
+              light: 'It’s dark down there.\nWhat’s the trouble with the ROOTS?',
+              damp: 'So he isn’t thirsty.\nWhat IS he?',
+            } },
+          { label: 'What that did in the leaves', accept: ['leaf_iron', 'no_needle'], otherwise: 'That doesn’t join the two ends up.\nWhat did the leaves go without?',
+            wrong: {
+              nails: 'Those never left the ground.\nThat’s rather the point.',
+              soil_iron: 'That’s the soil.\nHow much of it got upstairs?',
+              alkaline: 'That’s the soil.\nWhat did the leaves go without?',
+              locked_out: 'That’s him, down at the bottom.\nWhat didn’t arrive at the top?',
               light: 'Nearly.\nWhat does she need before she can catch it?',
               leftovers: 'The vein got a taste.\nWho got nothing?',
             } },
@@ -3312,6 +3411,37 @@ const IH_DATA = {
             wrong: {
               seedlings: 'Those are fine.\nIt’s the big one she rang about.',
               nails: 'That’s what she did about it.\nWhat did she see first?',
+            } },
+        ],
+      },
+      cure: {
+        intro: 'That’s it, from the ground up.\nNow, what do we tell her to DO?\nShe’s not going to like one of them.',
+        wrongOrder: 'Right two.\nWrong way around.\nStop it first, then put it right.',
+        hint: 'Look UP.\nThat slab’s been dripping on him for ten years.\nThen think what Rusty makes one drop at a time, and give the man a hand.',
+        cards: [
+          { id: 'nails',    text: 'Bury twice as many nails, and bigger ones.' },
+          { id: 'sulfur',   text: 'Work sulfur into the soil. It slowly turns to acid.' },
+          { id: 'water',    text: 'Water the roots every day, right through the summer.' },
+          { id: 'lime',     text: 'Spread garden lime around the trunk, to sweeten the soil.' },
+          { id: 'concrete', text: 'Lift the concrete off the roots and take every crumb away.' },
+          { id: 'prune',    text: 'Cut off the yellow branches, so the rest get more light.' },
+        ],
+        slots: [
+          { label: 'Stop the cause', accept: ['concrete'], otherwise: 'That doesn’t stop it.\nWhat’s been dripping on Rusty for ten years?',
+            wrong: {
+              nails: 'He’s up to his neck in it.\nHe wants a key, not another lock.',
+              water: 'It was damp when you got there.\nAnd every drop comes past that slab.',
+              lime: 'That’s what’s dripping off the ceiling.\nShe’s been doing it for ten years by accident.',
+              prune: 'There’s light to spare.\nIt’s going out through the FLOOR.',
+              sulfur: 'And next time it rains?\nLook UP.',
+            } },
+          { label: 'Put the soil right', accept: ['sulfur'], otherwise: 'That won’t put the soil right.\nWhich way did your ACID needle go?',
+            wrong: {
+              nails: 'That soil’s full of iron.\nNone of it’s coming undone.',
+              water: 'Water isn’t what it’s short of.\nWhich way did your ACID needle go?',
+              lime: 'That needle’s already bent.\nYou’d have it off.',
+              prune: 'That’s the leaves.\nWe’re on dirt.',
+              concrete: 'That stops any more getting in.\nWhat about ten years of it that’s there now?',
             } },
         ],
       },

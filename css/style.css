@@ -1343,9 +1343,17 @@ body {
 .slot.locked { color: #b9f5cf; border: 2px solid #4ade80; background: rgba(74,222,128,0.10); cursor: default; }
 .slot.over, #board.placing .slot:not(.locked):hover { border-color: #f3c969; background: rgba(243,201,105,0.14); }
 .slot-arrow { text-align: center; font-size: 26px; line-height: 30px; color: var(--accent-faint); }
+.board-four .slot { height: 77px; padding: 2px 12px; }
+.board-four .slot-label { margin-bottom: 4px; }
+.board-four .slot-arrow { font-size: 18px; line-height: 15px; }
+#board.board-cure .slot { height: 66px; }
+.board-solved { margin-bottom: 10px; padding: 6px 12px; border-left: 3px solid #4ade80; background: rgba(74,222,128,0.07); font-size: 18px; line-height: 1.05; color: #a9cdb8; }
+.board-solved p { margin-bottom: 5px; }
+.board-solved p:last-child { margin-bottom: 0; }
 #board-dot { display: flex; gap: 12px; align-items: center; min-height: 96px; font-size: 21px; line-height: 1.2; color: #c8d0e0; }
 #board-dot .speaker-portrait { width: 72px; height: 72px; }
 #board-dot.wrong p { color: #f59e0b; }
+#board-dot.right p { color: #b9f5cf; }
 .clue-card {
   display: block; width: 100%; margin-bottom: 7px; padding: 8px 12px; text-align: left; cursor: grab; touch-action: pan-y;
   font-family: 'VT323', monospace; font-size: 20px; line-height: 1.2; color: #c8d0e0; background: var(--panel-lit); border: 2px outset #4b6f78;
