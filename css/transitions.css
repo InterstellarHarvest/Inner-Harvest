@@ -4,7 +4,7 @@
    On the way into the game (`closing`, from leaveMenu in js/engine.js): the panels shut like a CRT and the lamp goes
    out. Then the canvas takes over (enterGame in js/effects.js). It lies under the game's scanlines, over all else. */
 .closing > #title-panel, .closing ~ #resume-prompt > .resume-btns { animation: crt-off 0.3s linear both; }
-.closing > #title-status, .closing ~ #resume-prompt > .resume-panel { animation: crt-off 0.3s linear 0.08s both; }
+.closing > #title-status, .closing > #title-keys, .closing ~ #resume-prompt > .resume-panel { animation: crt-off 0.3s linear 0.08s both; }
 @keyframes crt-off {
   0%   { transform: none; filter: none; opacity: 1; }
   50%  { transform: scale(1, 0.008); filter: brightness(2.4); opacity: 1; }
