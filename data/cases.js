@@ -178,14 +178,15 @@ const IH_DATA = {
       { name: 'Head of Lettuce',      color: '#c6de6a', line: 'You’re management. You get the tie.\nThe lettuce keeps the desk.' },
       { name: 'Supreme Bean',         color: '#f3e29a', line: 'There’s nothing above this.\nWe ran out of vegetables.' },
     ],
-    // How far a character's mood must drop before they are annoyed, then shut you out (null = never).
+    // How far a character's mood must drop before they are annoyed, then shut you out (null = never), and how
+    // far each rude remark in a row takes it down. The remarks are in data/manners.js.
     tempers: {
-      patient:      { annoyAt: 3, lockAt: 5 },
-      professional: { annoyAt: 2, lockAt: 4 },
-      prickly:      { annoyAt: 1, lockAt: 3 },
-      stressed:     { annoyAt: 2, lockAt: 4 },
-      stoic:        { annoyAt: 4, lockAt: null },
-      curious:      { annoyAt: 3, lockAt: null },
+      patient:      { annoyAt: 3, lockAt: 5, drops: [1, 2, 2] },
+      professional: { annoyAt: 2, lockAt: 4, drops: [1, 1, 2] },
+      prickly:      { annoyAt: 1, lockAt: 3, drops: [1, 2] },
+      stressed:     { annoyAt: 2, lockAt: 4, drops: [1, 1, 2] },
+      stoic:        { annoyAt: 4, lockAt: null, drops: [1, 3] },
+      curious:      { annoyAt: 3, lockAt: null, drops: [1, 2] },
     },
     // The voice behind the one-use hint call, the diagnosis board and the "?" cards.
     handler: { who: 'dot', callLabel: 'Call Dot for a hint', icon: '📡' },
@@ -214,6 +215,7 @@ const IH_DATA = {
       hintCall:  { target: '.comms-btn', note: 'Stuck? You can <b>call Dot for a hint</b> once per case.' },
       map:       { target: '#map-btn', note: 'You\u2019re inside. Open the <b>map</b> to see the whole plant, pick a place and travel there.' },
       tools:     { target: '#tool-tray', note: 'Your <b>test tools</b> sit under the scene. Each place shows only the ones that make sense there.' },
+      manners:   { target: '#speaker-bar .speaker-name', note: 'Everybody has a <b>temper</b>, and some are shorter than others. Annoyed people keep the useful things to themselves. Keep pushing and they stop talking. An <b>apology</b> usually works.' },
       board:     { target: '#board-slots', note: '<b>Drag</b> clue cards into the gaps, or tap a card and then tap a gap. A <b>?</b> is a clue you haven\u2019t found. You can submit as soon as all three gaps are full.' },
     },
     ending: { title: 'Lettuce Rejoice', note: 'Five cases, five cures. The Bureau has run out of plants.' },

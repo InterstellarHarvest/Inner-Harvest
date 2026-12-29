@@ -54,7 +54,7 @@
       cluesFound: [],           // clue ids, in the order found
       nodesVisited: {},         // source id → dialogue step ids seen
       flags: [],                // set by dialogue steps (setsFlag)
-      sourceStates: {},         // source id → { mood, locked }
+      sourceStates: {},         // source id → { mood, locked, cooled, wasLocked }: see `Tempers`
       textProgress: {},         // "source.step" → letters typed so far, -1 = fully read
       hintUsed: false,
       hintText: '',
@@ -108,10 +108,39 @@
 
   // Prepare a case for play: gather the sources of every location and the cutscenes into
   // one map, and note which clues each source can give.
+  // Joins what a character says when you are rude (data/manners.js) to the rest of their steps: `rude1`, `rude2`
+  // and so on for new remarks, then `annoyed`, `locked` and `sorry`. Each remark lowers their mood by the next of
+  // their temper's `drops`, and leads to a worse one.
+  function addManners(caseId, id, src) {
+    const m = ((window.IH_MANNERS || {})[caseId] || {})[id];
+    if (!m) { console.error('Case ' + caseId + ': no manners for "' + id + '"'); return src; }
+    const drops = temperOf(src).drops, nodes = Object.assign({}, src.nodes), steps = [];
+    if (typeof m.rude === 'string') steps.push(m.rude);
+    else {
+      const [label, text, at] = m.rude, options = nodes.start.options.slice();
+      options.splice(at, 0, { label: label, goto: 'rude1' });
+      nodes.start = Object.assign({}, nodes.start, { options: options });
+      nodes.rude1 = { text: text };
+      steps.push('rude1');
+    }
+    m.more.forEach(([label, text], i) => { nodes['rude' + (i + 2)] = { text: text, label: label }; steps.push('rude' + (i + 2)); });
+    if (steps.length !== drops.length) console.error('Case ' + caseId + ': "' + id + '" needs ' + drops.length + ' rude remarks');
+    steps.forEach((step, i) => {
+      const next = steps[i + 1];
+      nodes[step] = Object.assign({}, nodes[step], { moodShift: -drops[i] },
+        next && { follow: [{ label: nodes[next].label, goto: next }].concat(nodes[step].follow || []) });
+    });
+    nodes.annoyed = { text: m.annoyed };
+    if (m.shut) nodes.locked = { text: m.shut };
+    nodes.sorry = { text: m.sorry[1], forgives: true };
+    return Object.assign({}, src, { nodes: nodes, rudeSteps: steps, apology: m.sorry[0] });
+  }
+
   function buildCase(data) {
     const sources = {}, clues = {}, clueSource = {};
     data.clues.forEach(c => { clues[c.id] = c; });
-    const add = (id, src, more) => {
+    const add = (id, plain, more) => {
+      const src = plain.type === 'conversation' ? addManners(data.id, id, plain) : plain;
       if (sources[id]) console.error('Case ' + data.id + ': two sources are called "' + id + '"');
       const given = [];
       Object.values(src.nodes).forEach(n => {
@@ -377,19 +406,21 @@
     const timer = setInterval(() => { if (gen === renderGen) draw(); else clearInterval(timer); }, 110);
   }
 
-  function typeLines(target, lines, startAt, glow, onLine, onDone, breakFrom = 0) {
+  function typeLines(target, lines, startAt, glow, onLine, onDone, breakFrom = 0, muddled = false) {
     stopTypewriter();
     const letters = lines.map(l => Array.from(l.text)), total = letters.reduce((n, l) => n + l.length, 0);
     const named = new Set(lines.map(l => l.who).filter(Boolean)).size > 1;
     const tape = target.classList.contains('tape-text');
     // Plant and fungus voices: the whole line grows in as signs, waits, then turns into words.
     const voice = lines.map(l => (IH_DATA.cast[l.who] || {}).voice);
+    const stuck = letters.map((l, i) => muddled && voice[i] ? muddledLetters(l) : null);       // letters that never turn into words
     const beats = tape || !target.classList.contains('terminal-text');
     let beat = 0, grown = 0, wait = 0;                            // signs showing on the current line; ticks left to wait
     const lineHtml = (i, n) => {
       const who = lines[i].who, said = letters[i].slice(0, n);
       let body = escHtml((tape && !typedAll ? breakUp(said, () => 0.12, Math.max(n - 8, breakFrom)) : said).join(''));
-      if (voice[i] && n !== undefined && !typedAll) body = signLine(letters[i], n, grown, voice[i]);
+      if (voice[i] && n !== undefined && !typedAll) body = signLine(letters[i], n, grown, voice[i], stuck[i]);
+      else if (stuck[i]) body = signLine(letters[i], letters[i].length, letters[i].length, voice[i], stuck[i]);
       else if (glow) body = body.replace(new RegExp('\\b' + glow + '\\b'), '<span class="glow-word">$&</span>');
       return '<p' + (who ? '' : ' class="scene-line"') + '>' + (named && who ? '<b class="line-name">' + escHtml(castName(who)) + ':</b> ' : '') + body;
     };
@@ -474,11 +505,11 @@
   }
   // A line whose first `done` letters are words and whose next ones, up to `grown`, are signs.
   // Each sign is as wide as a letter, so nothing moves when it turns into one.
-  function signLine(chars, done, grown, voice) {
+  function signLine(chars, done, grown, voice, stuck) {
     let html = '<span class="sign-word">';
     chars.forEach((ch, i) => {
       if (/\s/.test(ch)) html += '</span>' + ch + '<span class="sign-word">';
-      else html += i < done ? escHtml(ch) : i < grown ? sign(ch, voice) : '<span class="sign"></span>';
+      else html += i < done && !(stuck && stuck.has(i)) ? escHtml(ch) : i < grown ? sign(ch, voice) : '<span class="sign"></span>';
     });
     return html + '</span>';
   }
@@ -514,9 +545,16 @@
     saveState();
   }
 
+  // ── Tempers ─────────────────────────────────────────────────────
+  // As in SSS and HHH, rude remarks lower a character's mood. Annoyed, they hold on to their clues and tools until you
+  // apologize. Pushed further, they stop talking, and won't hear an apology until you have looked into something else.
+  const temperOf = src => META.tempers[src.temper] || META.tempers.patient;
+  const isTalk = key => !!key && CASE.sources[key].type === 'conversation';
+  const isRude = node => !!node && node.moodShift < 0;
+  let wanted = null;            // the choice an annoyed character just turned down: { label, goto }
   function moodOf(key) {
     const src = CASE.sources[key], mood = STATE.caseState.sourceStates[key].mood;
-    const t = META.tempers[src.temper] || META.tempers.patient;
+    const t = temperOf(src);
     if (t.lockAt !== null && mood <= -t.lockAt) return 'angry';
     if (mood <= -t.annoyAt) return 'annoyed';
     return mood >= 2 ? 'friendly' : 'neutral';
@@ -524,7 +562,64 @@
   function moodHtml(key) {
     if (CASE.sources[key].type !== 'conversation') return '';
     const mood = moodOf(key);
-    return mood === 'neutral' ? '' : '<span class="mood-dot ' + mood + '" title="' + mood + '"></span>';
+    return mood === 'neutral' ? '' : '<span class="mood-dot ' + mood + '" title="' + mood + '"></span>' +
+      (mood === 'friendly' ? '' : '<span class="mood-word ' + mood + '">' + (mood === 'angry' ? 'Not talking' : 'Annoyed') + '</span>');
+  }
+  function forgive(key) { Object.assign(STATE.caseState.sourceStates[key], { mood: 0, locked: false, cooled: false }); }
+  // A choice was picked. Someone annoyed won't give up a clue or a tool they haven't already given.
+  function choose(id) {
+    const key = activeSource, from = activeNode;
+    if (!isTalk(key)) { renderNode(key, id); return; }
+    const src = CASE.sources[key], node = src.nodes[id];
+    if (from === 'refuse') forgive(key);             // the only way on from there is to ask nicely
+    if (node && (node.revealsClue || node.givesTool) && moodOf(key) === 'annoyed' && !STATE.caseState.nodesVisited[key].includes(id)) {
+      const asked = nodeOptions(src, src.nodes[from]).find(o => o.goto === id);
+      wanted = { label: asked ? asked.label : 'Go on.', goto: id };
+      renderNode(key, 'annoyed');
+      return;
+    }
+    if (id !== 'sorry') wanted = null;
+    renderNode(key, id);
+  }
+  // The choices while somebody is cross with you, or has just been apologized to. Null when the usual ones apply.
+  function moodOptions(src, node) {
+    const st = STATE.caseState.sourceStates[src.id], seen = STATE.caseState.nodesVisited[src.id];
+    const n = src.nodes, sorry = { label: src.apology, goto: 'sorry' }, leave = label => ({ label: label, goto: '__exit__' });
+    if (st.locked) return node === n.locked && st.cooled ? [sorry, leave('Not yet.')] : [leave('Step away.')];
+    if (isRude(node) && st.mood < 0) return [sorry].concat(node.follow || [], leave('Leave it there.'));
+    if (node === n.annoyed) {
+      const worse = src.rudeSteps.find(s => !seen.includes(s)), push = worse && n[worse].label ? [{ label: n[worse].label, goto: worse }] : [];
+      if (wanted) return [sorry].concat(push, leave('Never mind.'));
+      return [sorry].concat(push, n.start.options.filter(o => !isRude(n[o.goto])), leave(src.bye || 'That’s all for now.'));
+    }
+    if (node === n.sorry && wanted) return [wanted].concat(n.start.options.filter(o => o.goto !== wanted.goto), leave(src.bye || 'That’s all for now.'));
+    return null;
+  }
+  // One line under the words when somebody's feelings have changed.
+  function moodNote(key, node, before) {
+    const after = STATE.caseState.sourceStates[key], mood = moodOf(key), cast = castName(CASE.sources[key].who);
+    const name = / (cell|hair)$/.test(cast) ? 'The ' + cast.toLowerCase() : cast;
+    const say = (cls, text) => '<div class="mood-note ' + cls + '">' + escHtml(text) + '</div>';
+    if (after.mood < before) {
+      return mood === 'angry' ? say('angry', name + ' has stopped talking to you. Look into something else, then come back and apologize.') :
+        mood === 'annoyed' ? say('annoyed', name + ' is annoyed, and won’t be doing you any favors.') : say('annoyed', name + ' noticed that.');
+    }
+    if (node.forgives) return say('calm', name + ' is speaking to you again.');
+    return isMuddled(key, node) ? say('annoyed', 'Some of that didn’t translate. It may have been rude.') : '';
+  }
+  // An annoyed cell mumbles: some of its words stay in signs, like Zel'keth's failing translator in SSS. Never a
+  // clue, a story moment, or the lines about the quarrel itself.
+  const isMuddled = (key, node) => isTalk(key) && moodOf(key) === 'annoyed' && !!(IH_DATA.cast[CASE.sources[key].who] || {}).voice &&
+    !isRude(node) && !['annoyed', 'locked', 'sorry', 'refuse', 'again', 'done'].some(n => CASE.sources[key].nodes[n] === node) &&
+    !node.revealsClue && !node.givesTool && !node.glow && !node.setsFlag && !node.signal;
+  // About a third of the longer words, always the same ones. Returns the places of their letters.
+  function muddledLetters(chars) {
+    const stuck = new Set();
+    chars.join('').replace(/\S+/g, (word, at) => {
+      const start = Array.from(chars.join('').slice(0, at)).length, letters = Array.from(word);
+      if (letters.length > 3 && letters.reduce((n, c) => n + c.charCodeAt(0), start) % 3 === 0) letters.forEach((c, i) => stuck.add(start + i));
+    });
+    return stuck;
   }
 
   // requires: every rule listed must pass.
@@ -560,7 +655,9 @@
     if (!cs.nodesVisited[key].includes(nodeId)) {
       cs.nodesVisited[key].push(nodeId);
       if (node.moodShift) st.mood += node.moodShift;
+      if (isRude(node) && moodOf(key) === 'angry') { st.locked = st.wasLocked = true; st.cooled = false; }
     }
+    if (node.forgives) forgive(key);
     if (node.revealsClue && CASE.clueById[node.revealsClue] && !cs.cluesFound.includes(node.revealsClue)) {
       if (!cs.cluesFound.length) firstClueTeach = true;
       cs.cluesFound.push(node.revealsClue);
@@ -586,8 +683,9 @@
   function openingNode(src) {
     const n = src.nodes;
     if (n.locked && STATE.caseState.sourceStates[src.id].locked) return 'locked';
+    if (n.annoyed && moodOf(src.id) === 'annoyed') return 'annoyed';
     if (!STATE.caseState.nodesVisited[src.id].includes('start')) return 'start';
-    if (n.done && n.start.options.every(o => !meetsRequirements(o.requires) || explored(src, o.goto))) return 'done';
+    if (n.done && n.start.options.every(o => isRude(n[o.goto]) || !meetsRequirements(o.requires) || explored(src, o.goto))) return 'done';
     return n.again ? 'again' : 'start';
   }
 
@@ -598,6 +696,9 @@
     leavePanel();
     hideHint();
     cutsceneDone = null;
+    wanted = null;
+    // Looking into anything else gives the others time to calm down.
+    Object.entries(STATE.caseState.sourceStates).forEach(([other, st]) => { if (other !== key && st.locked) st.cooled = true; });
     setScreen('DIALOGUE');
     activeSource = key;                 // mood rules look at the current speaker
     renderNode(key, openingNode(src));
@@ -625,10 +726,17 @@
     // In a cutscene the listed choices sit side by side or lead onward; they aren't under this one.
     const talk = src.type !== 'cutscene', under = node.follow || (talk && node.options) || (talk && node.next && [{ goto: node.next }]) || [];
     return STATE.caseState.nodesVisited[src.id].includes(nodeId) &&
-      under.every(o => !meetsRequirements(o.requires) || explored(src, o.goto, been.concat(nodeId)));
+      under.every(o => isRude(src.nodes[o.goto]) || !meetsRequirements(o.requires) || explored(src, o.goto, been.concat(nodeId)));
   }
 
   function nodeOptions(src, node) {
+    const cross = src.type === 'conversation' && moodOptions(src, node);
+    if (cross) return cross;
+    const list = usualOptions(src, node);
+    // While they are annoyed, an apology is always on offer.
+    return isTalk(src.id) && moodOf(src.id) === 'annoyed' && node !== src.nodes.refuse && !node.next ? [{ label: src.apology, goto: 'sorry' }].concat(list) : list;
+  }
+  function usualOptions(src, node) {
     const start = src.nodes.start, talk = src.type !== 'cutscene';
     if (node.next) return node.auto ? [] : [{ label: node.exitLabel || 'Continue', goto: node.next }];
     if (node.exitLabel) return [{ label: node.exitLabel, goto: '__exit__' }];
@@ -677,14 +785,16 @@
   function showNode(key, nodeId, src, node) {
     const lines = linesOf(src, node), pathKey = key + '.' + nodeId;
     const read = STATE.caseState.textProgress[pathKey];
+    const before = STATE.caseState.sourceStates[key].mood;
     applyNodeEffects(key, nodeId, node);
+    const feelings = isTalk(key) ? moodNote(key, node, before) : '', firstSlight = STATE.caseState.sourceStates[key].mood < before;
     showSpeaker(lines[0].who || src.who, src, key);
     updateScene();
 
     const clue = node.revealsClue && CASE.clueById[node.revealsClue];
     const options = nodeOptions(src, node).filter(o => meetsRequirements(o.requires));
     const after = (clue ? '<div class="clue-extract"><div class="clue-extract-label">Clue Card</div>' + escHtml(clue.text) + '</div>' : '') +
-      optionsHtml(options, id => id !== '__exit__' && explored(src, id));
+      feelings + optionsHtml(options, id => id !== '__exit__' && id !== 'sorry' && explored(src, id));
     renderInfo('<div class="dialogue-text ' + ({ terminal: 'terminal-text', tape: 'terminal-text tape-text' }[node.type || src.type] || 'info-body') + '" id="dialogue-text"></div>' +
       '<div id="dialogue-after" hidden>' + after + '</div>');
     updateActionButtons();
@@ -708,12 +818,13 @@
       saveState();
       if (node.auto) setTimeout(() => { if (gen === renderGen) renderNode(key, node.next); }, node.auto);
       if (node.teach) Teach.request(node.teach);
+      if (firstSlight) Teach.request(META.teaches.manners);
       if (firstClueTeach) { firstClueTeach = false; Teach.request(META.teaches.firstClue); }
     };
     const speak = () => typeLines(target, lines, read, node.glow, who => {
       if (who) showSpeaker(who, src, key);
       if (who && !typedAll) startTalkAnim(ownerOf(who, src)); else stopTalkAnim();
-    }, done, breakFrom);
+    }, done, breakFrom, isMuddled(key, node));
     if (node.signal === 'slow' && !read) slowSignal(target, lines[0].text, (IH_DATA.cast[lines[0].who] || {}).light, speak);
     else speak();
   }
@@ -809,8 +920,9 @@
     const cs = STATE.caseState, loc = currentLocation();
     const extra = (act, arg, icon, label, cls = '') => '<button class="action-btn' + cls + '" data-act="' + act + '" data-arg="' + escHtml(arg) + '"><span>' + icon + '</span> ' + escHtml(label) + '</button>';
     actionGrid.innerHTML = Object.values(CASE.sources).filter(s => s.locationId === loc.id && !s.tool && meetsRequirements(s.requires)).map(s => {
-      const status = sourceDone(s) ? 'found' : cs.sourceStates[s.id].locked ? 'locked' : visited(s) ? 'visited' : '';
-      const mark = status === 'found' ? '<span class="check">✓</span>' : status === 'visited' ? '<span class="check visited-icon">•</span>' : '';
+      const status = cs.sourceStates[s.id].locked ? 'locked' : sourceDone(s) ? 'found' : visited(s) ? 'visited' : '';
+      const mark = status === 'found' ? '<span class="check">✓</span>' : status === 'visited' ? '<span class="check visited-icon">•</span>' :
+        status === 'locked' ? '<span class="check locked-icon">✕</span>' : '';
       return '<button class="action-btn ' + status + '" data-act="source" data-arg="' + escHtml(s.id) + '">' + iconHtml(s) + ' ' + escHtml(s.label) + mark + '</button>';
     }).join('') +
       (loc.enter ? extra('enter', loc.enter.to, '▼', loc.enter.button, wayClass(loc)) : '') +
@@ -1187,12 +1299,13 @@
     const needed = CASE.clues.filter(c => !c.bonus), extras = CASE.clues.filter(c => c.bonus);
     const people = Object.keys(CASE.sources).filter(k => CASE.sources[k].type === 'conversation');
     const calm = people.every(k => !['annoyed', 'angry'].includes(moodOf(k)));
+    const thrownOut = people.some(k => cs.sourceStates[k].wasLocked);      // an apology doesn't win these points back
     return [
       ['Case solved', 100],
       missed && ['Gaps you got wrong: ' + missed, -missed * MISS_COST],
       ['Main clues: ' + found(needed) + ' of ' + needed.length, found(needed) === needed.length ? CLUE_POINTS : 0],
       extras.length && ['Extra clues: ' + found(extras) + ' of ' + extras.length, found(extras) * EXTRA_POINTS],
-      [calm ? 'Nobody left annoyed' : 'Somebody left annoyed', calm ? CALM_POINTS : 0],
+      thrownOut ? ['Somebody stopped talking to you', 0] : [calm ? 'Nobody left annoyed' : 'Somebody left annoyed', calm ? CALM_POINTS : 0],
     ].filter(Boolean);
   }
   const bestPossible = c => 100 + CLUE_POINTS + CALM_POINTS + EXTRA_POINTS * c.clues.filter(x => x.bonus).length;
@@ -1645,7 +1758,7 @@
   const ACTIONS = {
     'start': startGame, 'resume': resumeGame, 'start-over': startOver, 'title': returnToTitle,
     'notes': () => { if (!moving) showFieldNotes(); }, 'source': enterSource, 'end-talk': endDialogue,
-    'goto': id => renderNode(activeSource, id), 'hint': callForHint, 'hide-hint': hideHint,
+    'goto': choose, 'hint': callForHint, 'hide-hint': hideHint,
     'map': toggleMap, 'area': pickArea, 'location': goToLocation, 'enter': enterPlant, 'tool': useTool,
     'diagnose': clickDiagnose, 'card': pickCard, 'slot': clickSlot, 'unknown': askAboutUnknown, 'submit': submitDiagnosis,
     'place': openPlace, 'place-close': closePlace, 'complete': finishCase, 'next': goToNextCase,
