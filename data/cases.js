@@ -1,8 +1,8 @@
 // Inner Harvest cases and game-wide settings. No logic in here.
 //
-// Story text follows the scripts for the prologue and Cases 1 to 4.
-// The prologue and Cases 1 to 4 have all their art. A scene written as { label, note, color }
-// is drawn by the engine as a labeled box. To use real art, replace it with a path such as
+// Story text follows the scripts for the prologue and Cases 1 to 5.
+// A scene written as { label, note, color } has no art yet, and is drawn by the engine as a
+// labeled box. To use real art, replace it with a path such as
 // 'sprites/scene/prologue/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
 // portrait box; give them sprites: { sheet: 'sprites/npc/len.png' }.
 //
@@ -60,7 +60,26 @@ const CORN_ROOT = {
   lit: 'sprites/map/corn_root_lit.png', label: [18, 410], line: '118,426 74,408', pin: [376, 444],
   paths: ['M112 418L124 402L234 372L248 372L354 404L362 412L370 434L362 454L346 474L334 488L320 500L308 508L288 518L238 532L220 530L162 498L122 456Z'],
 };
+const OAK_LEAF = {
+  lit: 'sprites/map/oak_leaf_lit.png', label: [18, 76], line: '64,71 152,91', pin: [240, 200],
+  paths: ['M222 58L244 58L256 66L256 70L274 70L282 74L290 86L290 96L308 96L314 102L342 104L354 122L364 122L376 132L376 156L382 160L386 172L400 176L408 188L408 206L404 214L394 220L392 234L380 244L328 244L316 236L314 230L290 230L280 216L270 228L256 230L234 226L226 232L208 232L194 222L184 230L174 230L168 240L160 244L124 242L120 246L102 246L90 236L88 228L80 228L72 220L70 180L82 166L96 164L98 148L112 136L112 122L116 114L128 106L142 104L154 92L178 94L188 80L204 78L210 66Z'],
+};
+const OAK_ROOT = {
+  lit: 'sprites/map/oak_root_lit.png', label: [18, 446], line: '108,434 74,440', pin: [238, 502],
+  paths: ['M58 404L66 396L74 390L128 368L196 350L284 350L344 370L404 392L412 398L418 404L402 426L384 442L250 514L246 516L230 516L226 514L132 464L68 422Z'],
+};
+// The translator's small light at the deepest root, and in the lobby at night. The pictures are
+// painted without it; the glow is drawn live (see `livingBg` in js/effects.js).
+const suitLight = (color, max) => ({ livingBg: { period: 5, rise: 1.4, glow: { color, x: 48.5, y: 49, size: 52, min: max * 0.7, max }, relight: { size: 60, min: 0.5, max: 0.95, filter: 'brightness(1.9) saturate(1.2)' } } });
+// Lime, washing out of the concrete above the roots.
+const OAK_DRIPS = { drips: { color: '#efe2cd', every: 3.4, points: [[40, 58, 92], [149, 60, 85]] } };
 // Questions that stay on offer until the player moves on.
+const OAK_ASK = [
+  { label: 'What did we tell ourselves?', goto: 'told' },
+  { label: 'What did the SAA tell us?', goto: 'saa' },
+  { label: 'Why is our plaza so far away?', goto: 'far' },
+  { label: 'Get the machine.', goto: '__exit__' },
+];
 const CORN_ASK = [
   { label: 'Whose ears?', goto: 'ears' },
   { label: 'Who’s the farmer?', goto: 'farmer' },
@@ -127,6 +146,8 @@ const IH_DATA = {
       reader:  { name: 'Gene reader', icon: 'sprites/tool/gene_reader.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
       probe:   { name: 'Soil probe', icon: 'sprites/tool/soil_probe.png', locked: 'You don\u2019t have this one yet. Husk\u2019s grandmother did.',
                  nudge: 'Husk has a probe.\nAsk if the soil\u2019s dry, and then ask nicely.' },
+      light:   { name: 'Light meter', icon: 'sprites/tool/light_meter.png', locked: 'You don\u2019t have this one yet. Halloway does.',
+                 nudge: 'We\u2019ll want to measure the light in there.\nThe Director\u2019s got a meter.\nAsk her about the sun.' },
       tag:     { name: 'Molecule tag', icon: 'sprites/tool/molecule_tag.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
       stain:   { name: 'Stain',       icon: 'sprites/tool/stain.png', locked: 'Dot hasn\u2019t handed this one over yet.' },
     },
@@ -139,9 +160,9 @@ const IH_DATA = {
       tools:     { target: '#tool-tray', note: 'Your <b>test tools</b> sit under the scene. Each place shows only the ones that make sense there.' },
       board:     { target: '#board-slots', note: '<b>Drag</b> clue cards into the gaps, or tap a card and then tap a gap. A <b>?</b> is a clue you haven\u2019t found. You can submit as soon as all three gaps are full.' },
     },
-    ending: { title: 'Lettuce Rejoice', note: 'You’ve finished the test build. More cases are germinating.' },
+    ending: { title: 'Lettuce Rejoice', note: 'Five cases, five cures. The Bureau has run out of plants.' },
     caseCount: 5,                          // numbered cases planned, for "Case 1 of 5"
-    laterStops: ['Plaza'],   // map stops of cases not written yet; take one out when its case is added
+    laterStops: [],          // map stops of cases not written yet; take one out when its case is added
   },
 
   // Everyone who speaks. `portrait` is the label on their placeholder box. `voice` (plant, fungus
@@ -170,9 +191,13 @@ const IH_DATA = {
     husk:      { name: 'Kernel Husk', role: 'Corn farmer', sprites: { sheet: 'sprites/npc/husk.png' } },
     sue:       { name: 'Sue Crose', role: 'Leaf cell, sugar dispatch', voice: 'plant', pulse: '#ff9ad0', sprites: { sheet: 'sprites/npc/sue.png' } },
     nick:      { name: 'Nick Sapp', role: 'Houseguest', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/nick.png' } },
+    vayne:     { name: 'Vayne Glory', role: 'Leaf vein cell, still green', voice: 'plant', pulse: '#ff7ab8', sprites: { sheet: 'sprites/npc/vayne.png' } },
+    clora:     { name: 'Clora', role: 'Chloroplast, catcher', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/clora.png' } },
+    rusty:     { name: 'Rusty Ferris', role: 'Root cell, locksmith', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/rusty.png' } },
     radio:     { name: 'The radio', role: 'GROWING THINGS', sprites: { sheet: 'sprites/npc/radio.png' } },
     translator:{ name: 'Translator', role: 'No speaker found', sprites: { sheet: 'sprites/npc/translator.png' } },
     translator_amber: { name: 'Translator', role: 'No speaker found', light: '#f6ad13', sprites: { sheet: 'sprites/npc/translator_amber.png' } },
+    translator_teal: { name: 'Translator', role: 'No speaker found', light: '#22b8d6', sprites: { sheet: 'sprites/npc/translator_teal.png' } },
   },
 
   // ── Cases, in play order ──
@@ -184,7 +209,8 @@ const IH_DATA = {
   //              diagnosis, and after the "what you learned" screen
   //   stop: { place, after }: the case's stop on the delivery map: its name, and how things turned
   //              out there. `drive` is the cutscene on the way to it, and `home` the one for the
-  //              drive back when there is no newer case
+  //              drive back when there is no newer case. With homeFirst: true it plays before the
+  //              epilogue instead, for an epilogue that happens back at the Bureau
   //   beforeEnding: { cutscene, unlessFlag }: a cutscene the story can't do without. If the player
   //              solves the case without hearing it, it plays just before the ending
   //   cutscenes: { name: { speaker, nodes } }   the same nodes as sources, below
@@ -225,7 +251,7 @@ const IH_DATA = {
   //              scene showing the result rises into view. rise: [from, to] limits that
   //              to where the change is, in % down the scene, so it doesn't rush by (the label hides everything below 76;
   //              labelHigh: true moves the label to the top). across: 'right' or 'left' brings it in that way instead. With a gauge, a dial
-  //              appears and its needle swings to that level, 0 (empty) to 1 (full). With a needle, a
+  //              appears and its needle swings to that level, 0 (empty) to 1 (full); gaugeFrom: 0.5 starts it halfway. With a needle, a
   //              compass appears and points that way, in degrees: 0 is right, 90 is up. With a count, a
   //              counter runs up to that number. With none of these, the
   //              scene gets a wash of color
@@ -234,7 +260,8 @@ const IH_DATA = {
   //              glitch: once typed, the text breaks up and this many characters of static follow it
   //              steady: letters up to the end of this phrase never change; the damage grows after it
   //              blink: the picture beside the text goes dark and comes back this many times
-  //              remember: { name: value } is kept in the save as STATE.remembered for later cases
+  //              remember: { name: value } is kept in the save for later cases, which read it with
+  //              requires: { remembered: { name: value } }
   //              countsAs: 'source.step' marks another step as heard too, so it isn't offered as new
   //              auto: go to `next` by itself after this many milliseconds
   // The effect settings are described in js/effects.js, the requires rules in js/engine.js.
@@ -2161,20 +2188,6 @@ const IH_DATA = {
             },
           },
         },
-        // Only until Case 5 is built. Its last speech then opens Case 5's drive.
-        home: {
-          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
-          nodes: {
-            start: {
-              text: [['', 'The next morning. The van smells faintly of corn. Both bricks are still in it.'],
-                     ['you', 'Where to?'],
-                     ['dot', 'Back to work.\nWe’ve had a call about a tree.']],
-              next: 'us', exitLabel: 'Who from?',
-            },
-            us:      { text: [['dot', 'Us.\nIt’s OUR tree.\nThe Founder’s Oak, down at the plaza.\nIt’s gone yellow.']], next: 'shortly', exitLabel: 'What did we tell ourselves?' },
-            shortly: { text: [['dot', '“Shortly.”']], exitLabel: 'Home, then.' },
-          },
-        },
       },
       locations: [
         {
@@ -2495,6 +2508,724 @@ const IH_DATA = {
         title: 'Wiretap Root',
         body: 'Many plants, corn included, send chemical signals into the soil to attract friendly fungi, which trade minerals for sugar. Witchweed seeds can lie asleep for ten years or more, waiting for the same signals. When they sense them, they sprout, grow into the root and join their own pipes to it. The crop is robbed of water and food underground, so it can wilt in damp soil weeks before the weed can be seen.',
         funFact: 'When witchweed first turned up in American corn in the 1950s, experts looked for a disease and found nothing. A graduate student from India spotted the weed on the roots, because they had seen it at home.',
+      },
+    },
+    // ════════════════════════════════════════════════════════════════
+    // CASE 5 — THE OAK'S ON US
+    // ════════════════════════════════════════════════════════════════
+    {
+      id: 'oak',
+      tag: 'Case 5',
+      name: 'The Oak’s on Us',
+      stop: { place: 'Plaza', after: 'The concrete is gone and the oak is green again. There’s one round dip in the grass. People walk around it.' },
+      intro: 'arrival', ending: 'ending', epilogue: 'slips',
+      homeFirst: true,          // the epilogue happens at the Bureau, so the van drives there before it
+      beforeEnding: { cutscene: 'visit', unlessFlag: 'heard_visit' },   // for a player who solves it without going back to the roots
+      startTools: ['probe'],
+      clues: [
+        { id: 'yellow',     text: 'The oak’s leaves are yellow with green veins. The newest leaves are the yellowest.', nudge: 'Look at the tree.\nThen look at the very end of a branch.' },
+        { id: 'nails',      text: 'Halloway says the tree wants iron. She has buried a bucket of nails around it every spring for ten years.', nudge: 'The Director’s tried something already.\nShe always has.\nAsk what.' },
+        { id: 'damp',       text: 'The Soil probe finds water around the roots, and hardly any salt.', nudge: 'You’ve got Husk’s probe.\nThere’s one patch of dirt in this whole plaza.' },
+        { id: 'leaf_iron',  text: 'The Sampler finds almost no iron in the yellow part of the leaf.', nudge: 'Dip the Sampler in something yellow.' },
+        { id: 'light',      text: 'Bright light reaches the chloroplast. Most of it goes straight out through the floor.', nudge: 'Measure it going in.\nThen measure it going out.' },
+        { id: 'no_needle',  text: 'Clora has everything she needs to make chlorophyll except iron.', nudge: 'Somebody in that leaf wants a glove.\nAsk what it’s made with.' },
+        { id: 'soil_iron',  text: 'The Sampler finds plenty of iron in the soil around the roots.', nudge: 'The Sampler’s got two dials.\nRead the first one by the roots.' },
+        { id: 'alkaline',   text: 'The soil is strongly alkaline, and most of all right under the concrete.', nudge: 'The Sampler’s got two dials.\nRead the second one, and then try it higher up.' },
+        { id: 'locked_out', text: 'Rusty is surrounded by iron and can’t pick up any of it. The soil uses up his acid.', nudge: 'There’s a locksmith down there.\nAsk to watch him work.' },
+        { id: 'seedlings',  text: 'The oak’s own seedlings, out on the grass, are green.', bonus: true },
+        { id: 'leftovers',  text: 'The vein gets the first iron that comes up. Vayne says there’s none left to pass on.', bonus: true },
+      ],
+      cutscenes: {
+        drive: {
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
+          nodes: {
+            start: {
+              text: [['', 'The next morning. The van smells faintly of corn. Both bricks are still in it.'],
+                     ['you', 'Where to?'],
+                     ['dot', 'Back to work.\nWe’ve had a call about a tree.']],
+              next: 'us', exitLabel: 'Who from?',
+            },
+            us:    { text: [['dot', 'Us.\nIt’s OUR tree.\nThe Founder’s Oak, down at the plaza.\nIt’s gone yellow.']], options: OAK_ASK },
+            told:  { text: [['dot', '“Shortly.”']], options: OAK_ASK },
+            saa:   { text: [['dot', 'We didn’t ask.\nWe’d only have to hang up on them.']], options: OAK_ASK },
+            far:   { text: [['dot', 'That’s where the field was.']], options: [{ label: 'What field?', goto: 'field' }].concat(OAK_ASK) },
+            field: { text: [['dot', 'THE field.\nWhere I found the moss.']], options: OAK_ASK },
+          },
+        },
+        arrival: {
+          speaker: 'The plaza', sprites: { icon: 'sprites/object/ch5/plaza.png' },
+          nodes: {
+            start: {
+              scene: 'sprites/scene/ch5/arrival.png',
+              text: [['', 'The road stops at a wide circle of smooth, pale concrete, so bright in the morning sun that it hurts to look at. A sign says FOUNDER’S SQUARE.'],
+                     ['', 'In the exact middle, in a hole hardly bigger than a doormat, stands one enormous oak. It is the color of a lemon. Somebody has wrapped a chain around the trunk, with a padlock on it the size of a loaf of bread.']],
+              next: 'halloway', exitLabel: 'Walk out to the tree.',
+            },
+            halloway: {
+              text: [['', 'Director Halloway is standing next to it with her arms out, in case anyone tries anything.'],
+                     ['halloway', 'You took your TIME.\nI rang at nine.\nI was told “Shortly.”']],
+              next: 'len', exitLabel: 'Who told you that?',
+            },
+            len: { text: [['halloway', 'I did.\nLen was at lunch.']], exitLabel: 'Look at the patient.' },
+          },
+        },
+        dropper: {
+          speaker: 'Eyedropper', sprites: { icon: 'sprites/object/ch5/eyedropper.png' },
+          nodes: {
+            start: {
+              scene: 'sprites/scene/ch5/eyedropper.png', move: 'shrink', scale: -3,
+              text: [['', 'The machine hums in the middle of all that concrete. The lights dim. It’s ten in the morning, so nobody notices.'],
+                     ['', 'Dot climbs Halloway’s stepladder with the eyedropper and finds a yellow leaf with a neat round bite out of the edge. A caterpillar has been. It didn’t finish.'],
+                     ['halloway', 'Tell it I’m not ANGRY.\nI’m CONCERNED.'],
+                     ['dot', 'Elbows in.\nMind the crumbs.']],
+              exitLabel: 'Go in through the bite.',
+            },
+          },
+        },
+        arrive_leaf: {
+          speaker: 'Leaf', sprites: { icon: 'sprites/object/ch5/leaf.png' },
+          nodes: {
+            start: {
+              text: [['', 'A great hall of cells, pale yellow and nearly see-through, like a greenhouse with nobody in it. Sunlight pours in from above and doesn’t seem to land on anything. Straight through the middle runs one thick vein, bright green, like a hedge in a snowfield.']],
+              next: 'sampler', exitLabel: 'Check your belt.',
+            },
+            sampler: {
+              givesTool: 'sampler',
+              text: [['dot', 'I’ve put the Sampler on your belt.\nEda’s lent it to us, so it smells of soy milk.'],
+                     ['dot', 'One dial finds IRON, and the other finds ACID.\nDon’t mix them up.\nI’ve got a lunchbox with no bottom.']],
+              exitLabel: 'Look around.',
+            },
+          },
+        },
+        arrive_chloroplast: {
+          speaker: 'Chloroplast', sprites: { icon: 'sprites/object/ch5/chloroplast.png' },
+          nodes: {
+            start: {
+              text: [['', 'You squeeze through two thin skins into a long, oval room. It should be as green as a pool table. It looks as if somebody took the paint off.'],
+                     ['', 'Flat round discs are stacked in little piles, like the last few plates in a cupboard. Between them the sunlight falls straight through the floor and out the other side.'],
+                     ['dot', 'Watch your feet.\nI can see your feet from here.\nI shouldn’t be able to.']],
+              exitLabel: 'Look around.',
+            },
+          },
+        },
+        arrive_roots: {
+          speaker: 'Roots', sprites: { icon: 'sprites/object/ch5/roots.png' },
+          nodes: {
+            start: {
+              text: [['', 'It’s dark, and it has a ceiling. A flat gray slab runs overhead as far as you can see, and something chalky is dripping off it.'],
+                     ['', 'Thick brown roots push through soil the color of rust. All around them stand Halloway’s nails, enormous and orange, leaning at every angle like the masts of sunken ships.'],
+                     ['dot', 'So that’s where the nails went.']],
+              exitLabel: 'Look around.',
+            },
+          },
+        },
+        // The odd moment. It plays at the roots as soon as the player has both clues it needs.
+        visit: {
+          speaker: 'The roots', sprites: { icon: 'sprites/object/ch5/roots.png' },
+          nodes: {
+            start: {
+              scene: 'sprites/scene/ch5/roots.png', scale: -4, sceneFx: { ambientFx: OAK_DRIPS },
+              text: [['', 'Rusty stops tapping.'], ['rusty', 'There they go again.']],
+              next: 'who', exitLabel: 'There WHO go again?',
+            },
+            who: { text: [['rusty', 'Next door.\nDownstairs.']], next: 'down', exitLabel: 'Follow the root down.' },
+            down: {
+              scene: 'sprites/scene/ch5/deep_roots.png', move: 'wobble', sceneFx: suitLight('#4fae5c', 0.28),
+              text: [['', 'You follow the root down, past the last of the nails, to the deepest tip of the whole tree. The soil is different here. It’s dark and smooth, and it curves up on every side, like the bottom of a bowl.'],
+                     ['', 'Pale threads are growing out of it. There are hundreds of them, twisted together in threes, and every one leans toward the oak. They stop just short of the root. You could slide a sheet of paper into the gap, if you had one your size.']],
+              next: 'nobody', exitLabel: 'Rhizo?',
+            },
+            nobody: { text: 'Nobody answers.\nThese threads aren’t violet.', next: 'out', auto: 2600 },
+            out:    { sceneFx: {}, text: 'The translator’s light goes out.', next: 'teal', auto: 2400 },
+            teal: {
+              sceneFx: suitLight('#16c9b0', 0.6),
+              text: 'Then it comes back on.\nIt isn’t amber this time.\nIt’s teal.', next: 'visit', auto: 2600,
+            },
+            visit:  { text: [['translator_teal', 'visit?']], signal: 'slow', next: 'all', auto: 3600 },
+            all: {
+              text: 'And that’s all.\nNothing comes any closer.',
+              options: [{ label: 'Hold very still.', goto: 'still' }, { label: 'They aren’t touching the root.', goto: 'gap' }],
+            },
+            still: { text: 'So do they.', options: [{ label: 'They aren’t touching the root.', goto: 'gap' }] },
+            gap: {
+              text: [['dot', 'How close are they?'], ['you', 'A hair.'], ['dot', '(writing) Could have.\nDidn’t.']],
+              next: 'before', exitLabel: 'Look at how they’re twisted.',
+            },
+            before: {
+              text: [['you', 'Dot, I’ve seen these before.\nThey’re inside the translator.'],
+                     ['dot', 'That’d be the moss.\nIt’s where I dug it up.\nI must have left a bit behind.']],
+              next: 'upstairs', exitLabel: 'Rusty, how long have they been here?',
+            },
+            upstairs: {
+              text: [['rusty', '(from upstairs) They were here before the sky went hard.\nQuiet, mostly.\nThey say their piece, and then they start again.\nI stopped listening years ago.']],
+              next: 'door', exitLabel: 'Did they ever take anything?',
+            },
+            door: {
+              sceneFxAfter: suitLight('#4fae5c', 0.28),
+              text: [['rusty', 'Never so much as tried the DOOR.'],
+                     ['', 'The teal light goes out. The green one comes back.']],
+              next: 'end', exitLabel: 'Did you get that, Dot?',
+            },
+            end: {
+              setsFlag: 'heard_visit',
+              text: [['dot', '(writing) “visit.”\nWith a question mark.\nThat’s the first one that’s had an END on it.']],
+              options: [{ label: 'An end to what?', goto: 'what' }, { label: 'Can I see the other slips?', goto: 'others' }],
+            },
+            what:   { text: [['dot', 'I don’t know.\nI only do the slips.']], options: [{ label: 'Can I see the other slips?', goto: 'others' }, { label: 'Carry on.', goto: '__exit__' }] },
+            others: { text: [['dot', 'Nobody’s ever asked.\nTree first.']], exitLabel: 'Tree first.' },
+          },
+        },
+        ending: {
+          speaker: 'The roots', sprites: { icon: 'sprites/object/ch5/roots.png' },
+          nodes: {
+            start: {
+              scene: 'sprites/scene/ch5/roots.png', scale: -4, sceneFx: { ambientFx: OAK_DRIPS },
+              text: [['', 'At the roots. Rusty has stopped work to listen.'],
+                     ['dot', 'So it isn’t short of iron.\nThere’s enough down there to build a second tree.'],
+                     ['dot', 'It’s the CONCRETE.\nThere’s lime in it.\nEvery time it rains, a bit washes out and soaks into the ground.']],
+              next: 'years', exitLabel: 'For ten years.',
+            },
+            years: {
+              text: [['dot', 'Ten years of that, and the soil’s turned alkaline.\nIt’s locked up all the iron.\nNo iron, no chlorophyll.\nNo chlorophyll, no green.'],
+                     ['dot', 'I’d already written “US” on the report.\nIn PEN.\nThat was meant to be the customer’s name.\nI put it in the wrong box.']],
+              next: 'key', exitLabel: 'Tell Rusty.',
+            },
+            key: {
+              text: [['rusty', 'So it isn’t my key.']],
+              options: [{ label: 'There was never anything wrong with your key.', goto: 'never' }, { label: 'Somebody put a bigger lock on.', goto: 'bigger' }],
+            },
+            never:  { text: [['rusty', 'Ten YEARS I’ve been apologizing to that key.']], next: 'sky', exitLabel: 'What if we took the concrete away?' },
+            bigger: { text: [['rusty', 'WHO did?'], ['you', 'I’ll have a word with her.']], next: 'sky', exitLabel: 'What if we took the concrete away?' },
+            sky:    { text: [['', 'He looks up at the slab for a long time.'], ['rusty', 'You’d move the SKY?']], next: 'plaza', exitLabel: 'Somebody has to ask her first.' },
+            plaza: {
+              scene: 'sprites/scene/ch5/plaza.png', move: 'grow', scale: 0,
+              text: [['', 'You ride a droplet off the end of a yellow leaf and land on the plaza at full size. Halloway is holding the padlock, for comfort.'],
+                     ['halloway', 'Is it the invaders?']],
+              next: 'in_it', exitLabel: 'It’s the plaza.',
+            },
+            in_it: { text: [['halloway', 'They’re in the PLAZA?']], next: 'is_it', exitLabel: 'No. It IS the plaza.' },
+            is_it: {
+              text: [['you', 'The concrete changed the soil.\nThe iron’s all still there, but it’s locked up, and the roots can’t open it.'],
+                     ['halloway', 'Locked.'],
+                     ['', 'A long pause.'],
+                     ['halloway', 'I ASKED for bigger locks.'],
+                     ['dot', 'You got one.\nTen years ago.']],
+              options: [
+                { label: 'You were right about the iron.', goto: 'right' },
+                { label: 'You were only trying to look after it.', goto: 'trying' },
+                { label: 'Its seedlings are out on the grass. They’re green.', goto: 'children', requires: { clueFound: 'seedlings' } },
+              ],
+            },
+            right:    { text: [['halloway', 'I WAS?'], ['you', 'It does want iron.\nIt just can’t eat a nail.']], next: 'save', exitLabel: 'About this plaza...' },
+            trying:   { text: [['halloway', 'I looked after it as HARD as I could.']], next: 'save', exitLabel: 'About this plaza...' },
+            children: { text: [['halloway', 'It’s had CHILDREN?\nNobody TELLS me anything.']], next: 'save', exitLabel: 'About this plaza...' },
+            save: {
+              text: [['halloway', 'Can we save it?'],
+                     ['you', 'Yes.\nBut the plaza has to go.'],
+                     ['halloway', 'It won an AWARD.'],
+                     ['dot', 'From us.']],
+              next: 'hammer', exitLabel: 'Give her a minute.',
+            },
+            hammer: {
+              text: [['', 'Halloway looks at the plaque. She looks at the plaza, all the way around. Then she looks up at the tree, and takes the key to the padlock from around her neck.'],
+                     ['halloway', '(quietly) Somebody get me a hammer.']],
+              next: 'list', exitLabel: 'Write her a list.',
+            },
+            list: {
+              scene: 'sprites/scene/ch5/checklist.png',
+              type: 'terminal',
+              text: 'TO UNLOCK AN OAK\n\n[ ] Lift the concrete off the roots. Go gently, and take every last crumb away.\n[ ] Work sulfur into the soil. It slowly turns to acid.\n[ ] In early spring, feed it the kind of iron that stays unlocked.\n[ ] Test the soil every year. This takes a while.\n[ ] No more nails.',
+              next: 'bucket', exitLabel: 'Hand it to Halloway.',
+            },
+            bucket: { text: [['halloway', 'What do I do with the bucket?'], ['dot', 'Put it under the drip in the lobby.']], next: 'later' },
+            later: {
+              scene: 'sprites/scene/ch5/next_spring.png',
+              text: [['', 'The next spring. The concrete is gone. There’s young grass all the way to the road, and the oak is covered in new leaves, soft and very green.'],
+                     ['', 'A picnic is going on underneath it. Ines has brought tomatoes. Eda has brought tofu. Husk has brought nothing, and is whispering to nobody in particular that it’s a lovely spot. Len has wheeled “Gerald” down in a cabbage crate.']],
+              next: 'plaque', exitLabel: 'Sit down with them.',
+            },
+            plaque: {
+              text: [['', 'Halloway pulls a sheet off a new plaque: THIS TREE WAS SAVED BY THE BUREAU. FROM THE BUREAU.'],
+                     ['', 'In the middle of the new grass is one round dip, about as big as a bath. Everybody has put their blanket somewhere else. Nobody could tell you why.']],
+              exitLabel: 'What did we learn?',
+            },
+          },
+        },
+        home: {
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
+          nodes: {
+            start: {
+              text: [['', 'Sunset. The van goes back the way it came. Behind it, very small, somebody is hitting a plaza with a hammer.'],
+                     ['dot', 'I asked if she wanted a lift.\nShe said, “SHORTLY.”']],
+              exitLabel: 'Home, then.',
+            },
+          },
+        },
+        slips: {
+          speaker: 'The lobby', sprites: { icon: 'sprites/object/prologue/lobby.png' },
+          nodes: {
+            start: {
+              scene: 'sprites/scene/ch5/front_desk.png',
+              text: [['', 'Back at the Bureau, the evening after the case. The lobby is empty except for “Gerald” and his one can.'],
+                     ['', 'The form is on the front desk: ANYTHING UNUSUAL? The box is the whole form now. Somebody has changed ANYTHING to EVERYTHING.']],
+              options: [{ label: 'Write “It asked a question.”', goto: 'question' }, { label: 'Write “It could have, and it didn’t.”', goto: 'could' }],
+            },
+            question: { text: [['dot', '(reading it over your shoulder) It did.\nAnd nobody wrote down an answer.\nThere isn’t a box for that.']], next: 'tips', exitLabel: 'Dot, can I see those other slips now?' },
+            could:    { text: [['dot', '(reading it over your shoulder) That’s what I put.']], next: 'tips', exitLabel: 'Dot, can I see those other slips now?' },
+            tips: {
+              text: [['', 'She fetches the drawer labeled ODD THINGS, MISC. The enormous padlock is still propping it open. The padlock slides, the drawer tips, and ten years of paper goes all over the lobby floor.'],
+                     ['dot', '...\nThose were in DATE ORDER.']],
+              next: 'piles', exitLabel: 'Help her pick them up.',
+            },
+            piles: {
+              text: 'She gets down on her knees and starts putting them back. Things that a leaf said go in one pile. Things that a fungus said go in another.',
+              options: [{ label: 'What’s that big pile?', goto: 'pile' }, { label: 'That’s a lot of slips.', goto: 'lot' }],
+            },
+            pile: { text: [['dot', 'That’s “Nobody.”\nThings that got said when nobody was there.']], options: [{ label: 'That’s a lot of slips.', goto: 'lot' }, { label: 'Can you lay them out?', goto: 'rug' }] },
+            lot:  { text: [['dot', 'That’s only “Nobody.”\nYou should see “Cabbages.”']], options: [{ label: 'Who’s “Nobody”?', goto: 'pile', requires: { not: { nodeVisited: 'cut_slips.pile' } } }, { label: 'Can you lay them out?', goto: 'rug' }] },
+            rug: {
+              scene: 'sprites/scene/ch5/rug.png',
+              text: [['', 'She lays the “Nobody” pile out by date, on Len’s good rug. The rug is five slips wide.'],
+                     ['', '“Hello.”\n“We heard you.”\n“are growing things.”\n“May we”\n“visit?”']],
+              next: 'rows',
+            },
+            rows: {
+              text: [['', 'She starts a new row.'],
+                     ['', '“Hello.”\n“We heard you.”\n“are growing things.”\n“May we”\n“visit?”'],
+                     ['', 'And another.\nAnd another.\nThe rows run off the end of the rug, across the lobby, and under the front desk.'],
+                     ['dot', '...\nWell.\nThat’s tidy.']],
+              options: [{ label: 'Dot, it’s ONE message.', goto: 'one' }, { label: 'You never noticed?', goto: 'noticed' }],
+            },
+            one:     { text: [['dot', 'I’ve been filing it as three hundred.']], next: 'aloud', exitLabel: 'Read one row out loud.' },
+            noticed: { text: [['dot', 'I write them down.\nI don’t READ them.']], next: 'aloud', exitLabel: 'Read one row out loud.' },
+            aloud: {
+              text: [['you', '“Hello.\nWe heard you are growing things.\nMay we visit?”'],
+                     ['', 'It’s the first time anybody has said it out loud, all in one go. The lobby is very quiet.']],
+              next: 'oldest', exitLabel: 'What’s the oldest one?',
+            },
+            oldest: {
+              text: [['', 'Dot crawls back to the top of the rug and puts her glasses on.'],
+                     ['dot', '“Hello.”\n“Said by: Cabbage.”\nThat’s crossed out.\n“Said by: Nobody.”'],
+                     ['', 'She turns it over.'],
+                     ['dot', 'It’s the day I found the moss.\nI’d put a crate of cabbages down in that hole, while I had my sandwich.']],
+              next: 'warm', exitLabel: 'The hole that was still warm.',
+            },
+            warm: {
+              text: [['dot', 'That’s the one.'],
+                     ['you', 'Dot.\nWhat comes down in the middle of a field, makes a round hole, and is still warm when you find it?']],
+              next: 'badgers', exitLabel: 'Wait.',
+            },
+            badgers: {
+              text: [['', 'Dot looks at the slips. She looks at the ceiling. She goes on looking at the ceiling for some time.'],
+                     ['dot', '...\nNot badgers.']],
+              next: 'drawer', exitLabel: 'Not badgers.',
+            },
+            drawer: {
+              text: [['', 'Halloway comes in with concrete dust in her hair and a hammer over her shoulder.'],
+                     ['halloway', 'Why is there a DRAWER on my floor?']],
+              next: 'reads', exitLabel: 'Point at the rug.',
+            },
+            reads: {
+              text: [['', 'Nobody answers. She reads the first row. Her lips move. She reads the second row, to check.'],
+                     ['halloway', 'It wants to VISIT.']],
+              options: [{ label: 'It isn’t from Earth, Director.', goto: 'alien' }, { label: 'It’s been asking for ten years.', goto: 'ten' }],
+            },
+            ten:   { text: [['halloway', 'TEN YEARS?\nNobody told me we had a WAITING LIST!']], next: 'alien', exitLabel: 'It isn’t from Earth, Director.' },
+            alien: {
+              text: [['halloway', 'You mean an ALIEN?'], ['', 'She pats your arm.'], ['halloway', 'Dr. {name}.\nAliens don’t say MAY WE.']],
+              next: 'customer', exitLabel: 'Then who is it?',
+            },
+            customer: { text: [['halloway', 'It’s heard about us.\nIt likes our work.\nIt would like to come and see us.\nIt’s not an invader, Dot.\nIt’s a CUSTOMER!']], next: 'locks', exitLabel: 'A customer.' },
+            locks: {
+              text: [['halloway', 'Take the locks off!\nTake them ALL off!'], ['dot', 'There are only two.\nOne’s on a tree.']],
+              options: [
+                { label: 'What have you got there, Dot?', goto: 'thief', requires: { remembered: { visitor: 'thief' } } },
+                { label: 'What have you got there, Dot?', goto: 'guest', requires: { remembered: { visitor: 'guest' } } },
+                { label: 'What have you got there, Dot?', goto: 'not_yet', requires: { remembered: { visitor: 'not_yet' } } },
+                { label: 'Shouldn’t somebody answer it?', goto: 'answer', requires: { remembered: { visitor: undefined } } },
+              ],
+            },
+            thief: {
+              text: [['', 'Dot has found the form from the cornfield.'], ['dot', 'You put “Thief.”\nI’ve still got the pen, if you want it.']],
+              options: [{ label: 'Leave it.', goto: 'leave' }, { label: 'Cross it out and write “Guest.”', goto: 'cross' }],
+            },
+            leave:   { text: [['dot', 'Fair enough.\nIt’s your form.']], next: 'answer', exitLabel: 'Shouldn’t somebody answer it?' },
+            cross:   { remember: { visitor: 'guest' }, text: [['dot', 'I did get biscuits.\nJust in case.']], next: 'answer', exitLabel: 'Shouldn’t somebody answer it?' },
+            guest:   { text: [['', 'Dot has found the form from the cornfield.'], ['dot', 'You put “Guest.”\nI did get biscuits.\nThey’ve gone a bit soft.']], next: 'answer', exitLabel: 'Shouldn’t somebody answer it?' },
+            not_yet: { text: [['', 'Dot has found the form from the cornfield.'], ['dot', 'You put “It hasn’t come in yet.”\nIt still hasn’t.\nIt’s still asking.']], next: 'answer', exitLabel: 'Shouldn’t somebody answer it?' },
+            answer:  { text: [['halloway', 'Naturally!\nIn WRITING.\nDot, take this down.\n“Dear Customer.\nWe grow tomatoes.”']], next: 'where', exitLabel: 'Is that all?' },
+            where: {
+              text: [['dot', 'Where do I send it?'],
+                     ['', 'Nobody says anything.\nDot turns over the very last slip, in case there’s an address on the back.\nThere isn’t.'],
+                     ['dot', 'I’ll put it in the tray.']],
+              next: 'bean', exitLabel: 'In the tray, then.',
+            },
+            bean: {
+              text: [['halloway', 'Well!\nThat’s five cases, and every one of them solved.\nYou’re to be made SUPREME BEAN, Dr. {name}.\nThere’s nothing after that.\nI checked.']],
+              next: 'pending', exitLabel: 'Good night, everyone.',
+            },
+            pending: {
+              scene: 'sprites/scene/ch4/drawer.png',
+              text: 'Later, after you’ve gone. The slips are back in their drawer, in date order. The letter is in a tray marked PENDING. Dot turns off the lights and goes to put the kettle on.',
+              next: 'trophy',
+            },
+            trophy: {
+              scene: 'sprites/scene/ch5/trophy_case.png',
+              sceneFx: { ambientFx: { motes: { color: '#d8b48a', count: 16, speed: 5, drift: 5, size: 1.2, opacity: 0.55, twinkle: 0.9, area: [14, 22, 62, 58] } } },
+              text: 'Upstairs, in the Director’s trophy case, a brown and crispy clump of something sits on a velvet cushion. The sign says PROPRIETARY. DO NOT WATER. Nobody has looked at it in years.',
+              next: 'dark',
+            },
+            dark: {
+              scene: 'sprites/scene/ch5/dark_lobby.png',
+              sceneFx: { livingBg: {
+                period: 4.6, rise: 2.2,
+                glow: { color: '#0fcfa4', x: 50, y: 61.7, size: 46, min: 0.3, max: 0.68 },
+                relight: { size: 62, min: 0.45, max: 1, filter: 'brightness(2.5) saturate(1.15)' },
+              } },
+              text: 'Down in the dark lobby, your translator is hanging on its hook. The little light is still on.\nIt’s teal.',
+              exitLabel: 'Continue',
+            },
+          },
+        },
+      },
+      locations: [
+        {
+          id: 'plaza', label: 'Plaza', outside: true, scale: 0,
+          scene: 'sprites/scene/ch5/plaza.png',
+          info: 'The oak at normal size, with Halloway, a padlock and a great deal of concrete.',
+          map: { box: [330, 14, 130, 34] },
+          enter: {
+            to: 'leaf', x: 26, y: 35, label: 'Oak: go inside', button: 'Shrink device', cutscene: 'dropper',
+            requires: { nodeVisited: 'halloway.start' }, warn: 'Talk to the customer first.\nI know.\nBut she’s the customer.',
+          },
+          sources: {
+            oak: {
+              type: 'examination', speaker: 'The oak', sprites: { icon: 'sprites/object/ch5/twig.png' }, label: 'Look at the oak',
+              nodes: {
+                start: {
+                  text: 'Eighty feet of tree, and none of it looks well.\nIt’s still August.\nNothing else for miles has turned.',
+                  options: [{ label: 'Pull down a branch.', goto: 'branch' }, { label: 'Look at the trunk.', goto: 'trunk' }, { label: 'Look for acorns.', goto: 'acorns' }],
+                },
+                branch: { text: 'The leaves aren’t yellow all over.\nThe veins are still green, every one, like a map where only the rivers are left.', follow: [{ label: 'Follow the branch out to the tip.', goto: 'tip' }] },
+                tip:    { text: [['', 'The leaves get younger as you go, and yellower. The very last ones are nearly white.'], ['dot', 'That’s the wrong way around.\nIt’s usually the old ones that go first.']], revealsClue: 'yellow' },
+                trunk:  { text: 'Under the chain is a small wooden sign: PLANTED BY THE FOUNDER.\nThe date is behind the padlock.', follow: [{ label: 'Is the chain hurting it?', goto: 'chain' }] },
+                chain:  { text: [['dot', 'It only went on last night.\nThe yellow’s been coming for years.']] },
+                acorns: { text: 'There aren’t any on the concrete.\nSomebody sweeps.\nBut a squirrel is sitting at the far edge, looking pleased with itself.', follow: [{ label: 'Walk over to the squirrel.', goto: 'squirrel' }] },
+                squirrel: {
+                  text: [['', 'It leaves. Where it was sitting, a row of little oaks has come up in the grass. You could hide a cat behind the tallest. Every leaf is as green as paint.'],
+                         ['dot', 'Those are its own acorns.\nSomebody forgot where they put them.']],
+                  revealsClue: 'seedlings',
+                },
+              },
+            },
+            halloway: {
+              type: 'conversation', who: 'halloway', label: 'Talk to Halloway', temper: 'prickly',
+              nodes: {
+                again: { text: 'Is it cured?\nIt still LOOKS yellow.' },
+                done:  { text: 'I’ve told you all I know, and some things I don’t.' },
+                start: {
+                  text: [['', 'She has not slept. She is holding a clipboard with nothing on it.'],
+                         ['halloway', 'Dr. {name}.\nThe INVADERS have been at our tree.']],
+                  options: [
+                    { label: 'How long has it been yellow?', goto: 'long' },
+                    { label: 'What have you tried?', goto: 'tried' },
+                    { label: 'Does it get enough sun?', goto: 'sun' },
+                    { label: 'Why is it chained up?', goto: 'chained' },
+                    { label: 'What’s all this concrete for?', goto: 'concrete' },
+                    { label: 'It’s a bit bare, isn’t it?', goto: 'bare' },
+                  ],
+                },
+                long:     { text: 'Ten years.\nA bit more every summer.', follow: [{ label: 'You think they’ve been invading for ten years?', goto: 'thorough' }] },
+                thorough: { text: 'They’re very THOROUGH.' },
+                tried:    { text: 'IRON.\nWhen a tree goes yellow, it wants iron.\nMy grandmother knew that.', follow: [{ label: 'What sort of iron?', goto: 'nails' }] },
+                nails:    { text: 'NAILS.\nA whole bucket, every spring, buried all the way around.\nTen buckets!', revealsClue: 'nails', follow: [{ label: 'Did it help?', goto: 'help' }] },
+                help:     { text: 'It got YELLOWER.\nSo obviously we need more nails.' },
+                sun: {
+                  text: 'It gets ALL the sun.\nI had Len bring the Light meter from the lobby to prove it.',
+                  follow: [
+                    { label: 'May I borrow it?', goto: 'borrow', requires: { moodIsNot: 'annoyed' } },
+                    { label: 'May I borrow it?', goto: 'refuse', requires: { not: { moodIsNot: 'annoyed' } } },
+                  ],
+                },
+                borrow:   { text: [['halloway', 'Of course.\nSign here, here and here.'], ['', 'There’s nothing on the clipboard. You sign it three times.']], givesTool: 'light' },
+                refuse:   { text: 'That is a MANAGEMENT meter.', options: [{ label: 'I’ll manage with it.', goto: 'manage' }, { label: 'Never mind.', goto: '__exit__' }] },
+                manage:   { text: [['', 'She hands it over.']], givesTool: 'light', moodShift: 1 },
+                chained:  { text: 'So they can’t take it.', follow: [{ label: 'It’s eighty feet tall.', goto: 'bag' }] },
+                bag:      { text: 'They might have a big BAG.' },
+                concrete: { text: 'SECURITY.\nSomething valuable was found here.\nSo I covered it over, and I put up a plaque to say so.' },
+                bare:     { text: 'This plaza won an AWARD.', moodShift: -1, follow: [{ label: 'Who from?', goto: 'award' }] },
+                award:    { text: 'From US.' },
+              },
+            },
+            plaque: {
+              type: 'examination', speaker: 'The plaque', sprites: { icon: 'sprites/object/ch5/plaque.png' }, label: 'Read the plaque',
+              nodes: {
+                start: {
+                  text: '“ON THIS SPOT, THE BUREAU FOUND ITS UNUSUAL MOSS.”',
+                  options: [{ label: 'Read the small print.', goto: 'small' }, { label: 'What was here before the plaza?', goto: 'before' }, { label: 'Where’s the moss now?', goto: 'moss' }],
+                },
+                small:   { text: '“PROPRIETARY.\nPLEASE DO NOT LOOK FOR MORE.”' },
+                before:  { text: [['dot', 'Grass.\nThe tree.\nAnd one hole.']], follow: [{ label: 'What sort of hole?', goto: 'hole' }] },
+                hole:    { text: [['dot', 'Round.\nAbout as big as a bath.\nStill warm.']], follow: [{ label: 'What makes a warm hole?', goto: 'warm' }] },
+                warm:    { text: [['dot', 'The Director said badgers.']], follow: [{ label: 'WARM badgers?', goto: 'badgers' }] },
+                badgers: { text: [['dot', 'That’s what I put on the slip.']] },
+                moss:    { text: [['dot', 'There’s a bit in every translator.\nThe rest’s in the Director’s trophy case.\nNobody’s allowed to touch it.']] },
+              },
+            },
+            plaza_probe: {
+              type: 'examination', tool: 'probe', speaker: 'Soil probe',
+              bye: 'Put it away.',
+              nodes: {
+                start: {
+                  text: 'It’s on your belt, with a label tied to it: “ON LOAN FROM K. HUSK. PLEASE DON’T RAISE YOUR VOICE NEAR IT.” Where do you push it in?',
+                  options: [{ label: 'Push it into the concrete.', goto: 'concrete' }, { label: 'Push it into the dirt by the trunk.', goto: 'dirt' }, { label: 'Push it into Halloway’s coffee.', goto: 'coffee' }],
+                },
+                concrete: { text: [['', 'Tink.'], ['dot', 'That’s concrete.']], fx: { color: '#c9a36a', label: 'WATER needle: tink', gauge: 0 } },
+                dirt: {
+                  text: [['', 'The WATER needle settles just past halfway. SALT hardly moves. HEAT says it’s a nice day.'],
+                         ['dot', 'It’s not thirsty and it’s not salty.\nI’ve had worse lunches.']],
+                  revealsClue: 'damp', fx: { color: '#59c8e8', label: 'WATER needle: just past halfway', gauge: 0.57 },
+                },
+                coffee: { text: [['', 'HEAT barely moves.'], ['halloway', 'I KNEW it.']], fx: { color: '#c9a36a', label: 'HEAT needle: barely moves', gauge: 0.08 } },
+              },
+            },
+            plaza_light: {
+              type: 'examination', tool: 'light', speaker: 'Light meter',
+              bye: 'Put it away.',
+              nodes: {
+                start:    { text: 'It’s heavy, and it has BUREAU LOBBY scratched on the back. Where do you point it?', options: [{ label: 'Point it at the sky.', goto: 'sky' }, { label: 'Point it at Halloway.', goto: 'halloway' }] },
+                sky:      { text: [['', 'The needle goes all the way around and stays there.'], ['halloway', 'You see?\nALL the sun.']], fx: { color: '#f3c969', label: 'Light meter: all the way around', gauge: 1 } },
+                halloway: { text: [['dot', 'Normal brightness.']], fx: { color: '#f3c969', label: 'Light meter: normal', gauge: 0.5 } },
+              },
+            },
+          },
+        },
+        {
+          id: 'leaf', label: 'Leaf', scale: -4, arrive: 'arrive_leaf', map: OAK_LEAF,
+          scene: 'sprites/scene/ch5/leaf.png',
+          livingBg: { period: 8, glow: { color: '#fff0a0', x: 60, y: 8, size: 70, min: 0, max: 0.3 }, relight: { size: 90, min: 0, max: 0.8, filter: 'brightness(1.16)' } },   // sunlight, coming and going
+          ambientFx: { flow: { color: '#e8fbff', count: 9, speed: 15, rows: [[139, 151], [161, 173]] } },   // water in the vein
+          info: 'Leaves turn light into sugar. Veins bring in water and minerals from the roots, and the cells right beside a vein are served first.',
+          deeper: { to: 'chloroplast', x: 73, y: 27, label: 'Go deeper: a chloroplast', button: 'Go deeper' },
+          sources: {
+            vayne: {
+              type: 'conversation', who: 'vayne', label: 'Talk to Vayne', temper: 'prickly',
+              nodes: {
+                again: { text: 'Back for another look?\nNaturally.' },
+                done:  { text: 'That’s all of me there is.\nI know.\nI’m sorry, too.' },
+                start: {
+                  text: 'Oh, GOOD.\nAn audience.\nVayne Glory.\nDo get my left side.\nThey’re both my left side.',
+                  options: [
+                    { label: 'You’re very green.', goto: 'green' },
+                    { label: 'Is the pipe blocked?', goto: 'pipe' },
+                    { label: 'Why are the newest leaves the worst?', goto: 'newest' },
+                    { label: 'Have you thought about yellow?', goto: 'yellow' },
+                  ],
+                },
+                green:    { text: 'I AM.\nSomebody has to be.\nLook at this place.\nIt’s LEMON.', follow: [{ label: 'Why are you green when nobody else is?', goto: 'location' }] },
+                location: { text: 'Location, darling.\nThe iron comes up the pipe, and I live next to the pipe.\nI take what I need for my LOOK, and I pass on the rest.', follow: [{ label: 'How much is the rest?', goto: 'rest' }] },
+                rest:     { text: '...There hasn’t been any rest.\nNot since spring.\nThere’s barely enough for my look.', revealsClue: 'leftovers' },
+                pipe:     { text: 'The pipe is FLAWLESS.\nThe water comes up beautifully.\nIt’s just that there’s nothing IN it.' },
+                newest:   { text: 'The old leaves got their iron years ago, when there was some.\nThey’re keeping it.\nNobody LENDS in this business.' },
+                yellow:   { text: [['', 'A terrible silence.'], ['vayne', 'I have thought about it at NIGHT.']], moodShift: -1 },
+              },
+            },
+            leaf_sampler: {
+              type: 'examination', tool: 'sampler', speaker: 'Sampler',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'You set it to IRON. What do you dip it in?', options: [{ label: 'Dip it in the vein.', goto: 'vein' }, { label: 'Dip it in a yellow cell.', goto: 'cell' }, { label: 'Dip it in Vayne.', goto: 'vayne' }] },
+                vein:  { text: [['', 'The IRON needle gives one small twitch.'], ['dot', 'That’s not a reading.\nThat’s a hiccup.']], fx: { color: '#d8743a', label: 'IRON needle: one small twitch', gauge: 0.08 } },
+                cell: {
+                  text: [['', 'The IRON needle doesn’t move. You tap the glass. It doesn’t move again.'], ['dot', 'I’ve seen more iron in a sandwich.']],
+                  revealsClue: 'leaf_iron', fx: { color: '#d8743a', label: 'IRON needle: doesn’t move', gauge: 0 },
+                },
+                vayne: { text: [['vayne', 'I am a PORTRAIT.\nI am not a PUDDLE.']], fx: { color: '#d8743a', label: 'Sampler: refused' } },
+              },
+            },
+            leaf_light: {
+              type: 'examination', tool: 'light', speaker: 'Light meter',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'It’s bright enough in here to read the small print on the back. There isn’t any.', options: [{ label: 'Hold it up.', goto: 'up' }] },
+                up:    { text: [['', 'The needle swings nearly to the end.'], ['dot', 'Bright as a shop window.\nSo who’s minding the shop?\nGo and see one of the green bits.\nWhat used to be the green bits.']], fx: { color: '#f3c969', label: 'Light meter: nearly to the end', gauge: 0.93 } },
+              },
+            },
+          },
+        },
+        {
+          id: 'chloroplast', parent: 'leaf', label: 'Chloroplast', scale: -5, arrive: 'arrive_chloroplast',
+          requires: { clueFound: 'leaf_iron' }, lockHint: 'Don’t go in yet.\nFind out what that cell’s run out of first.',
+          scene: 'sprites/scene/ch5/chloroplast.png',
+          livingBg: { period: 7, glow: { color: '#ffd75a', x: 55, y: 6, size: 80, min: 0.02, max: 0.3 }, relight: { size: 100, min: 0, max: 1, filter: 'brightness(1.22)' } },
+          ambientFx: { motes: { color: '#fffbe0', count: 30, speed: -46, drift: 4, size: 1.7, opacity: 0.95, twinkle: 0.6, area: [0, 0, 100, 84] } },   // light, falling out through the floor
+          info: 'Chloroplasts are where a leaf catches light. They catch it with a green substance called chlorophyll.',
+          sources: {
+            clora: {
+              type: 'conversation', who: 'clora', label: 'Talk to Clora', temper: 'professional',
+              nodes: {
+                again: { text: 'Bottom of the ninth.\nStill no glove.' },
+                done:  { text: 'That’s the whole lineup, champ.\nIt’s me.' },
+                start: {
+                  text: [['', 'The voice comes from the whole room.'],
+                         ['clora', 'TIME OUT!\nThere’s somebody on my plate.'],
+                         ['you', 'Where are you?'],
+                         ['clora', 'You’re standing in me, champ.\nIt’s fine.\nWipe your feet.']],
+                  options: [
+                    { label: 'What do you do here?', goto: 'job' },
+                    { label: 'Is there enough light?', goto: 'enough' },
+                    { label: 'Have you always lived in a leaf?', goto: 'family' },
+                    { label: 'Maybe you just dropped it.', goto: 'dropped' },
+                  ],
+                },
+                job:       { text: 'I’m a CATCHER.\nThe sun throws light, I catch it, I turn it into sugar.\nThat’s the job.\nThat’s the whole job.', follow: [{ label: 'So why aren’t you catching any?', goto: 'with_what' }] },
+                with_what: { text: 'With WHAT?\nI haven’t got a GLOVE!\nThe sun’s been pitching at me since five this morning, and it all goes straight through!', follow: [{ label: 'What’s your glove?', goto: 'glove' }] },
+                glove:     { text: 'Chlorophyll.\nThe green stuff.\nI’ve got the pattern.\nI’ve got the magnesium.\nI’ve got the thread.\nI just can’t sew it up without iron.', revealsClue: 'no_needle', follow: [{ label: 'So the glove is made of iron?', goto: 'needle' }] },
+                needle:    { text: 'Nope.\nThere’s no iron in it at all.\nIron’s the NEEDLE.\nNo needle, no stitches.\nNo stitches, no glove.' },
+                enough:    { text: 'ENOUGH?\nChamp, I’ve got a SUNBURN.' },
+                family:    { text: 'My family used to be bacteria.\nOne of them came to stay with a cell.\nJust for the night.\nThat was a billion years ago.', follow: [{ label: 'That’s a very long visit.', goto: 'cooking' }] },
+                cooking:   { text: 'Best houseguest anybody ever had.\nShe did all the COOKING.' },
+                dropped:   { text: [['clora', 'I have NEVER dropped a ball.'], ['', 'She thinks about it.'], ['clora', 'I’ve never HAD a ball.']], moodShift: -1 },
+              },
+            },
+            chloro_light: {
+              type: 'examination', tool: 'light', speaker: 'Light meter',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The light comes from everywhere at once. Which way do you hold it?', options: [{ label: 'Hold it up to the ceiling.', goto: 'ceiling' }, { label: 'Hold it down at the floor.', goto: 'floor' }, { label: 'Hold it up to Clora.', goto: 'clora' }] },
+                ceiling: { text: [['', 'The needle swings nearly to the end.'], ['dot', 'Plenty coming in.\nNow see what’s left when she’s done with it.']], fx: { color: '#f3c969', label: 'Light meter: nearly to the end', gauge: 0.93 } },
+                floor: {
+                  text: [['', 'The needle swings nearly to the end again.'], ['dot', 'In at the top and out at the bottom.\nThat’s not a leaf.\nThat’s a WINDOW.']],
+                  revealsClue: 'light', fx: { color: '#f3c969', label: 'Light meter: nearly to the end, again', gauge: 0.88 },
+                },
+                clora: { text: [['clora', 'Does it say MVP?'], ['you', 'It says “Bright.”'], ['clora', 'I’ll TAKE it.']], fx: { color: '#f3c969', label: 'Light meter: “Bright”', gauge: 0.75 } },
+              },
+            },
+            chloro_sampler: {
+              type: 'examination', tool: 'sampler', speaker: 'Sampler',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'There’s a neat pile of parts in the corner, all ready to be sewn together.', options: [{ label: 'Try the pile of parts.', goto: 'parts' }] },
+                parts: { text: [['', 'The IRON needle lies flat on its back.'], ['clora', 'Tell me about it.']], fx: { color: '#d8743a', label: 'IRON needle: flat on its back', gauge: 0 } },
+              },
+            },
+          },
+        },
+        {
+          id: 'root', label: 'Roots', scale: -4, arrive: 'arrive_roots', map: OAK_ROOT,
+          scene: 'sprites/scene/ch5/roots.png',
+          ambientFx: OAK_DRIPS,   // lime, washing out of the concrete
+          info: 'Roots can only take up iron that has dissolved in water. Oak roots let out acid to help loosen it from the soil.',
+          leaveGuard: { source: 'visit', unlessFlag: 'heard_visit', requires: { clueFound: ['locked_out', 'alkaline'] }, atOnce: true },
+          sources: {
+            rusty: {
+              type: 'conversation', who: 'rusty', label: 'Talk to Rusty', temper: 'prickly',
+              nodes: {
+                again: { text: 'Mind the masts.\nI’m still on the same lock.' },
+                done:  { text: 'That’s all I’ve got.\nUnless you’ve brought a key.' },
+                start: {
+                  text: [['', 'He is bent over a grain of soil with his ear against it.'],
+                         ['rusty', 'Shh.\nI nearly had it.'],
+                         ['', 'He listens.'],
+                         ['rusty', 'I didn’t.\nRusty Ferris, locksmith.']],
+                  options: [
+                    { label: 'What are you opening?', goto: 'opening' },
+                    { label: 'Would more iron help?', goto: 'more' },
+                    { label: 'Was it always like this?', goto: 'always' },
+                    { label: 'Have you tried pushing?', goto: 'pushing' },
+                  ],
+                },
+                opening: { text: 'IRON.\nIt’s in every grain down here.\nI’m up to my neck in it.\nAnd it’s all LOCKED.', follow: [{ label: 'How do you unlock iron?', goto: 'unlock' }] },
+                unlock:  { text: 'Acid.\nI make my own.\nOne drop, and click, it comes loose, and up the pipe it goes.\nMy family’s never met a lock it couldn’t open.', follow: [{ label: 'Show me.', goto: 'show' }] },
+                show: {
+                  text: [['', 'He squeezes out one careful drop. It lands on the soil, fizzes, and is gone. The grain hasn’t noticed.'],
+                         ['rusty', 'See that?\nThe soil DRINKS it.\nTen years I’ve been at this lock.']],
+                  revealsClue: 'locked_out',
+                },
+                more:     { text: 'MORE?\nSome maniac sends me a bucket of it every SPRING!', follow: [{ label: 'That’s the Director.', goto: 'director' }] },
+                director: { text: 'Tell her I’ve got plenty of locks.\nI’m short of KEYS.' },
+                always:   { text: 'No.\nIt used to be lovely and sour down here.\nThen the sky went hard.', follow: [{ label: 'The sky went hard?', goto: 'sky' }] },
+                sky:      { text: 'All in one day.\nIt’s been dripping on me ever since.' },
+                pushing:  { text: [['', 'He puts his tools down, one at a time.'], ['rusty', 'Have I tried PUSHING.']], moodShift: -1 },
+              },
+            },
+            root_sampler: {
+              type: 'examination', tool: 'sampler', speaker: 'Sampler',
+              bye: 'Put it away.',
+              nodes: {
+                start: { text: 'Two dials, IRON and ACID, and a faint smell of soy milk. What do you do?', options: [{ label: 'Read the IRON dial.', goto: 'iron' }, { label: 'Read the ACID dial.', goto: 'acid' }, { label: 'Test a nail.', goto: 'nail' }] },
+                iron: {
+                  text: [['', 'The needle goes all the way around, hits the end, and hums.'], ['dot', 'There’s more iron down there than there is in the van.\nThe van’s mostly paint.']],
+                  revealsClue: 'soil_iron', fx: { color: '#d8743a', label: 'IRON needle: hits the end', gauge: 1 },
+                },
+                acid: {
+                  text: 'You wait for the needle to go up.\nIt goes down.\nIt passes the middle and keeps going, to the end marked ALKALINE.',
+                  fx: { color: '#9a8ae0', label: 'ACID needle: down to ALKALINE', gauge: 0.12, gaugeFrom: 0.6 },
+                  follow: [{ label: 'Try it higher up, by the ceiling.', goto: 'ceiling' }],
+                },
+                ceiling: {
+                  text: [['', 'It goes further. There’s no more dial, so it bends.'], ['dot', 'That’s not dirt.\nThat’s practically SOAP.']],
+                  revealsClue: 'alkaline', fx: { color: '#9a8ae0', label: 'ACID needle: off the end of ALKALINE', gauge: 0, gaugeFrom: 0.12 },
+                },
+                nail: { text: [['', 'It’s iron.'], ['dot', 'Well, that’s the tool working.']], fx: { color: '#d8743a', label: 'IRON needle: yes', gauge: 1 } },
+              },
+            },
+            root_probe: {
+              type: 'examination', tool: 'probe', speaker: 'Soil probe',
+              nodes: { start: { text: [['', 'The WATER needle settles just past halfway, exactly as it did from above.'], ['dot', 'Still damp.\nStill not that.']],
+                fx: { color: '#59c8e8', label: 'WATER needle: just past halfway', gauge: 0.57 }, exitLabel: 'Put it away.' } },
+            },
+            root_light: {
+              type: 'examination', tool: 'light', speaker: 'Light meter',
+              nodes: { start: { text: [['', 'Nothing. The needle doesn’t even try.'], ['dot', 'It’s underground.\nIt’s doing its best.']],
+                fx: { color: '#f3c969', label: 'Light meter: nothing', gauge: 0 }, exitLabel: 'Put it away.' } },
+            },
+          },
+        },
+      ],
+      mapLabel: 'Plant map: oak', mapImage: 'sprites/map/oak.png',
+      hints: {
+        low:  'The Director says it wants iron.\nShe might be half right.\nFind out which half.',
+        mid:  'Something’s missing at the top of that tree.\nGo to the bottom and see if it’s missing there.',
+        full: 'You’ve got everything you need.\nStart in the soil, then the root, then the leaves.',
+      },
+      chain: {
+        intro: 'Three gaps.\nWhat started it, what that did, and what the Director saw.\nShe’ll read this one herself.\nUse short words.',
+        wrongOrder: 'All true.\nNow tell it from the ground up.',
+        slots: [
+          { label: 'What started it', accept: ['alkaline'], otherwise: 'That’s true, but it isn’t the start.\nWhat came before?',
+            wrong: {
+              nails: [
+                { requires: { clueFound: 'soil_iron' }, text: 'You’ve had the Sampler down there.\nDid that soil look short of iron to you?' },
+                { text: 'That’s what the Director says.\nWhat does the SOIL say?' },
+              ],
+              leaf_iron: 'That’s up in the leaf.\nGo down to where the iron comes from.',
+              no_needle: 'That’s up in the leaf.\nGo down to where the iron comes from.',
+              soil_iron: 'That sounds like good news.\nSo why isn’t it going anywhere?',
+              locked_out: 'That’s him stuck.\nWhat’s using up his acid?',
+              light: 'She’d catch it if she could.\nWhat came before that?',
+              seedlings: 'Same family, different address.\nWhat’s different about the address?',
+              damp: 'So it isn’t either of those.\nWhat else can be wrong with dirt?',
+            } },
+          { label: 'What that did', accept: ['locked_out', 'leaf_iron', 'no_needle'], otherwise: 'That doesn’t join the two ends up.\nWhat happened in between?',
+            wrong: {
+              nails: 'That’s what the Director did.\nI’m asking what the soil did.',
+              soil_iron: 'It’s there, yes.\nIs anybody getting any?',
+              alkaline: 'That’s how it began.\nWho did it make trouble for?',
+              light: 'Nearly.\nWhat does she need before she can catch it?',
+              leftovers: 'The vein got a taste.\nWho got nothing?',
+            } },
+          { label: 'What Halloway sees', accept: ['yellow'], otherwise: 'True, but she can’t see that from the plaza.\nWhat made her ring us?\nRing herself.',
+            wrong: {
+              seedlings: 'Those are fine.\nIt’s the big one she rang about.',
+              nails: 'That’s what she did about it.\nWhat did she see first?',
+            } },
+        ],
+      },
+      explanation: {
+        title: 'Irony',
+        body: 'Plants need iron to make chlorophyll, the green substance that catches light. Most soils have plenty of iron, but roots can only take it up once it dissolves. In alkaline soil it stays locked in solid form, and the soil uses up the acid that roots release to loosen it. The new leaves then come in yellow between green veins, even with iron all around the roots. Lime washing out of concrete is one way for soil to turn alkaline.',
+        funFact: 'Clora’s family story is true. Chloroplasts come from a bacterium that ended up inside another cell more than a billion years ago, and stayed.',
       },
     },
   ],

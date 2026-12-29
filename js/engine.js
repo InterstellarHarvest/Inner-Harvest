@@ -526,6 +526,7 @@
   // requires: every rule listed must pass.
   //   clueFound: 'id' or ['id', 'id'] (all of them)     anyClueFound: ['id', 'id']
   //   nodeVisited: 'source.step' or a list of them     flagSet: 'flag'     moodIsNot: 'annoyed' (the current speaker)
+  //   remembered: { name: value }    an answer kept from an earlier case; undefined means never given
   //   not: { ...rules }              passes when those rules do not
   // A rule the engine doesn't know, or a clue that doesn't exist, is reported and stays locked.
   function meetsRequirements(requires) {
@@ -539,6 +540,7 @@
       anyClueFound: v => v.some(clue),
       nodeVisited: v => [].concat(v).every(step => { const [s, n] = step.split('.'); return (cs.nodesVisited[s] || []).includes(n); }),
       flagSet: hasFlag,
+      remembered: v => Object.keys(v).every(name => STATE.remembered[name] === v[name]),
       moodIsNot: v => !activeSource || moodOf(activeSource) !== v,
       not: v => !meetsRequirements(v)
     };
@@ -652,9 +654,14 @@
       if (scale !== null) FX.scaleTo(scale, FX.MOVE_MS[node.move || 'cut']);
       FX.moveTo(node.scene, node.move || 'cut', spotOf(currentLocation()), () => {
         moving = false;
-        if (gen === renderGen) showNode(key, nodeId, src, node);
+        if (gen !== renderGen) return;
+        if (node.sceneFx) FX.setSceneFx(node.sceneFx);
+        showNode(key, nodeId, src, node);
       });
-    } else showNode(key, nodeId, src, node);
+    } else {
+      if (node.sceneFx) { sceneBorrowed = true; FX.setSceneFx(node.sceneFx); }   // back to the location's own effects afterwards
+      showNode(key, nodeId, src, node);
+    }
   }
 
   function showNode(key, nodeId, src, node) {
@@ -681,6 +688,7 @@
     const breakFrom = node.steady ? Array.from(last.slice(0, last.indexOf(node.steady) + node.steady.length)).length : 0;
     const done = () => {
       stopTalkAnim();
+      if (node.sceneFxAfter) { sceneBorrowed = true; FX.setSceneFx(node.sceneFxAfter); }   // once the words are out
       if (node.glitch) startGlitch(target, last, node.glitch, breakFrom);
       $('dialogue-after').hidden = false;
       updateMore();
@@ -773,7 +781,7 @@
     if (fx.rise) ['--rise-from', '--rise-to'].forEach((v, i) => el.firstChild.style.setProperty(v, fx.rise[i] + '%'));
     if (fx.across) { el.firstChild.className = 'across'; el.firstChild.style.setProperty(fx.across === 'right' ? '--right-from' : '--left-from', '100%'); }
     el.classList.add('on');
-    if (fx.gauge !== undefined) FX.swingGauge(el.querySelector('canvas'), fx.gauge);
+    if (fx.gauge !== undefined) FX.swingGauge(el.querySelector('canvas'), fx.gauge, fx.gaugeFrom);
     if (fx.needle !== undefined) FX.swingNeedle(el.querySelector('canvas'), fx.needle);
     if (fx.count !== undefined) FX.runCounter(el.querySelector('.counter'), fx.count);
   }
@@ -1234,7 +1242,8 @@
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function finishCase() {
-    if (CASE.epilogue) playCutscene('cut_' + CASE.epilogue, completeCase); else completeCase();
+    const epilogue = () => { if (CASE.epilogue) playCutscene('cut_' + CASE.epilogue, completeCase); else completeCase(); };
+    if (CASE.homeFirst) driveHome(CASE.cutscenes[CASE.epilogue].nodes.start.scene, epilogue); else epilogue();
   }
   function completeCase() {
     sceneBorrowed = false;
@@ -1311,13 +1320,15 @@
   }
   const firstScene = c => c.cutscenes[c.intro].nodes.start.scene;
 
+  const driveHome = (scene, onDone) => takeTheRoad(caseIndex(CASE.id), 0, ['No more deliveries', 'Going home'], 'cut_home', 7000, scene, onDone);
+
   // After the newest case there is nowhere to go yet, so the van drives home (that case's `home`
-  // cutscene) and the final screen follows.
+  // cutscene) and the final screen follows. With `homeFirst` it has already driven home.
   function goToNextCase() {
     const at = caseIndex(CASE.id), next = CASES[at + 1];
     if (!next) {
-      if (!CASE.cutscenes.home) { showVictory(); return; }
-      takeTheRoad(at, 0, ['No more deliveries', 'Going home'], 'cut_home', 7000, firstScene(CASES[0]), showVictory);
+      if (!CASE.cutscenes.home || CASE.homeFirst) showVictory();
+      else driveHome(firstScene(CASES[0]), showVictory);
       return;
     }
     enterCase(next.id, { hold: true });

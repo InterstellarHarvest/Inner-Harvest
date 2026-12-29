@@ -4,8 +4,8 @@ A retro-pixel detective game played inside living plants, from the makers of
 [Space Sprout Sleuth](https://github.com/InterstellarHarvest/Space-Sprout-Sleuth) and
 [Hunger, Harvest, & History](https://github.com/InterstellarHarvest/Hunger-Harvest-History).
 
-**Status: playable test build.** The prologue and Cases 1 to 4 run from start to finish.
-The prologue and Cases 1 to 4 have all their artwork.
+**Status: playable test build.** The prologue and Cases 1 to 5 run from start to finish.
+All of them have their artwork.
 
 To play, open `index.html` in a browser. There is nothing to install or build.
 
@@ -34,7 +34,7 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `sprites/map/` | Plant maps, plus a `_lit` layer for each part that lights up | 238×278 |
 | `sprites/map/route.png` | The paper delivery map between cases | 240×266 |
 | `sprites/map/van.png` | The van on that map, shown at 1x | 80×48 |
-| `sprites/map/` | The places on it (`bureau`, `greenhouse`, `rooftop`, `florist`, `cornfield`), before and after side by side, 16 px apart | See `PLACES` in `js/route.js` |
+| `sprites/map/` | The places on it (`bureau`, `greenhouse`, `rooftop`, `florist`, `cornfield`, `plaza`), before and after side by side, 16 px apart | See `PLACES` in `js/route.js` |
 | `sprites/ui/` | Icons and badges | |
 
 File names are lowercase with underscores, no spaces, and use the names from the game: `gerald.png`,
@@ -46,11 +46,21 @@ sheet laid out as in HHH: nine talking frames in the left three columns and the 
 at the top right. The engine reads the layout from the size, so no JSON file is needed.
 Anything without art keeps its labeled box.
 
+## Adding live effects
+
+Light and movement are drawn over the art while the game runs, not painted into copies of it.
+Give a place `livingBg` (breathing glow, light falling on the picture) or `ambientFx` (motes, drips,
+rippling water, a flickering lamp). A cutscene step takes the same settings in `sceneFx`; they last
+until the next picture or the next `sceneFx`, and `sceneFx: {}` switches them off. `sceneFxAfter` waits
+until the step's words are out. The settings are
+listed in `js/effects.js`. Case 5's roots and dark lobby are examples.
+
 ## Adding a case to the delivery map
 
 Give the case a `stop` (the place's name, and a line about how things turned out there) and a
 `drive` cutscene, which plays while the van is on the way. Take its place out of `laterStops`.
-After the newest case the van drives home, using that case's `home` cutscene.
+After the newest case the van drives home, using that case's `home` cutscene. With `homeFirst: true`
+that drive plays before the epilogue, for a case that ends back at the Bureau.
 
 ## Notes
 
