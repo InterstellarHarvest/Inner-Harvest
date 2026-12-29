@@ -766,35 +766,7 @@ body {
 #title-screen {
   background: var(--panel-dark);
 }
-/* The painted break room, 1536x1024 shown at 960x640. The ladybug's canvas has the painting's own size and
-   lies exactly over it. The menu sits on the machine's two dark panels, measured from the painting. */
-#title-room { position: absolute; inset: 0; pointer-events: none; }
-#title-room > * { position: absolute; left: 0; top: 0; width: 960px; height: 640px; }
-#title-screen.postered > #title-room { opacity: 0; }
-#title-screen.arriving > #title-room { opacity: 1; transition: opacity 0.6s ease; }
-#title-panel, #resume-prompt > .resume-btns {
-  position: absolute; left: 71px; top: 114px; width: 210px; height: 248px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 13px;
-}
-#title-status, #resume-prompt > .resume-panel {
-  position: absolute; left: 71px; top: 376px; width: 210px; height: 70px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 5px;
-  font-size: 18px; line-height: 1; text-align: center;
-  color: #a9c4b8;
-}
-#title-status b, .resume-panel h2 {
-  font-family: 'Press Start 2P', cursive;
-  font-size: 8px; font-weight: normal; line-height: 1.4;
-  color: var(--info);
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  text-shadow: 0 0 8px rgba(var(--info-rgb),0.4);
-}
-/* The resume question takes the place of the name box and the notice. */
-#game:has(#resume-prompt:not(.hidden)) :is(.title-input-wrap, #begin-btn, #title-status) { visibility: hidden; }
-/* Opening poster, shown once per page load. See showPoster in js/engine.js. */
+/* Its menu is in css/menu.css. Opening poster, shown once per page load. See showPoster in js/engine.js. */
 #poster {
   position: absolute; inset: 0; z-index: 2;
   display: none; flex-direction: column; align-items: center; justify-content: center;
@@ -819,56 +791,6 @@ body {
   animation: poster-pulse 2s infinite ease-in-out;
 }
 @keyframes poster-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
-#title-icon {
-  width: 42px; height: 43px;
-  image-rendering: pixelated;
-  filter: drop-shadow(0 0 14px rgba(var(--accent-rgb),0.55));
-  cursor: default;
-}
-#title-logo {
-  font-family: 'Press Start 2P', cursive;
-  font-size: 22px;
-  line-height: 1.4;
-  color: var(--accent);
-  letter-spacing: 3px;
-  text-indent: 3px;
-  text-transform: uppercase;
-  text-align: center;
-  text-shadow: 0 0 16px rgba(var(--accent-rgb),0.55), 0 0 42px rgba(var(--accent-rgb),0.25);
-}
-#title-logo .word { display: block; }
-.title-input-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-.title-label {
-  font-family: 'Press Start 2P', cursive;
-  font-size: 8px;
-  color: #98a8b8;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-}
-#name-input {
-  background: rgba(8,20,22,0.8);
-  border: 3px solid #333;
-  border-color: #222 #444 #444 #222;
-  color: var(--accent);
-  font-family: 'VT323', monospace;
-  font-size: 20px;
-  letter-spacing: 1px;
-  text-align: center;
-  padding: 3px 6px;
-  width: 186px;
-  outline: none;
-}
-#name-input:focus {
-  border-color: rgba(var(--accent-rgb),0.55);
-  box-shadow: 0 0 10px rgba(var(--accent-rgb),0.2);
-}
-#name-input::placeholder { color: var(--accent-dim); }
-#title-panel .retro-btn, .resume-btns .retro-btn { margin-top: 0; padding: 4px 18px; }
 #victory-screen {
   background: radial-gradient(ellipse at center, var(--panel) 0%, var(--panel-dark) 70%);
   flex-direction: column;
@@ -892,8 +814,6 @@ body {
   text-transform: uppercase;
   z-index: 1;
 }
-#resume-prompt > .resume-btns { top: 236px; height: 120px; gap: 10px; }
-.resume-btns .retro-btn { width: 150px; }
 
 /* ── Case menu ── */
 #level-select {
@@ -1167,9 +1087,6 @@ body {
 .scene-spot.not-yet span { color: #a8a184; }
 .backdrop { position: absolute; inset: 0; pointer-events: none; }
 .overlay > :not(.backdrop) { position: relative; z-index: 1; }
-.resume-panel b { color: var(--accent); font-weight: normal; }
-#name-input.invalid { border-color: #ff4444; }
-#title-icon.dev { filter: hue-rotate(180deg) drop-shadow(0 0 14px rgba(var(--accent-rgb),0.55)); }
 
 /* Buttons that look like text or list rows */
 .back-link, .dialogue-option, #menu-case, #game-logo { font-family: 'VT323', monospace; text-align: left; }

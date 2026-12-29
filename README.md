@@ -25,7 +25,8 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `css/style.css` | Layout and looks. The color palette is at the top. |
 | `index.html` | Page layout and handbook text |
 | `sprites/` | All pictures. See "Adding art" below. |
-| `fonts/` | Press Start 2P, VT323 and Workbench (the orientation tape), all under the SIL Open Font License |
+| `css/menu.css` | Looks of the title menu on the painted vending machine |
+| `fonts/` | Press Start 2P, VT323 and Workbench (the orientation tape), and for the title menu Righteous, Oswald and Special Elite. All under the SIL Open Font License, except Special Elite (Apache License 2.0). |
 
 ## Adding art
 
@@ -41,7 +42,7 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `sprites/map/` | The places on it (`bureau`, `greenhouse`, `rooftop`, `florist`, `cornfield`, `plaza`), before and after side by side, 16 px apart | See `PLACES` in `js/route.js` |
 | `sprites/fx/` | Stencils that keep an effect inside one part of a picture, and a few patches of bare background | 240×266 |
 | `sprites/ui/` | Icons, badges and the opening poster (`poster.jpg`, shown at 432×576) | |
-| `sprites/ui/menu/` | The title menu: the painted break room (1536×1024, shown at 960×640) and the ladybug's two sheets of 272×176 cells. WebP, because the PNGs were seven times the size | |
+| `sprites/ui/menu/` | The title menu: the painted break room (1536×1024, shown at 960×640), the leaf badge and the ladybug's two sheets of 272×176 cells. WebP, because the PNGs were seven times the size | |
 
 File names are lowercase with underscores, no spaces, and use the names from the game: `gerald.png`,
 not `Peace-Lily.png`.
