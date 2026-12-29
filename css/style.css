@@ -36,6 +36,7 @@ body {
   width: 960px;
   height: 640px;
   transform-origin: center center;
+  visibility: hidden;          /* until fitViewport in js/engine.js has set the size */
 }
 
 /* ── Game shell ── */
@@ -776,6 +777,7 @@ body {
 }
 #title-screen.postered > #poster { display: flex; }
 #title-screen.postered > :not(#poster, .backdrop, #title-room) { visibility: hidden; }
+#poster:not(.ready) > * { visibility: hidden; }     /* until its picture has loaded */
 #poster.leaving { opacity: 0; }
 #poster-img {
   width: 432px; height: 576px;
