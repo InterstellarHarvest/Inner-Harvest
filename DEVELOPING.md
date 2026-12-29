@@ -16,6 +16,7 @@ published to [the public game](https://interstellarharvest.github.io/Inner-Harve
 | `data/live.js` | What moves in each picture |
 | `js/live.js` | The moving effects themselves: lamps, bubbles, swaying crops, drips, steam and so on |
 | `js/ladybug.js`, `data/ladybug.js` | The ladybug on the title menu's window sill, and its frame-by-frame timing |
+| `js/lamp.js` | The light of the lamp on the title menu |
 | `js/route.js` | The delivery map between cases: the road, the stops, the places and the van |
 | `css/transitions.css` | Looks of the score, rank up, delivery map and final screens |
 | `css/style.css` | Layout and looks. The color palette is at the top. |

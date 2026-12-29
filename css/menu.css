@@ -18,25 +18,17 @@
 #title-screen.arriving > #title-room { opacity: 1; transition: opacity 0.6s ease; }
 
 /* The lamp over the machine slowly dims and brightens: one layer of shade and one of light, each fading in and out.
-   The blend modes keep the dark panel dark. */
-#title-lamp::before, #title-lamp::after {
-  content: ''; position: absolute; left: 20px; top: 0; width: 320px; height: 190px;
-  opacity: 0;
-  animation: lamp-dim 9s ease-in-out infinite;
-}
-#title-lamp::before { background: radial-gradient(ellipse 50% 62% at 50% 32%, #6b5638 0%, #a8987c 45%, #fff 100%); mix-blend-mode: multiply; }
-#title-lamp::after { background: radial-gradient(ellipse 48% 58% at 50% 34%, #6b4a1c 0%, #33220c 50%, #000 100%); mix-blend-mode: color-dodge; animation-name: lamp-bright; }
+   js/lamp.js draws both, and the unlit lamp below, on canvases the size of the painting's lamp corner. */
+#title-lamp > canvas, #title-room > #title-lamp-off { position: absolute; left: 0; top: 0; width: 360px; height: 195px; }
+#title-lamp > canvas { opacity: 0; animation: lamp-dim 9s ease-in-out infinite; }
+#title-lamp > #lamp-bright { animation-name: lamp-bright; }
 @keyframes lamp-dim { 0%, 34%, 72%, 100% { opacity: 0; } 14% { opacity: 0.75; } 22% { opacity: 0.6; } 86% { opacity: 0.4; } }
 @keyframes lamp-bright { 0%, 30%, 78%, 100% { opacity: 0; } 46% { opacity: 0.65; } 56% { opacity: 0.45; } 64% { opacity: 0.55; } }
 
 /* ── Switching on ──
    Behind the poster the lamp is off. Each time the menu opens (`waking`, from wakeMenu in js/engine.js) the lamp
    flickers on, then the two panels power up like an old CRT: a bright line that opens into the picture. */
-#title-lamp-off {
-  background: radial-gradient(ellipse 178px 122px at 180px 72px, #434d46 0%, #4f5a52 42%, #a9b1a8 74%, #fff 100%);
-  mix-blend-mode: multiply;
-  opacity: 0;
-}
+#title-lamp-off { opacity: 0; }
 #title-screen:is(.postered, .waking) #title-lamp { display: none; }
 #title-screen.postered #title-lamp-off { opacity: 1; }
 .waking #title-lamp-off { animation: lamp-on 0.95s linear both; }

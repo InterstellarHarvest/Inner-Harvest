@@ -210,6 +210,7 @@
     screen = name;
     const overlay = name === 'TITLE' || name === 'VICTORY';
     menuBar.style.display = overlay ? 'none' : 'flex';
+    $('content').inert = overlay;              // Tab must not reach the Map button behind the title
     // Always at hand while you're free to act, as in SSS and HHH; long talks scroll above them.
     actionArea.style.display = name === 'INVESTIGATING' || name === 'DIALOGUE' ? 'block' : 'none';
     titleScreen.classList.toggle('hidden', name !== 'TITLE');
