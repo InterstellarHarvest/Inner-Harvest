@@ -756,10 +756,11 @@ body {
   align-items: center;
   justify-content: center;
   z-index: 50;
-  transition: opacity 0.3s;
+  transition: opacity 0.3s, visibility 0.3s;
 }
 .overlay.hidden {
   opacity: 0;
+  visibility: hidden;          /* or its buttons could still be reached with the Tab key */
   pointer-events: none;
 }
 #title-screen {

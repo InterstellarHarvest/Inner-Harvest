@@ -217,6 +217,8 @@
     mapView.classList.toggle('hidden', name !== 'MAP');
     areaInfo.classList.toggle('hidden', name !== 'MAP');
     board.classList.toggle('hidden', name !== 'DIAGNOSING');
+    // A key press must not go to a button on a screen that has closed, such as Begin.
+    if (document.activeElement && document.activeElement.closest('.overlay.hidden')) document.activeElement.blur();
     if (overlay) { FX.stopAll(); hideHint(); closeCaseMenu(); }
     else {
       FX.stopBackdrop();
@@ -1360,7 +1362,13 @@
     STATE.currentLocation = CASE.locations.find(l => l.outside).id;
     $('location-subtitle').textContent = currentLocation().label;
     saveState();
-    if (!CASE.ending || hasFlag('ending_seen')) { showSolved(); return; }
+    if (!CASE.ending || hasFlag('ending_seen')) {
+      // Back from a reload: the plant as the ending left it, not as it was.
+      const last = CASE.ending && Object.values(CASE.cutscenes[CASE.ending].nodes).filter(n => n.scene).pop();
+      if (last) FX.showLocation({ scene: last.scene });
+      showSolved();
+      return;
+    }
     const first = CASE.beforeEnding;
     if (first && !hasFlag(first.unlessFlag)) { playCutscene('cut_' + first.cutscene, playEnding); return; }
     playCutscene('cut_' + CASE.ending, () => { setFlag('ending_seen'); showSolved(); });
@@ -1631,6 +1639,8 @@
   }
 
   function startGame() {
+    // Starting replaces the save, so never while playing or while the resume question is up.
+    if (screen !== 'TITLE' || !resumePrompt.classList.contains('hidden')) return;
     const typed = nameInput.value.trim();
     if (typed && !VALID_NAME.test(typed)) {
       nameInput.value = '';
@@ -1659,14 +1669,22 @@
   function resumeGame() {
     STATE = Object.assign(defaultState(), loadState());
     resumePrompt.classList.add('hidden');
+    // Left on the way to a case: go back to the end of the one before, so the talk on the road isn't lost.
+    const here = CASES[caseIndex(STATE.caseId)], before = CASES[caseIndex(STATE.caseId) - 1], cs = STATE.caseState;
+    if (before && STATE.completed.includes(before.id) && !cs.diagnosed && !cs.flags.includes('intro_seen') && !(cs.nodesVisited['cut_' + here.intro] || []).length) {
+      STATE.caseId = before.id;
+      STATE.caseState = Object.assign(defaultCaseState(), { diagnosed: true });
+    }
     const next = CASES[caseIndex(STATE.caseId) + 1];
     if (!STATE.caseState.diagnosed) enterCase(STATE.caseId, { resume: true });
     else if (!STATE.completed.includes(STATE.caseId)) {
       // Solved but not continued: the score is already counted, so just show it again.
       enterCase(STATE.caseId, { resume: true, hold: true });
       showLocation(); playEnding();
-    } else if (next && !next.hidden) enterCase(next.id);
-    else showVictory();
+    } else if (next && !next.hidden) {
+      enterCase(STATE.caseId, { resume: true, hold: true });
+      showLocation(); goToNextCase();
+    } else showVictory();
   }
 
   // The old save stays until the player really begins a new run.
