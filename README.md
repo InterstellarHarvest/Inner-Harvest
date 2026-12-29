@@ -19,6 +19,7 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `js/effects.js` | Placeholder scenes, travel and shrinking animations, the scale strip, and scene effects such as glow and water |
 | `data/live.js` | What moves in each picture |
 | `js/live.js` | The moving effects themselves: lamps, bubbles, swaying crops, drips, steam and so on |
+| `js/ladybug.js`, `data/ladybug.js` | The ladybug on the title menu's window sill, and its frame-by-frame timing |
 | `js/route.js` | The delivery map between cases: the road, the stops, the places and the van |
 | `css/transitions.css` | Looks of the score, rank up, delivery map and final screens |
 | `css/style.css` | Layout and looks. The color palette is at the top. |
@@ -40,6 +41,7 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `sprites/map/` | The places on it (`bureau`, `greenhouse`, `rooftop`, `florist`, `cornfield`, `plaza`), before and after side by side, 16 px apart | See `PLACES` in `js/route.js` |
 | `sprites/fx/` | Stencils that keep an effect inside one part of a picture, and a few patches of bare background | 240×266 |
 | `sprites/ui/` | Icons, badges and the opening poster (`poster.jpg`, shown at 432×576) | |
+| `sprites/ui/menu/` | The title menu: the painted break room (1536×1024, shown at 960×640) and the ladybug's two sheets of 272×176 cells. WebP, because the PNGs were seven times the size | |
 
 File names are lowercase with underscores, no spaces, and use the names from the game: `gerald.png`,
 not `Peace-Lily.png`.

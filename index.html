@@ -77,16 +77,23 @@
   <!-- Title screen -->
   <div id="title-screen" class="overlay">
     <canvas id="title-backdrop" class="backdrop" width="960" height="640" aria-hidden="true"></canvas>
-    <img id="title-icon" src="sprites/ui/icon_title.png" alt="">
-    <div id="title-logo">
-      <span class="word">Inner</span>
-      <span class="word">Harvest</span>
+    <div id="title-room" aria-hidden="true">
+      <img id="title-painting" src="sprites/ui/menu/break_room.webp" alt="">
+      <canvas id="title-ladybug" width="1536" height="1024"></canvas>
     </div>
-    <div class="title-input-wrap">
-      <label class="title-label" for="name-input">Enter your name</label>
-      <input id="name-input" type="text" maxlength="20" autocomplete="off">
+    <div id="title-panel">
+      <img id="title-icon" src="sprites/ui/icon_title.png" alt="">
+      <div id="title-logo">
+        <span class="word">Inner</span>
+        <span class="word">Harvest</span>
+      </div>
+      <div class="title-input-wrap">
+        <label class="title-label" for="name-input">Enter your name</label>
+        <input id="name-input" type="text" maxlength="20" autocomplete="off">
+      </div>
+      <button id="begin-btn" class="retro-btn accent" data-act="start">Begin</button>
     </div>
-    <button id="begin-btn" class="retro-btn accent" data-act="start">Begin</button>
+    <div id="title-status"><b>Now hiring</b>Small positions available.</div>
     <div id="poster">
       <img id="poster-img" src="sprites/ui/poster.jpg" alt="Inner Harvest. Mind your size. It has been 0 days since we shrank someone on purpose.">
       <span id="poster-prompt">Press any key to begin</span>
@@ -152,9 +159,11 @@
 <script src="data/cases.js"></script>
 <script src="data/manners.js"></script>
 <script src="data/live.js"></script>
+<script src="data/ladybug.js"></script>
 <script src="js/live.js"></script>
 <script src="js/effects.js"></script>
 <script src="js/route.js"></script>
+<script src="js/ladybug.js"></script>
 <script src="js/engine.js"></script>
 </body>
 </html>
