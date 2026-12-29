@@ -1658,7 +1658,9 @@
   }
 
   function showResumePrompt(saved) {
-    resumePrompt.innerHTML = '<div class="resume-panel"><h2>Case In Progress</h2>' +
+    // Finished means Resume leads to a final screen. That includes the false one, so nothing hints at the hidden case.
+    const next = CASES[caseIndex(saved.caseId) + 1], over = saved.completed.includes(saved.caseId) && (!next || next.hidden);
+    resumePrompt.innerHTML = '<div class="resume-panel"><h2>' + (over ? 'Case Closed' : 'Case In Progress') + '</h2>' +
       '<p><b>' + escHtml(saved.playerName) + '</b> — ' + escHtml(caseTag(saved.caseId)) + '</p>' +
       '<p>Score: ' + saved.totalScore + '</p>' +
       '<div class="resume-btns"><button class="retro-btn accent" data-act="resume">Resume</button>' +
