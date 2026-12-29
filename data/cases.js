@@ -52,6 +52,24 @@ const CARNATION_STEM = {
   paths: ['M102 258L132 176L204 164L266 162L272 162L336 184L368 230L368 324L246 366L244 488L238 494L230 500L228 366L110 306Z'],
 };
 
+// Case 2's odd moment, from the light coming back on. It plays in the root bump, or before the ending if missed.
+const HEARD_YOU = {
+  amber: { text: 'Then it comes back on, in a color you haven’t seen it use before.\nAmber.', next: 'heard', auto: 2200 },
+  heard: { text: [['translator_amber', 'We heard you.']], signal: 'slow', glow: 'We', next: 'baci', auto: 3600 },
+  baci: {
+    text: [['baci', '(muffled) You HEARD me?\nI’ve been introducing myself since SPRING!'], ['', 'Nobody answers him.'], ['baci', '...That wasn’t the bean, was it.\nThat wasn’t clover, either.']],
+    options: [{ label: 'No. I don’t think so.', goto: 'not_me' }, { label: 'I don’t know what that was.', goto: 'not_me' }],
+  },
+  not_me: {
+    setsFlag: 'heard_you',
+    text: [['baci', 'It wasn’t talking to me.'], ['', 'The amber light goes out.'],
+           ['dot', '(writing) “We heard you.”\nEmpty room, nobody in.\nThat’ll be an echo. Beans are chatty.']],
+    options: [{ label: 'An echo of WHO?', goto: 'who' }, { label: 'It said “we.”', goto: 'we' }],
+  },
+  who: { text: [['dot', 'That’s the trouble with echoes.']], exitLabel: 'Carry on.' },
+  we:  { text: [['dot', 'It does that.']], exitLabel: 'Carry on.' },
+};
+
 const CORN_LEAF = {
   lit: 'sprites/map/corn_leaf_lit.png', label: [18, 76], line: '142,130 40,84', pin: [340, 200],
   paths: ['M110 350L112 344L120 328L126 318L132 310L150 292L156 288L160 286L172 282L190 282L198 284L210 290L216 294L224 300L232 308L232 326L110 352Z', 'M250 224L252 220L262 208L266 204L278 194L286 188L296 182L306 178L312 176L320 174L342 174L350 176L356 178L360 180L366 184L382 200L386 206L392 218L394 224L394 226L250 240Z', 'M98 262L100 256L104 246L108 238L116 226L126 216L138 208L150 204L174 204L182 206L188 208L192 210L202 216L212 224L218 230L226 240L232 248L232 266L98 266Z', 'M230 106L232 92L234 82L236 74L240 60L242 56L340 108L346 112L354 118L356 120L358 124L250 180L234 156L232 150L230 138Z', 'M250 284L252 280L258 274L268 266L278 260L282 258L288 256L296 254L320 254L332 258L340 262L346 266L362 282L368 290L378 310L384 328L384 332L250 300Z', 'M114 152L124 142L132 136L144 130L150 128L172 128L182 132L194 140L208 154L216 164L222 172L226 178L232 188L232 206L114 154Z'],
@@ -329,6 +347,7 @@ const IH_DATA = {
       stop: { place: 'The Bureau', after: 'Gerald is growing new roots. One person waters him. It is not the Director.' },
       ranksUp: false,
       intro: 'orientation', ending: 'ending', epilogue: 'phone',
+      beforeEnding: { cutscene: 'missed_can', unlessFlag: 'heard_we' },   // for a player who solves it without talking to the root cell
       clues: [
         { id: 'droop',      text: '“Gerald” is drooping, and his lower leaves are yellow.', nudge: 'Look at the patient.\nProperly.\nAll the way down.' },
         { id: 'cans',       text: 'Four different people water “Gerald.” Each has their own can.', nudge: 'Everyone in that lobby is very proud of something. Look behind the pot.' },
@@ -426,6 +445,22 @@ const IH_DATA = {
             start: {
               glow: 'We', setsFlag: 'heard_we', countsAs: 'root_cell.long',
               text: [['root_cell', 'It’s been like this since the fourth can.\nWe remember the fourth can.'],
+                     ['you', 'Dot?\nIt’s one cell. It just said “we.”'],
+                     ['dot', 'It does that.'],
+                     ['', 'A pen scratches. Dot is writing it down, with the time.']],
+              exitLabel: 'Carry on.',
+            },
+          },
+        },
+        // The same moment for a player who never spoke to the root cell. It plays just before the ending.
+        missed_can: {
+          who: 'root_cell',
+          nodes: {
+            start: {
+              scene: 'sprites/scene/prologue/roots.png', scale: -4,
+              glow: 'We', setsFlag: 'heard_we',
+              text: [['', 'On your way out, one of the root cells speaks up.'],
+                     ['root_cell', 'It’s been like this since the fourth can.\nWe remember the fourth can.'],
                      ['you', 'Dot?\nIt’s one cell. It just said “we.”'],
                      ['dot', 'It does that.'],
                      ['', 'A pen scratches. Dot is writing it down, with the time.']],
@@ -1028,6 +1063,7 @@ const IH_DATA = {
       name: 'Bean There, Done Nothing',
       stop: { place: 'Rooftop', after: 'The beans are green to the ground. The clover got its own planter.' },
       intro: 'stairs', ending: 'ending', epilogue: 'report',
+      beforeEnding: { cutscene: 'missed_echo', unlessFlag: 'heard_you' },   // for a player who solves it without testing the root bump
       clues: [
         { id: 'pale',       text: 'The bottom leaves are pale yellow. The new leaves on top are still green.', nudge: 'Look at the beans.\nBottom to top.' },
         { id: 'sanitizer',  text: 'Eda scrubbed the planter with sanitizer, then put the old soil back.', nudge: 'Ask Eda what she’s used on those planters.\nThen ask again.' },
@@ -1110,6 +1146,18 @@ const IH_DATA = {
                      ['dot', 'I’ve put the Stain on your belt.\nDifferent bottle.\nThis one lights up bacteria.\nAnd sleeves.']],
               givesTool: 'stain', exitLabel: 'Look around.',
             },
+          },
+        },
+        // The odd moment for a player who never tested the root bump. It plays just before the ending.
+        missed_echo: {
+          speaker: 'The empty room', sprites: { icon: 'sprites/object/ch2/bump.png' },
+          nodes: {
+            start: {
+              scene: 'sprites/scene/ch2/bump.png', scale: -5,
+              text: 'Before you go, you look in on the pale bump on the root. It’s a round white room, ready for a guest, and nobody is in it.\nEven the crowd outside has gone quiet. The translator’s little light goes out.',
+              next: 'amber', auto: 2600,
+            },
+            ...HEARD_YOU,
           },
         },
         ending: {
@@ -1396,20 +1444,7 @@ const IH_DATA = {
               requires: { clueFound: 'empty_bump', not: { flagSet: 'heard_you' } },
               nodes: {
                 start: { text: 'The room is quiet. Even the crowd outside has stopped.\nThe translator’s little light goes out.', next: 'amber', auto: 2600 },
-                amber: { text: 'Then it comes back on, in a color you haven’t seen it use before.\nAmber.', next: 'heard', auto: 2200 },
-                heard: { text: [['translator_amber', 'We heard you.']], signal: 'slow', glow: 'We', next: 'baci', auto: 3600 },
-                baci: {
-                  text: [['baci', '(muffled) You HEARD me?\nI’ve been introducing myself since SPRING!'], ['', 'Nobody answers him.'], ['baci', '...That wasn’t the bean, was it.\nThat wasn’t clover, either.']],
-                  options: [{ label: 'No. I don’t think so.', goto: 'not_me' }, { label: 'I don’t know what that was.', goto: 'not_me' }],
-                },
-                not_me: {
-                  setsFlag: 'heard_you',
-                  text: [['baci', 'It wasn’t talking to me.'], ['', 'The amber light goes out.'],
-                         ['dot', '(writing) “We heard you.”\nEmpty room, nobody in.\nThat’ll be an echo. Beans are chatty.']],
-                  options: [{ label: 'An echo of WHO?', goto: 'who' }, { label: 'It said “we.”', goto: 'we' }],
-                },
-                who: { text: [['dot', 'That’s the trouble with echoes.']], exitLabel: 'Carry on.' },
-                we:  { text: [['dot', 'It does that.']], exitLabel: 'Carry on.' },
+                ...HEARD_YOU,
               },
             },
             bump_stain: {
