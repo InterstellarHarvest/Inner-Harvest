@@ -504,7 +504,7 @@
   function sign(ch, voice) {
     const key = voice + ch;
     if (signs[key]) return signs[key];
-    const n = ch.toUpperCase().charCodeAt(0) - 64, look = SIGNS[voice];
+    const n = ch.normalize('NFD').toUpperCase().charCodeAt(0) - 64, look = SIGNS[voice];
     if (!(n >= 1 && n <= 26)) return signs[key] = '<span class="sign"></span>';
     const path = (base, parts, cls) => {
       const runs = (parts || []).reduce((all, part, i) => n >> i & 1 ? all.concat(part) : all, base || []);
@@ -1658,7 +1658,9 @@
   }
 
   // ── Title, new game and resume ──────────────────────────────────
-  const VALID_NAME = /^[A-Za-z][A-Za-z .'\-]*$/;
+  // The accented letters are the ones every font in the game has.
+  const VALID_NAME = /^[A-Za-zÀ-ÖØ-öø-ÿŒœ][A-Za-zÀ-ÖØ-öø-ÿŒœ .'’\-]*$/;
+  const typedName = () => nameInput.value.normalize('NFC').trim();     // é as one letter, however it was typed
 
   function savedName() {
     const s = loadState();
@@ -1788,7 +1790,7 @@
   function startGame() {
     // Starting replaces the save, so never while playing or while the resume question is up.
     if (screen !== 'TITLE' || !resumePrompt.classList.contains('hidden')) return;
-    const typed = nameInput.value.trim();
+    const typed = typedName();
     if (typed && !VALID_NAME.test(typed)) {
       nameInput.value = '';
       nameInput.placeholder = 'Letters only, please';
@@ -1906,7 +1908,7 @@
   function jumpToCase(id) { closeCaseMenu(); leavePanel(); enterCase(id); }
   // From the title: a saved game carries on with its name and results, as it does in the case menu.
   function jumpFromTitle(id) {
-    const typed = nameInput.value.trim(), saved = loadState();
+    const typed = typedName(), saved = loadState();
     STATE = Object.assign(defaultState(), hasProgress(saved) ? saved : { playerName: savedName() || META.defaultPlayerName });
     if (VALID_NAME.test(typed)) STATE.playerName = typed;
     jumpToCase(id);
