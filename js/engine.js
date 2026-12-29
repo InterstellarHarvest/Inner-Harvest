@@ -1181,6 +1181,7 @@
     const cs = STATE.caseState, b = boardNow(), cure = curing(), scroll = infoArea.querySelector('.clue-card') ? infoArea.scrollTop : 0;
     board.classList.toggle('placing', !!pickedCard);
     board.classList.toggle('board-cure', cure);
+    board.classList.toggle('board-three', b.part.slots.length === 3);
     board.classList.toggle('board-four', b.part.slots.length > 3);
     // While choosing the cure, the finished diagnosis stays in view.
     $('board-slots').innerHTML = (cure ? '<div class="slot-label">Your diagnosis</div><div class="board-solved">' + cs.slots.map(id => '<p>✓ ' + escHtml(CASE.clueById[id].text) + '</p>').join('') + '</div>' : '') +

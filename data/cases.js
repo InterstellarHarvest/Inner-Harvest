@@ -3492,6 +3492,9 @@ const IH_DATA = {
         { id: 'stain',     text: 'An old water stain runs from the ceiling, down the back of the trophy case and through the floor.', bonus: true },
         { id: 'three',     text: '“We” is three living things: a canopy, some roots and a network. Moss has no true roots.', bonus: true },
         { id: 'fourth',    text: '“We remember the fourth can” was Peas talking.', bonus: true },
+        { id: 'bucket',    text: 'Len kept the bucket from under the lobby drip. It’s full of rainwater.', bonus: true },
+        { id: 'rule',      text: '“Gerald” is doing well on one person and one can, and only when he’s dry.', bonus: true },
+        { id: 'little',    text: 'Lettuce says a little water at a time is plenty. Too much, and they can’t breathe.', bonus: true },
       ],
       cutscenes: {
         // Plays by itself, after the final screen of Case 5 has gone dark.
@@ -3904,9 +3907,9 @@ const IH_DATA = {
                 paint:   { text: 'That blue stuff Ines sends.\nI thought there’d be more left.', follow: [{ label: 'Can I have what’s left?', goto: 'dye' }] },
                 dye:     { text: [['len', 'Mind your sleeves.'], ['', 'He holds up a sleeve. It’s very blue.']], givesTool: 'dye' },
                 gerald:  { text: 'Four new leaves!\nOne person, one can, only when he’s dry.\nIt’s the hardest thing I’ve ever done.', follow: [{ label: 'How do you know when he’s dry?', goto: 'finger' }] },
-                finger:  { text: 'I put a finger in the soil, and I ask.' },
+                finger:  { text: 'I put a finger in the soil, and I ask.', revealsClue: 'rule' },
                 downstairs: { text: 'The drip’s stopped.\nI’d got used to it.', follow: [{ label: 'What did you do with the bucket?', goto: 'bucket' }] },
-                bucket:  { text: 'I’ve still got it.\nIt’s FULL.\nIt seemed a waste to tip it out.' },
+                bucket:  { text: 'I’ve still got it.\nIt’s FULL.\nLovely clean rain, that was.\nIt seemed a waste to tip it out.', revealsClue: 'bucket' },
                 rung:    { text: 'The SAA, twice.\nThey wanted to know if we’d seen anything unusual.\nI said tomatoes.' },
               },
             },
@@ -3953,7 +3956,8 @@ const IH_DATA = {
                 },
                 moss: { text: [['lettuce', 'What’s moss?'], ['you', 'It’s small and green, and it hasn’t got any roots.'], ['turnip', '(from downstairs) Hasn’t got any WHAT?']], revealsClue: 'three' },
                 why:  { text: 'It’s what you do when the water stops.\nRoll up, switch off, and wait.', follow: [{ label: 'What happens when the water comes back?', goto: 'back' }, { label: 'How long can you wait?', goto: 'wait' }] },
-                back: { text: 'We unroll!\nYou landed on us, and look, we were up before you’d found your feet.', revealsClue: 'rolled' },
+                back: { text: 'We unroll!\nYou landed on us, and look, we were up before you’d found your feet.', revealsClue: 'rolled', follow: [{ label: 'How much water do you need?', goto: 'little' }] },
+                little: { text: 'Oh, just a LITTLE!\nThen a little more.\nIf it all comes at once, we can’t breathe, and then we have to be polite about it.', revealsClue: 'little' },
                 wait: { text: 'Oh, AGES.\nHow do you think we got here?' },
                 dead: { text: [['', 'The one green frond droops slightly.'], ['lettuce', 'We look RESTED.']], moodShift: -1 },
               },
@@ -4103,10 +4107,10 @@ const IH_DATA = {
         full: 'You’ve got all of it.\nStart on Monday, and stop at three in the morning.',
       },
       chain: {
-        intro: 'Three gaps.\nWhat started it, what that did, and what I saw at three in the morning.\nI’ll be READING this one.',
+        intro: 'Four gaps.\nIt took two things to do this.\nI’ll be READING this one.',
         wrongOrder: 'All true.\nNow tell it from the ceiling down.',
         slots: [
-          { label: 'What started it', accept: ['roof', 'stain'], otherwise: 'That’s true, but it isn’t the start.\nWhat came before?',
+          { label: 'What changed', accept: ['roof', 'stain'], otherwise: 'That’s true, but it isn’t the start.\nWhat was different by Tuesday?',
             wrong: {
               hammer: [
                 { requires: { nodeVisited: 'turnip.oak' }, text: 'Turnip told you how they’re getting on under that tree.\nDid that sound like a complaint?' },
@@ -4117,6 +4121,14 @@ const IH_DATA = {
               rolled: 'Something made it do that.\nWhat stopped first?',
               breathing: 'One of them is.\nWhat did that one get that the others didn’t?',
               one_drop: 'That’s them being nice about it.\nBeing nice about WHAT?',
+            } },
+          { label: 'Why nobody stepped in', accept: ['sign'], otherwise: 'That’s not why nobody helped.\nThere’s a whole building of people out there.\nWhat stopped them?',
+            wrong: {
+              roof: 'That’s what changed.\nWhy didn’t anybody fetch a can?',
+              stain: 'That’s where the water used to come from.\nWhy didn’t anybody fetch a can?',
+              hammer: 'She was busy, yes.\nThe rest of us weren’t.\nWhat stopped US?',
+              no_water: 'That’s what was wrong.\nWhy did nobody put it right?',
+              one_drop: 'They were too polite to ask.\nBut what were WE told?',
             } },
           { label: 'What that did', accept: ['no_water', 'rolled', 'in_water'], otherwise: 'That doesn’t join the two ends up.\nWhat happened in between?',
             wrong: {
@@ -4129,6 +4141,38 @@ const IH_DATA = {
             wrong: {
               rolled: 'I was downstairs.\nWhat did I see from the dock?',
               breathing: 'I was getting a biscuit, not sniffing the moss.\nWhat went out?',
+            } },
+        ],
+      },
+      cure: {
+        intro: 'That’s it, from the ceiling down.\nNow, what do we do for them?\nDon’t tell the Director yet.',
+        wrongOrder: 'Right three.\nWrong boxes.',
+        hint: 'You’ve looked after a plant for us before.\nHe’s downstairs, and he’s got four new leaves.\nDo what we do for him.',
+        cards: [
+          { id: 'everyone', text: 'Everybody in the Bureau, with a can each.' },
+          { id: 'hole',     text: 'A hole in the roof, back where it was.' },
+          { id: 'trickle',  text: 'A trickle, and no more until it’s dry.' },
+          { id: 'sun',      text: 'A hot, sunny windowsill.' },
+          { id: 'one',      text: 'One person, with one can.' },
+          { id: 'soak',     text: 'Ten years’ worth, all in one go.' },
+          { id: 'rain',     text: 'The rainwater in Len’s bucket.' },
+          { id: 'nobody',   text: 'Nobody. It says so on the sign.' },
+        ],
+        slots: [
+          { label: 'What it needs', accept: ['rain'], otherwise: 'That’s not a thing you can give it.\nWhat’s it short of?',
+            wrong: {
+              hole: 'And when it doesn’t rain?\nWe can do better than a hole.',
+              sun: 'It’s as dry as toast already.\nYou’d only be browning it.',
+            } },
+          { label: 'How much', accept: ['trickle'], otherwise: 'That isn’t an amount.\nHow much did your one little drop do?',
+            wrong: {
+              soak: 'One drop woke a whole frond.\nThat much would drown the lot.',
+              rain: 'That’s what to give it.\nI want to know how MUCH.',
+            } },
+          { label: 'Who looks after it', accept: ['one'], otherwise: 'That’s not a who.\nHow did we get “Gerald” right, in the end?',
+            wrong: {
+              everyone: 'We tried that on “Gerald.”\nHe had FOUR cans, and he nearly drowned.',
+              nobody: 'That’s how we got here.',
             } },
         ],
       },
