@@ -144,6 +144,7 @@
 #title-credits, #title-panel, #resume-prompt > .resume-btns { transition: opacity 0.5s ease, visibility 0.5s; }
 #title-screen:not(.credits) > #title-credits, #title-screen.credits > #title-panel, #title-screen.credits ~ #resume-prompt > .resume-btns { opacity: 0; visibility: hidden; }
 #title-screen.credits .title-input-wrap, #title-screen.credits #begin-btn { visibility: inherit; }
+#title-screen:not(.credits) > #title-credits { pointer-events: none; }    /* while fading out, clicks go to the menu */
 /* The resume question lies over the whole menu; only its own parts take clicks. */
 #resume-prompt { pointer-events: none; }
 #resume-prompt:not(.hidden) > * { pointer-events: auto; }
