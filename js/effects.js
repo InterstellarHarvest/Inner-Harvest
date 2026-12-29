@@ -199,6 +199,67 @@ window.IH_FX = (function () {
       else { moveRAF = null; done(); }
     })(t0);
   }
+  // ── From the title menu into the game ───────────────────────────
+  // The break room breaks up into bigger and bigger blocks, as on the SNES, and goes dark. There is a beat of black,
+  // `go` puts the game in place under it, and the blocks clear away from the scene outward once `ready()` is true.
+  // room: { picture, bug, lampOff }: the painting, the ladybug's canvas, and the shade of the switched-off lamp.
+  // Returns skip(), which jumps to the end.
+  const BLACK_MS = 380, ROOM_MS = 950, CLEAR_MS = 1000, PANELS_MS = 620;
+  function enterGame(room, go, ready, done) {
+    const cv = $('title-exit'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const small = document.createElement('canvas'), s = small.getContext('2d');
+    const whole = document.createElement('canvas'), w = whole.getContext('2d');
+    whole.width = W; whole.height = H;
+    let went = false, over = false, raf = null, clear = 0;
+    const t0 = performance.now(), CELL = 20;
+    const rand = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+    const enter = () => { if (!went) { went = true; go(); } };
+    const finish = () => { if (over) return; over = true; if (raf) cancelAnimationFrame(raf); enter(); cv.style.display = 'none'; done(); };
+    const black = () => { c.globalAlpha = 1; c.fillStyle = '#05070c'; c.clearRect(0, 0, W, H); c.fillRect(0, 0, W, H); };
+    const mosaic = p => {
+      const SIZES = [4, 8, 12, 16, 20, 32, 40, 64, 80], i = Math.min(SIZES.length - 1, Math.floor(p * SIZES.length)), px = SIZES[i];
+      w.globalCompositeOperation = 'source-over';
+      if (room.picture.naturalWidth) w.drawImage(room.picture, 0, 0, W, H);
+      w.drawImage(room.bug, 0, 0, W, H);
+      room.lampOff(w);
+      small.width = Math.ceil(W / px); small.height = Math.ceil(H / px);
+      s.imageSmoothingEnabled = c.imageSmoothingEnabled = false;
+      s.drawImage(whole, 0, 0, small.width * px, small.height * px, 0, 0, small.width, small.height);
+      c.globalAlpha = 1; c.drawImage(small, 0, 0, small.width * px, small.height * px);
+      c.fillStyle = 'rgba(5,7,12,' + [0, 0, 0.06, 0.14, 0.26, 0.4, 0.56, 0.74, 0.9][i] + ')'; c.fillRect(0, 0, W, H);
+    };
+    // Every block waits its turn, by its distance from the scene and a little luck, then goes in four steps.
+    const uncover = p => {
+      c.clearRect(0, 0, W, H); c.fillStyle = '#05070c';
+      for (let y = 0; y < H; y += CELL) for (let x = 0; x < W; x += CELL) {
+        const far = Math.hypot(x + 10 - 240, y + 10 - 330) / 790, start = far * 0.55 + rand(x * 0.37 + y * 1.91) * 0.2;
+        const a = 1 - Math.floor(Math.max(0, Math.min(1, (p - start) / 0.25)) * 4) / 4;
+        if (a) { c.globalAlpha = a; c.fillRect(x, y, CELL, CELL); }
+      }
+      c.globalAlpha = 1;
+    };
+    (function loop() {
+      if (over) return;
+      const t = performance.now() - t0 - PANELS_MS;
+      if (clear) {
+        const p = (performance.now() - clear) / CLEAR_MS;
+        if (p >= 1) { finish(); return; }
+        uncover(p);
+      } else if (t >= 0) {
+        cv.style.display = 'block';
+        if (t < ROOM_MS) mosaic(t / ROOM_MS);
+        else {
+          black();
+          enter();
+          // A picture that never loads must not leave the player in the dark.
+          if (t > ROOM_MS + BLACK_MS && (ready() || t > ROOM_MS + 5000)) clear = performance.now();
+        }
+      }
+      raf = requestAnimationFrame(loop);
+    })();
+    return finish;
+  }
+
   function stopMove() { moveGen++; if (moveRAF) cancelAnimationFrame(moveRAF); moveRAF = null; moveCvs.style.display = 'none'; }
 
   // ── Scale strip ─────────────────────────────────────────────────
@@ -622,5 +683,5 @@ window.IH_FX = (function () {
   }
   const hasLive = key => !!IH_LIVE_FX[key];
 
-  return { playResult, hasLive, liveKey, cue: names => live.cue(names), setGate: f => { gate = f; }, swingGauge, swingNeedle, runCounter, showLocation, setSceneFx, stopAll, moveTo, moveToCanvas, MOVE_MS, scaleTo, startBackdrop, stopBackdrop };
+  return { playResult, hasLive, liveKey, cue: names => live.cue(names), setGate: f => { gate = f; }, swingGauge, swingNeedle, runCounter, showLocation, setSceneFx, stopAll, moveTo, moveToCanvas, enterGame, MOVE_MS, scaleTo, startBackdrop, stopBackdrop };
 })();

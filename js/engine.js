@@ -809,7 +809,7 @@
     updateActionButtons();
     if (node.fx) showTestEffect(node.fx);
     const picture = speakerBar.querySelector('.speaker-portrait');
-    if (picture) { picture.classList.toggle('blinking', !!node.blink); picture.style.setProperty('--blinks', node.blink || 0); }
+    if (picture) { picture.classList.toggle('unlit', !!node.unlit); picture.classList.toggle('blinking', !!node.blink); picture.style.setProperty('--blinks', node.blink || 0); }
 
     const target = $('dialogue-text'), gen = renderGen;
     // A broken tape stays word-perfect up to the end of the `steady` phrase.
@@ -835,6 +835,7 @@
       if (who && !typedAll) startTalkAnim(ownerOf(who, src)); else stopTalkAnim();
     }, done, breakFrom, isMuddled(key, node));
     if (node.signal === 'slow' && !read) slowSignal(target, lines[0].text, (IH_DATA.cast[lines[0].who] || {}).light, speak);
+    else if (entering) onEntered = () => { if (gen === renderGen) speak(); };      // no words while the screen is still black
     else speak();
   }
 
@@ -1712,6 +1713,40 @@
       () => { if (!leaving) { leaving = true; finish(); } });
   }
 
+  // On the way into the game: the machine's panels switch off, the lamp goes out, and the room breaks up into blocks
+  // (enterGame in js/effects.js). `go` starts or resumes the game behind the black. Any click or key after the first
+  // half second ends it. Players who turn motion off go straight in.
+  let entering = null, onEntered = null, enteredAt = 0;      // entering jumps to the end
+  function leaveMenu(go) {
+    if (entering) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { go(); return; }
+    clearTimeout(wakeTimer);
+    titleScreen.classList.remove('waking');
+    titleScreen.classList.add('closing');
+    enteredAt = performance.now();
+    new Image().src = 'sprites/scene/prologue/training_screen.png';      // on its way before it is needed
+    const lampOff = c => {                                               // the same shade as #title-lamp-off in css/menu.css
+      c.save(); c.globalCompositeOperation = 'multiply'; c.translate(180, 72); c.scale(178, 122);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+      [[0, '#434d46'], [0.42, '#4f5a52'], [0.74, '#a9b1a8'], [1, '#ffffff']].forEach(([at, color]) => g.addColorStop(at, color));
+      c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore();
+    };
+    entering = FX.enterGame({ picture: $('title-painting'), bug: $('title-ladybug'), lampOff }, go,
+      () => screen === 'VICTORY' || ($('scene-img').classList.contains('loaded') && !moving) || ROUTE.isOpen(), () => {
+        entering = null;
+        titleScreen.classList.remove('closing');
+        const next = onEntered;
+        onEntered = null;
+        if (next) next();
+      });
+  }
+  ['click', 'keydown'].forEach(type => window.addEventListener(type, e => {
+    if (!entering) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (performance.now() - enteredAt > 500 && !e.repeat) entering();
+  }, true));
+
   function startGame() {
     // Starting replaces the save, so never while playing or while the resume question is up.
     if (screen !== 'TITLE' || !resumePrompt.classList.contains('hidden')) return;
@@ -1725,10 +1760,12 @@
       return;
     }
     const name = typed || savedName() || META.defaultPlayerName;
-    STATE = defaultState();
-    STATE.playerName = name;
-    Teach.reset();
-    enterCase(CASES[0].id);
+    leaveMenu(() => {
+      STATE = defaultState();
+      STATE.playerName = name;
+      Teach.reset();
+      enterCase(CASES[0].id);
+    });
   }
 
   function showResumePrompt(saved) {
@@ -1899,7 +1936,7 @@
   // ── Input ───────────────────────────────────────────────────────
   // Any element with data-act runs the matching action, with data-arg passed in.
   const ACTIONS = {
-    'start': startGame, 'resume': resumeGame, 'start-over': startOver, 'title': returnToTitle,
+    'start': startGame, 'resume': () => leaveMenu(resumeGame), 'start-over': startOver, 'title': returnToTitle,
     'notes': () => { if (!moving) showFieldNotes(); }, 'source': enterSource, 'end-talk': endDialogue,
     'goto': choose, 'hint': callForHint, 'hide-hint': hideHint,
     'map': toggleMap, 'area': pickArea, 'location': goToLocation, 'enter': enterPlant, 'tool': useTool,

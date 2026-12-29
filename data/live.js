@@ -45,9 +45,16 @@ const NAME = LETTERS.flatMap(([left, lines], i) => lines.map(line => line.map(([
 // The old loudspeaker's horn, which shakes when Husk shouts.
 const HORN = [[[151, 88], [172, 92], [188, 105], [198, 125], [198, 148], [190, 164], [176, 176], [158, 182], [140, 180], [124, 170], [111, 152], [106, 130], [112, 108], [128, 94]]];
 
+// The orientation television: its glass, and the small light on the tape machine under it.
+const TELLY = { box: [39, 14, 201, 136], light: [132, 182, 12, 8], edge: [[92, 14], [149, 14], [173, 16], [184, 18], [191, 21], [195, 24], [197, 31], [199, 40], [200, 52], [201, 72], [200, 100], [197, 122], [193, 127], [187, 132], [174, 134], [147, 136], [92, 136], [66, 134], [51, 132], [45, 127], [42, 122], [40, 100], [39, 78], [39, 53], [41, 39], [44, 29], [46, 24], [50, 21], [58, 18], [70, 16]] };
+
 const IH_LIVE_FX = {
   // ── Prologue ──
-  'prologue/training_screen': [{ kind: 'tape', box: [42, 15, 198, 136], edge: [[50, 17], [120, 15], [188, 17], [196, 26], [198, 75], [195, 126], [187, 133], [120, 135], [52, 133], [44, 126], [41, 75], [43, 26]] }],
+  'prologue/training_screen': [
+    Object.assign({ kind: 'telly', until: 'play' }, TELLY),
+    { kind: 'tape', box: [42, 15, 198, 136], edge: [[50, 17], [120, 15], [188, 17], [196, 26], [198, 75], [195, 126], [187, 133], [120, 135], [52, 133], [44, 126], [41, 75], [43, 26]], cue: 'play' },
+    Object.assign({ kind: 'telly', warm: true, cue: 'play' }, TELLY),
+  ],
   'prologue/loading_dock': [
     { kind: 'lamp', x: 120, y: 26, r: 74, amount: 0.16 },
     { kind: 'dip', depth: 0.62, at: 0.75, hold: 3, cue: 'charge' },
