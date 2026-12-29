@@ -1638,6 +1638,14 @@
     titleScreen.classList.add('waking');
     wakeTimer = setTimeout(() => titleScreen.classList.remove('waking'), 2100);
   }
+  // A click meanwhile only ends the animation; it doesn't also press what is under it.
+  window.addEventListener('click', e => {
+    if (screen !== 'TITLE' || !titleScreen.classList.contains('waking')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    clearTimeout(wakeTimer);
+    titleScreen.classList.remove('waking');
+  }, true);
 
   function showTitle() {
     setScreen('TITLE');
