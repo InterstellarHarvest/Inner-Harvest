@@ -33,9 +33,7 @@
 .rank-reveal .rank-up-line { min-height: 50px; padding: 0 20px; }
 .badge-row { display: flex; justify-content: center; gap: 12px; margin: 12px 0 8px; }
 .badge-slot { width: 58px; height: 58px; padding: 3px; border: 2px solid #22343a; background: var(--panel-dark); }
-.badge-slot .hb-sprite { filter: grayscale(1) brightness(0.45); image-rendering: pixelated; }
 .badge-slot.earned { border-color: var(--accent-faint); }
-.badge-slot.earned .hb-sprite, .shown .badge-slot.newest .hb-sprite { filter: none; }
 .shown .badge-slot.newest { border-color: #f3c969; box-shadow: 0 0 12px rgba(243,201,105,0.5); animation: land 0.35s steps(5); }
 @keyframes land { from { transform: translateY(-26px) scale(1.5); } to { transform: none; } }
 

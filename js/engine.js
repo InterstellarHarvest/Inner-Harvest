@@ -224,8 +224,8 @@
     if (overlay) { FX.stopAll(); hideHint(); closeCaseMenu(); }
     else {
       FX.stopBackdrop();
-      menuRank.textContent = META.ranks[STATE.rank].name;
-      menuRank.style.color = META.ranks[STATE.rank].color;
+      if (name !== 'RANK_UP') rankHeld = false;
+      drawMenuRank();
       menuCase.textContent = caseTag(STATE.caseId);
       updateScene();
     }
@@ -1555,25 +1555,62 @@
   const badgeStyle = (rank, px) => 'width:' + px + 'px;height:' + px + 'px;background-image:url(' + META.badgeSheet + ');background-size:' +
     (px * META.ranks.length) + 'px ' + px + 'px;background-position:' + (-px * rank) + 'px 0';
 
-  function badgeRow(px) {
-    return '<div class="badge-row">' + META.ranks.map((r, i) => '<div class="badge-slot' + (i < STATE.rank ? ' earned' : i === STATE.rank ? ' newest' : '') +
-      '" title="' + escHtml(r.name) + '"><div class="hb-sprite" style="' + badgeStyle(i, px) + '"></div></div>').join('') + '</div>';
+  // Ranks not reached in this run are never named or shown clearly: a few gray blocks and steady gibberish.
+  // While the rank-up screen is still building up to the new rank, that one counts as not reached (`rankHeld`).
+  let rankHeld = false;
+  const LOCKED_BLOCKS = 8;      // a locked badge is this many blocks wide
+  const shownRank = () => STATE.rank - (rankHeld ? 1 : 0);
+  const badge = (i, px) => i <= shownRank() ? '<div class="hb-sprite badge" style="' + badgeStyle(i, px) + '"></div>'
+    : '<canvas class="hb-sprite badge locked" data-rank="' + i + '" width="' + LOCKED_BLOCKS + '" height="' + LOCKED_BLOCKS + '" style="width:' + px + 'px;height:' + px + 'px"></canvas>';
+  // Fills in the locked badges inside an element, once they are on the page.
+  function paintLockedBadges(root) {
+    const img = new Image();
+    img.onload = () => root.querySelectorAll('.badge.locked').forEach(c => {
+      const ctx = c.getContext('2d'), cell = img.naturalHeight;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, c.dataset.rank * cell, 0, cell, cell, 0, 0, c.width, c.height);
+    });
+    img.src = META.badgeSheet;
+  }
+  function drawMenuRank() {
+    const rank = META.ranks[shownRank()];
+    menuRank.textContent = rank.name;
+    menuRank.style.color = rank.color;
+  }
+
+  function drawBadgeRow(row) {
+    row.innerHTML = META.ranks.map((r, i) => {
+      const locked = i > shownRank();
+      return '<div class="badge-slot' + (locked ? '' : i < STATE.rank ? ' earned' : ' newest') + '" title="' + (locked ? 'Not earned yet' : escHtml(r.name)) + '">' + badge(i, 48) + '</div>';
+    }).join('');
+    paintLockedBadges(row);
   }
   function showRankUp() {
     leavePanel();
+    rankHeld = true;
     setScreen('RANK_UP');
     const rank = META.ranks[STATE.rank];
     renderInfo('<div class="rank-up">' +
       '<div class="rank-up-title">Rank Up!</div>' +
       '<canvas id="rankup-badge" class="badge-pixelate-canvas" width="512" height="512"></canvas>' +
       '<div class="rank-reveal"><div class="rank-up-name" style="color:' + rank.color + '">' + escHtml(rank.name) + '</div>' +
-      '<div class="rank-up-line"><span>Dot:</span> ' + escHtml(rank.line) + '</div></div>' + badgeRow(48) +
+      '<div class="rank-up-line"><span>Dot:</span> ' + escHtml(rank.line) + '</div></div><div class="badge-row"></div>' +
       '<div class="rank-up-score">Score: ' + STATE.totalScore + '</div>' +
       '<button class="retro-btn accent" data-act="next">Continue →</button></div>');
+    drawBadgeRow(infoArea.querySelector('.badge-row'));
     const canvas = $('rankup-badge'), img = new Image(), gen = renderGen;
     img.onload = () => pixelateBadge(canvas, img, STATE.rank - 1, STATE.rank);
     img.src = META.badgeSheet;
-    setTimeout(() => { const el = gen === renderGen && infoArea.querySelector('.rank-up'); if (el) el.classList.add('shown'); }, 2600);
+    setTimeout(() => {
+      const el = gen === renderGen && infoArea.querySelector('.rank-up');
+      if (!el) return;
+      rankHeld = false;
+      el.classList.add('shown');
+      drawBadgeRow(el.querySelector('.badge-row'));
+      drawMenuRank();
+      if (helpOpen()) drawLadder();
+    }, 2600);
   }
 
   // The old badge breaks into bigger and bigger pixels, then the new one resolves.
@@ -1839,7 +1876,7 @@
     if (nameInput.value.toLowerCase().includes('god')) { setDevMode(true); nameInput.value = ''; }
   });
 
-  // Names of cases not reached yet show as steady gibberish.
+  // Names of cases and ranks not reached yet show as steady gibberish.
   function scramble(str, seed) {
     const glyphs = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789#@%&$*?/<>=+';
     let r = ((seed + 1) * 2654435761) >>> 0;
@@ -1875,10 +1912,15 @@
   }
 
   // ── Handbook ────────────────────────────────────────────────────
+  function drawLadder() {
+    const ladder = $('hb-rank-ladder'), top = shownRank();
+    ladder.innerHTML = META.ranks.map((r, i) =>
+      '<div class="hb-rank' + (i === top ? ' current' : i > top ? ' unknown' : '') + '">' + badge(i, 64) +
+      '<div class="hb-rank-name">' + escHtml(i > top ? scramble(r.name, i) : r.name) + '</div></div>').join('<div class="hb-rank-arrow">→</div>');
+    paintLockedBadges(ladder);
+  }
   function openHelp() {
-    $('hb-rank-ladder').innerHTML = META.ranks.map((r, i) =>
-      '<div class="hb-rank' + (i === STATE.rank ? ' current' : '') + '"><div class="hb-sprite badge" style="' + badgeStyle(i, 64) + '"></div>' +
-      '<div class="hb-rank-name">' + escHtml(r.name) + '</div></div>').join('<div class="hb-rank-arrow">→</div>');
+    drawLadder();
     helpOverlay.classList.remove('help-hidden');
     pauseTypewriter();
   }
