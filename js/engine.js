@@ -210,6 +210,7 @@
     screen = name;
     const overlay = name === 'TITLE' || name === 'VICTORY';
     menuBar.style.display = overlay ? 'none' : 'flex';
+    $('content').inert = overlay;              // Tab must not reach the Map button behind the title
     // Always at hand while you're free to act, as in SSS and HHH; long talks scroll above them.
     actionArea.style.display = name === 'INVESTIGATING' || name === 'DIALOGUE' ? 'block' : 'none';
     titleScreen.classList.toggle('hidden', name !== 'TITLE');
@@ -1762,7 +1763,7 @@
     titleScreen.classList.add('closing');
     enteredAt = performance.now();
     new Image().src = 'sprites/scene/prologue/training_screen.png';      // on its way before it is needed
-    const lampOff = c => {                                               // the same shade as #title-lamp-off in css/menu.css
+    const lampOff = c => {                                               // the same shade as title-lamp-off in js/lamp.js
       c.save(); c.globalCompositeOperation = 'multiply'; c.translate(180, 72); c.scale(178, 122);
       const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
       [[0, '#434d46'], [0.42, '#4f5a52'], [0.74, '#a9b1a8'], [1, '#ffffff']].forEach(([at, color]) => g.addColorStop(at, color));

@@ -80,8 +80,8 @@
     <canvas id="title-backdrop" class="backdrop" width="960" height="640" aria-hidden="true"></canvas>
     <div id="title-room" aria-hidden="true">
       <img id="title-painting" fetchpriority="low" src="sprites/ui/menu/break_room.webp" alt="">
-      <div id="title-lamp"></div>
-      <div id="title-lamp-off"></div>
+      <div id="title-lamp"><canvas id="lamp-dim" width="576" height="312"></canvas><canvas id="lamp-bright" width="576" height="312"></canvas></div>
+      <canvas id="title-lamp-off" width="576" height="312"></canvas>
       <canvas id="title-ladybug" width="1536" height="1024"></canvas>
     </div>
     <div id="title-panel">
@@ -181,6 +181,7 @@
 <script src="js/effects.js"></script>
 <script src="js/route.js"></script>
 <script src="js/ladybug.js"></script>
+<script src="js/lamp.js"></script>
 <script src="js/engine.js"></script>
 </body>
 </html>
