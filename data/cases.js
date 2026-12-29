@@ -1,7 +1,7 @@
 // Inner Harvest cases and game-wide settings. No logic in here.
 //
-// Story text follows the scripts for the prologue and Cases 1 to 5.
-// A scene written as { label, note, color } has no art yet, and is drawn by the engine as a
+// Story text follows the scripts for the prologue, Cases 1 to 5 and the hidden case.
+// A scene written as { label, note, color, name? } has no art yet, and is drawn by the engine as a
 // labeled box. To use real art, replace it with a path such as
 // 'sprites/scene/prologue/lobby.png' (240x266 pixels). A character with no `sprites` gets a labeled
 // portrait box; give them sprites: { sheet: 'sprites/npc/len.png' }.
@@ -68,6 +68,44 @@ const OAK_ROOT = {
   lit: 'sprites/map/oak_root_lit.png', label: [18, 446], line: '108,434 74,440', pin: [238, 502],
   paths: ['M58 404L66 396L74 390L128 368L196 350L284 350L344 370L404 392L412 398L418 404L402 426L384 442L250 514L246 516L230 516L226 514L132 464L68 422Z'],
 };
+const MOSS_TOP = {
+  lit: 'sprites/map/moss_leaf_lit.png', label: [18, 76], line: '118,128 40,84', pin: [248, 176],
+  paths: ['M88 157L118 128L150 104L183 90L207 84L219 68L249 58L267 72L279 88L285 105L306 98L343 114L385 136L384 160L370 190L335 212H150L115 204L88 172Z'],
+};
+const MOSS_ROOT = {
+  lit: 'sprites/map/moss_root_lit.png', label: [340, 546], line: '314,517 336,538', pin: [239, 340],
+  paths: ['M160 212H314V290L340 293L400 288V340L394 402L390 452L370 470L316 518L250 508L205 512L160 502L120 480L100 520L80 516L66 458L56 402L66 310L110 294L160 290Z'],
+};
+const CH6 = {
+  dock: 'sprites/scene/ch6/dock.png',
+  dock_night: 'sprites/scene/ch6/dock_night.png',
+  office: 'sprites/scene/ch6/office.png',
+  eyedropper: 'sprites/scene/ch6/eyedropper.png',
+  canopy: 'sprites/scene/ch6/canopy.png',
+  roots: 'sprites/scene/ch6/roots.png',
+  network: 'sprites/scene/ch6/network.png',
+  can: 'sprites/scene/ch6/can.png',
+  waking: 'sprites/scene/ch6/waking.png',
+  checklist: 'sprites/scene/ch6/checklist.png',
+  shed: 'sprites/scene/ch6/shed.png',
+  front_desk: 'sprites/scene/ch6/front_desk.png',
+  slip: 'sprites/scene/ch6/slip.png',
+  station_hayes: 'sprites/scene/ch6/station_hayes.png',
+};
+const MOSS_ASK = [
+  { label: 'We haven’t gone anywhere.', goto: 'moved' },
+  { label: 'Why did we get in the van?', goto: 'habit' },
+  { label: 'What’s wrong with it?', goto: 'wrong' },
+  { label: 'What did the SAA tell us?', goto: 'saa' },
+  { label: 'Get the machine.', goto: 'machine' },
+];
+// One more line for the form, from what the player wrote at the cornfield.
+const MOSS_MORE = [
+  { label: 'Add “Sorry I called you a thief.”', goto: 'thief', requires: { remembered: { visitor: 'thief' } } },
+  { label: 'Add “There are biscuits.”', goto: 'guest', requires: { remembered: { visitor: 'guest' } } },
+  { label: 'Add “Do come in.”', goto: 'not_yet', requires: { remembered: { visitor: 'not_yet' } } },
+  { label: 'Now tell the ones who sent you.', goto: 'shout', requires: { remembered: { visitor: undefined } } },
+];
 // The translator's small light at the deepest root, and in the lobby at night. The pictures are
 // painted without it; the glow is drawn live (see `livingBg` in js/effects.js).
 const suitLight = (color, max) => ({ livingBg: { period: 5, rise: 1.4, glow: { color, x: 48.5, y: 49, size: 52, min: max * 0.7, max }, relight: { size: 60, min: 0.5, max: 0.95, filter: 'brightness(1.9) saturate(1.2)' } } });
@@ -197,6 +235,13 @@ const IH_DATA = {
     radio:     { name: 'The radio', role: 'GROWING THINGS', sprites: { sheet: 'sprites/npc/radio.png' } },
     translator:{ name: 'Translator', role: 'No speaker found', sprites: { sheet: 'sprites/npc/translator.png' } },
     translator_amber: { name: 'Translator', role: 'No speaker found', light: '#f6ad13', sprites: { sheet: 'sprites/npc/translator_amber.png' } },
+    // Three parts of one living thing. They are the only ones in the game who say “we.”
+    lettuce:   { name: 'Lettuce', role: 'Canopy', voice: 'plant', pulse: '#ff7ab8', sprites: { sheet: 'sprites/npc/lettuce.png' } },
+    turnip:    { name: 'Turnip', role: 'Roots', voice: 'plant', pulse: '#59c8ff', sprites: { sheet: 'sprites/npc/turnip.png' } },
+    peas:      { name: 'Peas', role: 'Network', voice: 'plant', pulse: '#ffb454', sprites: { sheet: 'sprites/npc/peas.png' } },
+    unsure:    { name: 'Leaf? Lid? Lettuce?', role: 'Translator isn’t sure', voice: 'plant', pulse: '#ff7ab8', sprites: { sheet: 'sprites/npc/lettuce.png' } },
+    chorus:    { name: 'Every translator', role: 'In the building', voice: 'plant', light: '#22b8d6', sprites: { sheet: 'sprites/npc/translator_teal.png' } },
+    hq:        { name: 'Station Hayes', role: 'Incoming message', sprites: { sheet: 'sprites/object/ch6/station_hayes.png' } },
     translator_teal: { name: 'Translator', role: 'No speaker found', light: '#22b8d6', sprites: { sheet: 'sprites/npc/translator_teal.png' } },
   },
 
@@ -211,9 +256,14 @@ const IH_DATA = {
   //              out there. `drive` is the cutscene on the way to it, and `home` the one for the
   //              drive back when there is no newer case. With homeFirst: true it plays before the
   //              epilogue instead, for an epilogue that happens back at the Bureau
+  //   hidden: true   comes after the numbered cases, and nothing mentions it. The final screen goes dark, the
+  //              cutscene named by `stinger` plays, and the case begins. It has no stop on the delivery map
+  //   final: { title, note, line }   its own words for the final screen; line is what Dot says there
+  //   toolWords: { tool: { locked?, nudge? } }   its own words for a tool, in place of the ones in `tools`
   //   beforeEnding: { cutscene, unlessFlag }: a cutscene the story can't do without. If the player
   //              solves the case without hearing it, it plays just before the ending
-  //   cutscenes: { name: { speaker, nodes } }   the same nodes as sources, below
+  //   cutscenes: { name: { speaker, nodes, place? } }   the same nodes as sources, below. place is what the path
+  //              over the scene says, for one that happens somewhere else; a single step can have its own
   //   locations: { id, label, scene, scale, info, sources, map?, parent?, subtitle?, requires?, lockHint?,
   //                outside?, enter?, deeper?, arrive?, leaveGuard?, livingBg?, ambientFx?, starWindow? }
   //              scale      size shown on the strip, as a power of ten in meters (0 = 1 meter, -2 = 1 centimeter)
@@ -3232,6 +3282,685 @@ const IH_DATA = {
         title: 'Irony',
         body: 'Plants need iron to make chlorophyll, the green substance that catches light. Most soils have plenty of iron, but roots can only take it up once it dissolves. In alkaline soil it stays locked in solid form, and the soil uses up the acid that roots release to loosen it. The new leaves then come in yellow between green veins, even with iron all around the roots. Lime washing out of concrete is one way for soil to turn alkaline.',
         funFact: 'Clora’s family story is true. Chloroplasts come from a bacterium that ended up inside another cell more than a billion years ago, and stayed.',
+      },
+    },
+    // ════════════════════════════════════════════════════════════════
+    // CASE 6 OF 5 — MOSS UNUSUAL (hidden: see `hidden` above)
+    // ════════════════════════════════════════════════════════════════
+    {
+      id: 'moss',
+      tag: 'Case 6',
+      name: 'Moss Unusual',
+      hidden: true, stinger: 'lights_out',
+      ranksUp: false,
+      intro: 'dock', ending: 'ending', epilogue: 'last_slip',
+      beforeEnding: { cutscene: 'names', unlessFlag: 'heard_names' },   // for a player who solves it without going back to the network
+      final: {
+        title: 'Let Us Turn Up', note: 'Six cases out of five. Somebody finally answered the door.',
+        line: 'There’s no badge for this one.\nThe Director’s made you one out of a biscuit.',
+      },
+      startTools: ['probe'],
+      toolWords: {
+        dye: { locked: 'It would work here, but you don’t have any. Somebody’s been painting with it.', nudge: 'We’ll be following the water in there.\nThat banner’s very blue.\nAsk Len what he painted it with.' },
+      },
+      clues: [
+        { id: 'dark',      text: 'Every translator in the Bureau went dark on Tuesday night. The moss inside them is brown.', nudge: 'I brought yours upstairs.\nHave a look inside it, and ask me when.' },
+        { id: 'sign',      text: 'The sign has said DO NOT WATER for ten years, and nobody has.', nudge: 'She’s very proud of that sign.\nAsk her about the moss.' },
+        { id: 'roof',      text: 'The roof leaked over the trophy case for ten years. Halloway had it mended on Monday.', nudge: 'The Director’s had the place done.\nAsk her for the list.' },
+        { id: 'hammer',    text: 'Halloway finished breaking up the plaza on Tuesday. She swept up pale threads from under it.', nudge: 'She’s got concrete in her hair again.\nAsk how it went.' },
+        { id: 'rolled',    text: 'The canopy rolled up when the water stopped. The frond your drop landed on opened at once.', nudge: 'Somebody up top’s awake.\nAsk why the rest aren’t.' },
+        { id: 'no_water',  text: 'The Soil probe finds no water anywhere in the canopy, except the drop you came in.', nudge: 'You’ve got Husk’s probe.\nTry it somewhere you haven’t dripped.' },
+        { id: 'breathing', text: 'The rolled-up fronds aren’t breathing at all. The wet one is.', nudge: 'Sniff one that’s shut.\nThen sniff one that isn’t.' },
+        { id: 'drinks',    text: 'The roots run down the wall to the translators’ hooks. Every night they gave each translator a drink.', nudge: 'Those roots go a long way down.\nAsk what’s at the bottom.' },
+        { id: 'in_water',  text: 'Peas carries every message in water. With no water, Peas can’t carry anything.', nudge: 'There’s a third one.\nAsk what they carry, and what they carry it IN.' },
+        { id: 'one_drop',  text: 'The three are passing around the one drop you brought. None of them has kept it.', nudge: 'You turned that drop blue.\nFollow it.' },
+        { id: 'stain',     text: 'An old water stain runs from the ceiling, down the back of the trophy case and through the floor.', bonus: true },
+        { id: 'three',     text: '“We” is three living things: a canopy, some roots and a network. Moss has no true roots.', bonus: true },
+        { id: 'fourth',    text: '“We remember the fourth can” was Peas talking.', bonus: true },
+      ],
+      cutscenes: {
+        // Plays by itself, after the final screen of Case 5 has gone dark.
+        lights_out: {
+          speaker: 'The loading dock', sprites: { icon: 'sprites/object/prologue/loading_dock.png' }, place: 'The Bureau › Loading dock',
+          nodes: {
+            start: {
+              scene: CH6.dock_night, scale: 0,
+              text: 'Tuesday night, three in the morning. Twelve translators hang on twelve hooks, and every little light is teal.',
+              next: 'blink', auto: 3000,
+            },
+            blink:  { cue: 'blink', text: 'They blink three times, all together.', next: 'out', auto: 2600 },
+            out:    { cue: 'out', text: 'Then they go out, one by one, down the whole length of the dock.', next: 'yours', auto: 4200 },
+            yours:  { text: 'Yours is last.', next: 'kettle', auto: 2400 },
+            kettle: { cue: 'click', text: 'Somewhere in the dark, a kettle clicks off.', next: 'dot', auto: 2400 },
+            dot:    { text: [['dot', '...\nWell.\nThat’s a first.']], exitLabel: 'Continue' },
+          },
+        },
+        drive: {
+          speaker: 'The van', sprites: { icon: 'sprites/object/ch1/van.png' },
+          nodes: {
+            start: {
+              text: [['', 'The next morning. The engine starts. The van rolls forward about a foot, and stops.'], ['dot', 'We’re here.']],
+              options: MOSS_ASK,
+            },
+            moved: { text: [['dot', 'It’s us again.\nI’ve put it in the right box this time.']], options: MOSS_ASK },
+            habit: { text: [['dot', 'Habit.']], options: MOSS_ASK },
+            wrong: { text: [['dot', 'The translators have gone quiet.\nAll of them, all at once.\nI can hear myself think.\nI don’t care for it.']], options: MOSS_ASK },
+            saa:   { text: [['dot', 'They rang US, for once.\nLen’s dealing with it.']], options: MOSS_ASK },
+            machine: { text: [['dot', 'You’re leaning on it.']], exitLabel: 'Get out of the van.' },
+          },
+        },
+        dock: {
+          speaker: 'The loading dock', sprites: { icon: 'sprites/object/prologue/loading_dock.png' }, place: 'The Bureau › Loading dock',
+          nodes: {
+            start: {
+              scene: CH6.dock,
+              text: [['', 'The dock, in daylight. Twelve hooks, twelve translators, no lights. Dot has the back off yours. The moss inside has gone brown. She pokes it with a pencil, and it crunches.'],
+                     ['dot', 'I’ve changed the battery.']],
+              next: 'battery', exitLabel: 'Has it got a battery?',
+            },
+            battery: { text: [['dot', 'It has now.']], next: 'thread', exitLabel: 'Look closer.' },
+            thread: {
+              text: 'One pale thread, as fine as a hair, runs out of the hole where Dot left a screw loose. It goes up the hook and into the wall. So does one from every other translator. They meet above the hooks, twist together in threes, and climb the bricks like ivy.',
+              options: [{ label: 'You left that screw out so it could breathe.', goto: 'screw' }, { label: 'How long has that been there?', goto: 'dust' }],
+            },
+            screw: { text: [['dot', 'I did.\nI didn’t think it’d go OUT.']], options: [{ label: 'How long has that been there?', goto: 'dust' }, { label: 'Where does it go?', goto: 'up' }] },
+            dust:  { text: [['dot', 'I dust around it.']], options: [{ label: 'You left that screw out so it could breathe.', goto: 'screw' }, { label: 'Where does it go?', goto: 'up' }] },
+            up: {
+              text: [['dot', 'Up.'], ['', 'You follow the threads up the back stairs, along the landing and through the wall of the Director’s office. They go into the back of a glass case.']],
+              exitLabel: 'Look at the patient.',
+            },
+          },
+        },
+        dropper: {
+          speaker: 'Eyedropper', sprites: { icon: 'sprites/object/ch6/eyedropper.png' },
+          nodes: {
+            start: {
+              text: [['', 'The machine hums. The lights dim. Dot comes up the stairs with the eyedropper, and Halloway throws both arms across the case.'],
+                     ['halloway', 'The sign says DO NOT WATER!'],
+                     ['dot', 'It isn’t water.\nIt’s Dr. {name}.\nThere’s just a bit of water around the edges.']],
+              next: 'one', exitLabel: 'Only a very small bit.',
+            },
+            one: {
+              text: [['', 'A very long pause. Halloway puts one hand over her eyes and moves over.'], ['halloway', 'ONE drop.'], ['dot', 'Elbows in.\nMind the velvet.']],
+              next: 'falls', exitLabel: 'Tuck your elbows in.',
+            },
+            falls: {
+              scene: CH6.eyedropper, move: 'shrink', scale: -3,
+              text: 'The drop falls. It lands on the very top of the clump and sits there for a moment, like a marble. Then it soaks in.',
+              exitLabel: 'Soak in.',
+            },
+          },
+        },
+        arrive_canopy: {
+          speaker: 'Canopy', sprites: { icon: 'sprites/object/ch6/canopy.png' },
+          nodes: {
+            start: {
+              text: 'From outside it was moss. From in here it’s a forest of glass. Hundreds of tall, clear fronds stand in every direction, each rolled up as tight as an umbrella and brown with dust. Nothing moves. Nothing hums. Your translator is dark.',
+              next: 'frond', exitLabel: 'Look at the frond you landed on.',
+            },
+            frond: {
+              cue: 'frond',
+              text: 'It twitches. It unrolls. It’s green, and light runs down it like a lamp being carried through a house. On your suit, one small light comes on.\nTeal.',
+              next: 'quiet', exitLabel: 'Dot, are you seeing this?',
+            },
+            quiet: {
+              givesTool: 'sniffer',
+              text: [['dot', 'I’ve got ONE light.\nIt’s yours.\nI’ll be quiet.'], ['', 'She is quiet for about a second.'], ['dot', 'I’ve put the Gas sniffer on your belt.\nIt’s good for finding out who’s breathing.']],
+              exitLabel: 'Look around.',
+            },
+          },
+        },
+        arrive_roots: {
+          speaker: 'Roots', sprites: { icon: 'sprites/object/ch6/roots.png' },
+          nodes: {
+            start: {
+              text: [['', 'There’s no water to ride down on, so you climb. Thick, pale roots grip the velvet like fingers. They’ve gone right through the cushion, through the shelf and into the wall, along the edge of the brown stain. Far below, where the wall goes dark, you can just make out twelve hooks.'],
+                     ['dot', 'I know that wall.\nI’m STANDING by that wall.']],
+              exitLabel: 'Look around.',
+            },
+          },
+        },
+        arrive_network: {
+          speaker: 'Network', sprites: { icon: 'sprites/object/ch6/network.png' },
+          nodes: {
+            start: {
+              text: [['', 'A web, in every direction. Thousands of threads twist together in threes, from the leaves down to the roots and back again, and every one of them is dark.'],
+                     ['', 'In among them hangs a single drop of water, slightly blue. One thread hands it to the next, and that one hands it to the next.'],
+                     ['dot', 'That’s your drop.\nThat’s the one you came in.']],
+              exitLabel: 'Look around.',
+            },
+          },
+        },
+        // The odd moment. It plays in the network as soon as the player has both clues it needs.
+        names: {
+          speaker: 'The network', sprites: { icon: 'sprites/object/ch6/network.png' }, place: 'Director’s office › Roots › Network',
+          nodes: {
+            start: {
+              scene: CH6.network, scale: -5,
+              text: [['dot', 'Before you go any further, I need names.\nFor the report.\nI can’t just put “moss.”']],
+              next: 'one', exitLabel: 'Could you say your names for us? One at a time?',
+            },
+            one: {
+              cue: 'hold',
+              text: [['', 'The blue drop stops in the middle of the room. Three voices answer, in order, like people signing for a parcel.'],
+                     ['lettuce', 'Lettuce.'], ['turnip', 'Turnip.'], ['peas', 'Peas.']],
+              next: 'shopping', exitLabel: 'Did you get that, Dot?',
+            },
+            shopping: {
+              text: [['dot', '(writing) Lettuce.\nTurnip.\nPeas.\n...\nThat’s not a report.\nThat’s my SHOPPING.']],
+              options: [{ label: 'Read it back, Dot.', goto: 'read' }, { label: 'Say it faster, Dot.', goto: 'read' }],
+            },
+            read: {
+              text: [['dot', 'Lettuce, turnip, peas.\nLettuce turnip peas.'], ['', 'The pen stops.'], ['dot', '...\nLet us turn up, please.']],
+              next: 'lit', auto: 2200,
+            },
+            lit: { cue: 'answer', text: 'Every thread in the room lights up teal, all at once.', next: 'ask', auto: 2400 },
+            ask: {
+              cue: '-answer', setsFlag: 'heard_names',
+              text: [['', 'Then it goes dark again.'], ['peas', 'We did ASK.']],
+              options: [{ label: 'How long have you been asking?', goto: 'long' }, { label: 'Dot, are you writing this down?', goto: 'drawer' }],
+            },
+            long: { text: [['lettuce', 'Oh, only about ten'], ['turnip', '(from downstairs) YEARS.'], ['peas', 'But there’s no hurry.']], options: [{ label: 'Dot, are you writing this down?', goto: 'drawer' }] },
+            drawer: { cue: '-hold', text: [['dot', 'I’m going to need a different drawer.']], exitLabel: 'So are we.' },
+          },
+        },
+        ending: {
+          speaker: 'The moss', sprites: { icon: 'sprites/object/ch6/moss_dry.png', later: { step: 'cut_ending.waking', icon: 'sprites/object/ch6/moss.png' } },
+          nodes: {
+            start: {
+              scene: CH6.network, scale: -5,
+              text: [['', 'In the network. The blue drop is on its way past again.'],
+                     ['dot', 'So nobody broke it, and it isn’t dead.\nIt’s DRY.'],
+                     ['dot', 'It’s been living off a hole in the roof for ten years.\nNobody knew.\nThen the Director had the hole mended, to be nice to a visitor.']],
+              next: 'built', exitLabel: 'So the water stopped.',
+            },
+            built: {
+              text: [['dot', 'So it did what it’s built to do.\nIt rolled up to wait.\nAnd the translators went out, because it was the only one giving THEM a drink.'],
+                     ['dot', 'I’ve left a gap at the bottom of the report.\nI think there’s more.']],
+              next: 'only', exitLabel: 'We’re going to get you some water.',
+            },
+            only: {
+              text: [['peas', 'Only if you’re having some.']], next: 'drop', exitLabel: 'How do I get out of here?',
+            },
+            drop: {
+              cue: 'hold',
+              text: [['', 'There’s no wet leaf to ride out on. There’s only the one drop. It comes to Peas, and Peas doesn’t pass it on. A thread holds it out to you.'],
+                     ['lettuce', '(from upstairs) You’ll need it to get'], ['turnip', '(from downstairs) HOME.']],
+              options: [{ label: 'I can’t take that. It’s all you’ve got.', goto: 'minding' }, { label: 'I’ll be quick.', goto: 'hurry' }],
+            },
+            minding: { text: [['peas', 'It was yours, dear.\nWe were only minding it.']], next: 'ride', exitLabel: 'Take the drop.' },
+            hurry:   { text: [['peas', 'There’s no hurry.\nThere never is.']], next: 'ride', exitLabel: 'Take the drop.' },
+            ride: {
+              scene: CH6.canopy, move: 'wobble', scale: -4,
+              text: 'You ride the drop up through the canopy.', next: 'rolls', auto: 1800,
+            },
+            rolls: { cue: 'roll', text: 'Behind you, the one green frond rolls itself up again, neatly, from the tip. On your suit, the teal light goes out.', next: 'office' },
+            office: {
+              scene: CH6.office, move: 'grow', scale: 0,
+              text: [['', 'You’re standing in the office at full size, slightly blue. Halloway takes her hand off her eyes.'],
+                     ['halloway', 'Well?\nWill it be ready for the CUSTOMER?']],
+              next: 'where', exitLabel: 'Director, that IS the customer.',
+            },
+            where: { text: [['', 'She looks behind you.'], ['halloway', 'Where?']], next: 'waiting', exitLabel: 'In the trophy case.' },
+            waiting: {
+              text: [['', 'Halloway looks at the trophy case for a very long time.'], ['halloway', 'How long have they been WAITING?'], ['dot', 'Ten years.'], ['halloway', 'We gave them a SIGN.']],
+              next: 'leak', exitLabel: 'They were living on the leak.',
+            },
+            leak: {
+              text: [['you', 'When you had the roof mended, the water stopped.'], ['halloway', 'I had it mended for THEM.']],
+              options: [{ label: 'You didn’t know.', goto: 'know' }, { label: 'It’s only thirsty. You can still give it a drink.', goto: 'cant' }],
+            },
+            know: { text: [['halloway', 'I had the CARPET done.']], options: [{ label: 'It’s only thirsty. You can still give it a drink.', goto: 'cant' }] },
+            cant: { text: [['halloway', 'I can’t.\nI’ll do it WRONG.\nI always do it as hard as I can.']], next: 'screwdriver', exitLabel: 'Look at Dot.' },
+            screwdriver: {
+              text: [['', 'Nobody says anything. Then Dot takes out her screwdriver, unscrews the sign and lays it face down on the shelf.'],
+                     ['dot', 'It’s dry, Director.'], ['halloway', '(quietly) ...\nWhen dry.']],
+              next: 'len',
+            },
+            len: {
+              text: [['', 'She turns around. Len is in the doorway with his watering can. He has been there for some time.'],
+                     ['len', 'It’s rainwater.\nI kept the bucket.'], ['halloway', 'One person.\nThat’s the rule.\nNot me.']],
+              next: 'can',
+            },
+            can: {
+              text: [['', 'Len holds out the can. He looks at it, and at her. Then he moves his hand along the handle, to make room.'], ['len', 'It’s quite a big can.']],
+              next: 'pour',
+            },
+            pour:    { scene: CH6.can, text: 'They pour it together. It’s only a trickle. Halloway doesn’t breathe.', next: 'nothing', auto: 2600 },
+            nothing: { text: 'Nothing happens.', next: 'frond', auto: 3200 },
+            frond:   { cue: 'one', text: 'One frond unrolls.', next: 'waking', auto: 1800 },
+            waking: {
+              scene: CH6.waking, move: 'slow', cue: 'unroll',
+              text: 'Then the one next to it. Then all of them, from the top down, as fast as people standing up to clap. The brown goes green. Under the velvet, something pale stretches out and takes hold of the wall.',
+              next: 'lights',
+            },
+            lights: { place: 'The Bureau › Loading dock', scene: CH6.dock, cue: 'on', text: 'Down in the dock, a light comes on. Then the next one.\nAll twelve.', next: 'chorus', auto: 6000 },
+            chorus: { place: 'The Bureau › Loading dock', text: [['chorus', 'Hello.\nWe heard you are growing things.\nMay we visit?']], next: 'look' },
+            look: {
+              scene: CH6.waking,
+              text: 'It’s the first time they’ve got to the end without stopping. Nobody in the room says a word. Then, very slowly, everybody looks at you.',
+              next: 'list', exitLabel: 'Write a list, to be safe.',
+            },
+            list: {
+              scene: CH6.checklist, type: 'terminal',
+              text: 'TO WAKE A GUEST\n\n[ ] Give it rainwater, a little at a time.\n[ ] Keep it damp. Don’t drown it.\n[ ] Keep it out of hot sun, and off velvet.\n[ ] One person. When dry.\n[ ] Say hello back.',
+              next: 'form', exitLabel: 'Do the last one first.',
+            },
+            // ── The answer ──
+            form: {
+              scene: CH6.waking,
+              text: [['', 'Dot has the form. Under ANYTHING UNUSUAL? there’s a new box, ruled in pencil, not quite straight. It says ANSWER.'], ['dot', 'There wasn’t a box for that.\nSo I made one.']],
+              options: [{ label: 'Write “Yes.”', goto: 'yes' }, { label: 'Write “Yes, please.”', goto: 'please' }, { label: 'Write “Yes. Sorry about the wait.”', goto: 'sorry' }],
+            },
+            yes:    { text: [['dot', 'That’s the shortest one I’ve ever had.']], options: MOSS_MORE },
+            please: { text: [['dot', 'Manners.\nThey’ll like that.']], options: MOSS_MORE },
+            sorry:  { text: [['dot', 'Ten years.\nI’d want that in, too.']], options: MOSS_MORE },
+            thief:   { text: [['peas', 'That’s quite all right.\nWe’ve been called MOSS.']], next: 'shout', exitLabel: 'Now tell the ones who sent you.' },
+            guest:   { text: [['dot', 'They’ve gone soft.'], ['turnip', 'We LIKE soft.']], next: 'shout', exitLabel: 'Now tell the ones who sent you.' },
+            not_yet: { text: [['dot', '(crossing something out) That’s that form finished.']], next: 'shout', exitLabel: 'Now tell the ones who sent you.' },
+            shout:   { text: [['peas', 'Oh, we can’t SHOUT that far.\nWe only hear them when they’re close.\nYou’d have to tell them the way you always do.']], next: 'program', exitLabel: 'We’ve never told them anything.' },
+            program: { text: [['lettuce', 'Beans are growing.'], ['turnip', 'Barley is growing.'], ['peas', 'Tomatoes are growing, and good for them.\nIt’s our FAVORITE.']], next: 'husk', exitLabel: 'Dot, have you got Husk’s number?' },
+            husk: {
+              text: [['', 'Dot is already dialing.'], ['husk', '(whispering) Hello?'], ['dot', 'It’s the Bureau.\nSomebody’s written in.'], ['', 'A long silence at the other end.'], ['husk', 'To the RADIO?']],
+              next: 'shed', exitLabel: 'To the radio.',
+            },
+            shed: {
+              place: 'Cornfield', scene: CH6.shed,
+              text: [['', 'The cornfield, that evening. Husk has tied a telephone to the old loudspeaker machine with his scarf, in a very careful knot. Above it the big dish still lies on its back, facing the stars.'],
+                     ['radio', 'Beans are growing.\nCorn is growing.\nWe have a caller.']],
+              options: [{ label: '“Yes.”', goto: 'loud' }, { label: '“Yes. You may.”', goto: 'loud' }, { label: '“Hello. We heard you, too. Yes.”', goto: 'loud' }],
+            },
+            loud:  { place: 'Cornfield', cue: 'loud', text: [['husk', '(as loud as he can) THEY SAID YES!']], next: 'five' },
+            five:  { place: 'Cornfield', text: 'Five seconds go by.', next: 'five_more', auto: 5000 },
+            five_more: { scene: CH6.waking, text: 'Then five more. Back in the Director’s office, everybody is standing around the moss with their coats on.', next: 'teal', auto: 5000 },
+            teal:  { cue: 'answer', text: 'It turns the brightest teal you’ve ever seen.', next: 'answered', auto: 2600 },
+            answered: { signal: 'slow', text: [['translator_teal', 'You ANSWERED.']], next: 'knocked' },
+            knocked: {
+              text: [['translator_teal', 'We knocked here first.\nNobody came.\nWe thought, [TRANSLATOR: out? asleep? shy?].'],
+                     ['translator_teal', 'So we are at the other door.\nThey opened it.\nThey are being very [TRANSLATOR: kind? careful? loud?].'],
+                     ['halloway', 'What OTHER door?']],
+              next: 'phone',
+            },
+            phone: {
+              place: 'The Bureau › Lobby', scene: 'sprites/scene/prologue/front_desk_phone.png',
+              text: [['', 'Downstairs, the phone rings. Len goes to answer it.'], ['len', 'Bureau, we grow tomatoes.'], ['', 'He listens. He goes on listening. He puts his hand over the phone.'],
+                     ['len', 'It’s the SAA.\nThere’s a ship parked at one of their stations.\nIt isn’t one of ours.\nThey want to know if anybody knows anything about plants that TALK.'],
+                     ['chorus', 'Hello, Len.']],
+              next: 'trophy',
+            },
+            trophy: {
+              place: 'The Bureau › Lobby',
+              text: [['', 'Len looks at Halloway. Halloway looks at the phone. It’s the best trophy anybody has ever offered her. She looks up at the ceiling, where the case is, and the velvet, and the back of the sign.'],
+                     ['halloway', 'Tell them we grow tomatoes.'], ['len', 'We grow tomatoes.'], ['', 'He hangs up.']],
+              options: [{ label: 'You could have told them.', goto: 'shelf' }, { label: 'They’ll be the ones who met them first.', goto: 'first' }],
+            },
+            shelf: { place: 'The Bureau › Lobby', text: [['halloway', 'They’d only put it on a SHELF.']], next: 'listen', exitLabel: 'Go back upstairs with her.' },
+            first: { place: 'The Bureau › Lobby', text: [['halloway', 'They came HERE first.\nWe were just slow to the door.']], next: 'listen', exitLabel: 'Go back upstairs with her.' },
+            listen: {
+              scene: CH6.waking,
+              text: [['', 'She bends down until her nose is nearly in the moss.'],
+                     ['halloway', 'Now, listen.\nIf anything of yours ever goes yellow, you ask for the SAA.\nThey’re SLOW.\nThey’ll put you on HOLD.\nBut they do turn up.'],
+                     ['halloway', 'And don’t tell them I said so.'], ['peas', 'We’ll say you grow tomatoes.']],
+              next: 'missed', exitLabel: 'So we’ve missed our visitors.',
+            },
+            missed: { text: [['lettuce', 'Missed them?'], ['turnip', 'We’re HERE.'], ['peas', 'You said yes.']], exitLabel: 'So we did.' },
+          },
+        },
+        last_slip: {
+          speaker: 'The lobby', sprites: { icon: 'sprites/object/prologue/lobby.png' }, place: 'The Bureau › Lobby',
+          nodes: {
+            start: {
+              scene: CH6.front_desk, scale: 0,
+              text: [['', 'Late. The lobby. The moss sits on the front desk beside “Gerald,” under the one lamp, in a cabbage crate with the lid off. There’s a plate of soft biscuits.'],
+                     ['', 'The sign from Gerald’s pot has been moved so that they can share it. It still says ONE PERSON. WHEN DRY. NOT YOU, DIRECTOR. Somebody has crossed out NOT YOU.']],
+              next: 'tray',
+            },
+            tray: { text: 'Dot takes the letter out of the tray marked PENDING and puts it in a tray marked ANSWERED. She has just made the tray. Then she opens the drawer labeled ODD THINGS, MISC., and takes out the oldest slip of all.', next: 'slip' },
+            slip: {
+              scene: CH6.slip,
+              text: [['dot', '“Hello.”\n“Said by: Cabbage.”\nCrossed out.\n“Said by: Nobody.”'], ['', 'She looks at it for a while.'], ['dot', 'I’ve got three hundred of these that say “Nobody.”\nThat isn’t right, is it?']],
+              next: 'calling', exitLabel: 'No.',
+            },
+            calling: {
+              text: [['', 'She crosses out “Nobody,” very neatly. She licks the end of her pencil, and looks up at your translator on its hook.'], ['dot', 'Who shall I say is calling?'], ['', 'The light turns teal. It takes its time.']],
+              next: 'name',
+            },
+            name: { signal: 'slow', cueAfter: 'write', text: [['translator_teal', '[TRANSLATOR APPROXIMATION: Zel’keth].']], next: 'kettle' },
+            kettle: {
+              text: 'Dot writes it down. She puts the slip back in the drawer, on top, and goes to put the kettle on. She gets out more cups than usual.',
+              next: 'hayes',
+            },
+            hayes: { place: 'Station Hayes', scene: CH6.station_hayes, text: 'Three days later. Station Hayes. A strange, beautiful ship is docked at the end of a long bridge, its windows full of soft light.', next: 'alpha' },
+            alpha: {
+              place: 'Station Hayes',
+              type: 'terminal',
+              text: [['hq', 'PRIORITY ALPHA\n\nFROM: SAA HEADQUARTERS\nTO: DR. NOVA\n\nTHEIR CROP IS FAILING.\nTHEY ASKED FOR US BY NAME.\nWE DON’T KNOW WHY.']],
+              exitLabel: 'Continue',
+            },
+          },
+        },
+      },
+      locations: [
+        {
+          id: 'office', label: 'Director’s office', outside: true, scale: 0,
+          scene: CH6.office,
+          info: 'The trophy case at normal size, with Halloway in front of it.',
+          map: { box: [288, 14, 176, 34] },
+          enter: {
+            to: 'canopy', x: 49, y: 52, label: 'Moss: go inside', button: 'Shrink device', cutscene: 'dropper',
+            requires: { nodeVisited: 'halloway.start' }, warn: 'She’s in front of it for a reason.\nFind out what it is.',
+          },
+          sources: {
+            case: {
+              type: 'examination', speaker: 'The trophy case', sprites: { icon: 'sprites/object/ch6/trophy_case.png' }, label: 'Look at the trophy case',
+              nodes: {
+                start: {
+                  text: 'New carpet, clean windows, fresh paint. A trophy case fills one wall. In the middle of it, on a velvet cushion, sits the clump. The sign says PROPRIETARY. DO NOT WATER. The lock has been taken off, by order.',
+                  options: [{ label: 'Look at the moss.', goto: 'moss' }, { label: 'Read the other trophies.', goto: 'trophies' }, { label: 'Look behind the cushion.', goto: 'behind' }],
+                },
+                moss:     { text: 'Brown all over, about the size of a cabbage, and curled up as tight as a fist.', follow: [{ label: 'Touch it.', goto: 'touch' }] },
+                touch:    { text: [['', 'It crunches.'], ['dot', 'I’ve had toast like that.']] },
+                trophies: { text: [['', 'BEST PLAZA. BEST BUREAU. BEST SPEECH AT THE AWARDS FOR BEST PLAZA.'], ['dot', 'That was a long evening.']] },
+                behind:   { text: 'A brown stain runs down the back of the case. It has rings in it, like a tree.', follow: [{ label: 'Follow the stain both ways.', goto: 'follow' }] },
+                follow: {
+                  text: [['', 'Upward, it ends at a fresh white patch in the ceiling. Downward, it goes through a crack in the floor, right above the lobby.'], ['dot', 'So that’s where the drip was from.']],
+                  revealsClue: 'stain',
+                },
+              },
+            },
+            translator: {
+              type: 'examination', speaker: 'Your translator', sprites: { icon: 'sprites/object/ch6/translator_dry.png' }, label: 'Look at your translator',
+              nodes: {
+                start: {
+                  text: 'It’s very light. You hadn’t noticed it used to weigh something.',
+                  options: [{ label: 'Look inside.', goto: 'inside' }, { label: 'Say hello to it.', goto: 'hello' }, { label: 'What’s the light for?', goto: 'light' }],
+                },
+                inside: { text: 'The moss has shrunk away from the sides. The threads under it are as brittle as cotton candy.', follow: [{ label: 'When did it stop, Dot?', goto: 'when' }] },
+                when: {
+                  text: [['dot', 'Tuesday night.\nThree in the morning.\nThree blinks, and then all of them went out.\nI’d only come down for a biscuit.']],
+                  revealsClue: 'dark',
+                },
+                hello: { text: [['', 'Nothing.'], ['dot', 'It’s usually the other way around.']] },
+                light: { text: [['dot', 'I always thought it meant it was ON.']] },
+              },
+            },
+            halloway: {
+              type: 'conversation', who: 'halloway', label: 'Talk to Halloway', temper: 'prickly',
+              nodes: {
+                again: { text: 'Is it ready?\nDon’t lean on the CARPET.' },
+                done:  { text: 'I’ve told you everything.\nNow stand up straight.\nThe CUSTOMER might be watching.' },
+                start: {
+                  text: [['', 'She is standing in front of the trophy case in her best jacket. It has been ironed so hard that it shines.'],
+                         ['halloway', 'Dr. {name}!\nDon’t crease anything.\nThe CUSTOMER could be here any minute.']],
+                  options: [
+                    { label: 'Which customer?', goto: 'which' },
+                    { label: 'What’s wrong with the moss?', goto: 'moss' },
+                    { label: 'How’s the plaza?', goto: 'plaza' },
+                    { label: 'Maybe it’s just dead.', goto: 'dead' },
+                  ],
+                },
+                which:  { text: 'The one who WROTE to us.\nThree hundred times!\nWe’ve had the whole place DONE.', follow: [{ label: 'What did you have done?', goto: 'done_up' }] },
+                done_up: { text: 'The carpet.\nThe windows.\nThe ROOF.', follow: [{ label: 'What was wrong with the roof?', goto: 'roof' }] },
+                roof:   { text: 'It LEAKED.\nTen years, all down the back of my awards!\nI had it mended on Monday.\nYou can’t have a customer DRIPPED on.', revealsClue: 'roof' },
+                moss:   { text: 'NOTHING’S wrong with it.\nIt’s always that color.', follow: [{ label: 'When did somebody last water it?', goto: 'water' }] },
+                water:  { text: 'WATER it?\nRead the SIGN.\nIt’s been up ten years, and nobody’s spilled a DROP.', revealsClue: 'sign', follow: [{ label: 'Why mustn’t anybody water it?', goto: 'fern' }] },
+                fern:   { text: [['', 'She polishes the sign with her sleeve. It was already clean.'], ['halloway', 'I had a fern, once.\nI looked after it as hard as I COULD.\nAfter that I had a sign made.']] },
+                plaza:  { text: 'GONE!\nI finished on Tuesday.\nI did it all myself.\nLen held the flask.', follow: [{ label: 'What was underneath?', goto: 'under' }] },
+                under:  { text: 'Dirt.\nAnd a lot of pale STRING.\nI swept up as much as I could.', revealsClue: 'hammer' },
+                dead:   { text: [['', 'She goes the color of the ceiling.'], ['halloway', 'It can’t be dead.\nIt’s PROPRIETARY.']], moodShift: -1, follow: [{ label: 'Can we talk about it?', goto: 'liberty' }] },
+                liberty: { text: 'I’m not at liberty to discuss whether it’s DEAD.\nI’m at liberty to discuss the CARPET.' },
+              },
+            },
+            len: {
+              type: 'conversation', who: 'len', label: 'Talk to Len', temper: 'patient',
+              nodes: {
+                again: { text: 'Is it straight?\nIt feels straight from up here.' },
+                done:  { text: 'I’ll be up here if you want me.\nI haven’t worked out how to let go.' },
+                start: {
+                  text: [['', 'He’s up a ladder, holding one corner of a banner in very blue paint: WELCOME, VALUED CUSTO.'],
+                         ['len', 'Morning, doctor.\nDo you like it?\nThe rest of “CUSTOMER” is around the corner.']],
+                  options: [
+                    { label: 'What did you paint it with?', goto: 'paint' },
+                    { label: 'How’s Gerald?', goto: 'gerald' },
+                    { label: 'Is anything different downstairs?', goto: 'downstairs' },
+                    { label: 'Has anybody rung?', goto: 'rung' },
+                  ],
+                },
+                paint:   { text: 'That blue stuff Ines sends.\nI thought there’d be more left.', follow: [{ label: 'Can I have what’s left?', goto: 'dye' }] },
+                dye:     { text: [['len', 'Mind your sleeves.'], ['', 'He holds up a sleeve. It’s very blue.']], givesTool: 'dye' },
+                gerald:  { text: 'Four new leaves!\nOne person, one can, only when he’s dry.\nIt’s the hardest thing I’ve ever done.', follow: [{ label: 'How do you know when he’s dry?', goto: 'finger' }] },
+                finger:  { text: 'I put a finger in the soil, and I ask.' },
+                downstairs: { text: 'The drip’s stopped.\nI’d got used to it.', follow: [{ label: 'What did you do with the bucket?', goto: 'bucket' }] },
+                bucket:  { text: 'I’ve still got it.\nIt’s FULL.\nIt seemed a waste to tip it out.' },
+                rung:    { text: 'The SAA, twice.\nThey wanted to know if we’d seen anything unusual.\nI said tomatoes.' },
+              },
+            },
+            office_probe: {
+              type: 'examination', tool: 'probe', speaker: 'Soil probe', bye: 'Put it away.',
+              nodes: {
+                start:   { text: 'Husk hasn’t asked for it back. The label still says not to raise your voice near it. Where do you point it?', options: [{ label: 'Push it into the cushion.', goto: 'cushion' }, { label: 'Hold it up to the white patch in the ceiling.', goto: 'patch' }] },
+                cushion: { text: [['halloway', 'That’s VELVET.']], fx: { color: '#59c8e8', label: 'Soil probe: refused' } },
+                patch:   { text: [['', 'The WATER needle doesn’t move.'], ['dot', 'Dry as a bone.\nThey did a lovely job.']], fx: { color: '#59c8e8', label: 'WATER needle: doesn’t move', gauge: 0 } },
+              },
+            },
+            office_dye: {
+              type: 'examination', tool: 'dye', speaker: 'Dye', bye: 'Put it away.',
+              nodes: {
+                start: { text: 'There’s about a spoonful left.', options: [{ label: 'Pour it on the moss.', goto: 'pour' }] },
+                pour:  { text: [['halloway', '(without turning around) Can you READ, Dr. {name}?']], fx: { color: '#3b8cff', label: 'Dye: refused' } },
+              },
+            },
+          },
+        },
+        {
+          id: 'canopy', label: 'Canopy', scale: -4, arrive: 'arrive_canopy', map: MOSS_TOP,
+          scene: CH6.canopy,
+          info: 'The leaves of a moss have no roots to rely on. They take in water straight through their skin, and lose it the same way.',
+          sources: {
+            lettuce: {
+              type: 'conversation', who: 'lettuce', label: 'Talk to the green frond', temper: 'patient',
+              nodes: {
+                again: { text: 'You came BACK!\nPeople do say “shortly.”' },
+                done:  { text: 'That’s everything!\nDo say hello downstairs.' },
+                start: {
+                  text: [['unsure', 'Oh, it’s YOU!\nWe know those boots!'], ['', 'The translator coughs. It hasn’t been used since Tuesday. The name on the screen flickers, and settles on “Lettuce.”']],
+                  options: [
+                    { label: 'Is your name Lettuce?', goto: 'name' },
+                    { label: 'Why do you say “we”?', goto: 'we' },
+                    { label: 'Why are you all rolled up?', goto: 'why' },
+                    { label: 'You all look dead.', goto: 'dead' },
+                  ],
+                },
+                name: { text: 'Is it?\nYour machine seems very sure.' },
+                we: {
+                  text: [['lettuce', 'Well, there are three of us.\nWe’re the top, and that’s the'], ['turnip', '(from downstairs) BOTTOM.'], ['peas', '(very faintly) And we’re the bit in the middle.\nHello.']],
+                  follow: [{ label: 'I thought you were moss.', goto: 'moss' }],
+                },
+                moss: { text: [['lettuce', 'What’s moss?'], ['you', 'It’s small and green, and it hasn’t got any roots.'], ['turnip', '(from downstairs) Hasn’t got any WHAT?']], revealsClue: 'three' },
+                why:  { text: 'It’s what you do when the water stops.\nRoll up, switch off, and wait.', follow: [{ label: 'What happens when the water comes back?', goto: 'back' }, { label: 'How long can you wait?', goto: 'wait' }] },
+                back: { text: 'We unroll!\nYou landed on us, and look, we were up before you’d found your feet.', revealsClue: 'rolled' },
+                wait: { text: 'Oh, AGES.\nHow do you think we got here?' },
+                dead: { text: [['', 'The one green frond droops slightly.'], ['lettuce', 'We look RESTED.']], moodShift: -1 },
+              },
+            },
+            canopy_probe: {
+              type: 'examination', tool: 'probe', speaker: 'Soil probe', bye: 'Put it away.',
+              nodes: {
+                start:  { text: 'There’s no soil. There’s only velvet, a long way down. Where do you push it in?', options: [{ label: 'Push it in between the rolled-up fronds.', goto: 'fronds' }, { label: 'Push it into your own drop.', goto: 'drop' }] },
+                fronds: { text: [['', 'The WATER needle lies flat. You move the probe and try again. It lies flat over there, too.'], ['dot', 'I’ve had damper crackers.']], revealsClue: 'no_water', fx: { color: '#59c8e8', label: 'WATER needle: flat', gauge: 0 } },
+                drop:   { text: [['', 'The WATER needle jumps up and hits the end.'], ['dot', 'That’s you.\nYou’re the wettest thing in there.']], fx: { color: '#59c8e8', label: 'WATER needle: hits the end', gauge: 1 } },
+              },
+            },
+            canopy_sniffer: {
+              type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer', bye: 'Put it away.',
+              nodes: {
+                start: { text: 'It’s set to find out who’s breathing.', options: [{ label: 'Hold it up to a rolled-up frond.', goto: 'shut' }, { label: 'Hold it up to your boots.', goto: 'boots' }] },
+                shut:  { text: [['', 'Nothing. Not a puff.'], ['dot', 'It’s not breathing.\nThat’s not usually good news.']], fx: { color: '#e0b040', label: 'Sniffer: nothing', gauge: 0 }, follow: [{ label: 'Now try the green one.', goto: 'green' }] },
+                green: { text: [['', 'The needle swings right around.'], ['dot', 'That one’s breathing for ALL of them.']], revealsClue: 'breathing', fx: { color: '#e0b040', label: 'Sniffer: right around', gauge: 0.95 } },
+                boots: { text: [['', 'It finds something.'], ['dot', 'I won’t write that one down.']], fx: { color: '#e0b040', label: 'Sniffer: something', gauge: 0.6 } },
+              },
+            },
+            canopy_dye: {
+              type: 'examination', tool: 'dye', speaker: 'Dye', bye: 'Put it away.',
+              nodes: {
+                start:  { text: 'About a spoonful, and most of that is on the outside of the bottle.', options: [{ label: 'Put a drop in the water you came in.', goto: 'water' }, { label: 'Put a drop on your sleeve.', goto: 'sleeve' }] },
+                water:  { text: [['', 'The water turns blue. Then it slides off the frond, down the stem and out of sight, as if somebody had been waiting for it.'], ['dot', 'Somebody’s passing that along.\nI’d like to know who to.']], fx: { color: '#3b8cff', label: 'Dye: down the stem, and gone' } },
+                sleeve: { text: [['dot', 'Now you match Len.']], fx: { color: '#3b8cff', label: 'Dye: on you' } },
+              },
+            },
+          },
+        },
+        {
+          id: 'root', label: 'Roots', scale: -4, arrive: 'arrive_roots', map: MOSS_ROOT,
+          scene: CH6.roots,
+          info: 'Real mosses have no true roots, only fine threads that hold on. These are thicker than that, and they go a long way.',
+          deeper: { to: 'network', x: 74, y: 28, label: 'Go deeper: the network', button: 'Go deeper' },
+          sources: {
+            turnip: {
+              type: 'conversation', who: 'turnip', label: 'Talk to the biggest root', temper: 'patient',
+              nodes: {
+                again: { text: 'Still here.\nIt’s what we do.' },
+                done:  { text: 'That’s all.\nMind the velvet.' },
+                start: {
+                  text: [['', 'A voice like a cupboard being moved.'], ['turnip', 'Mind the'], ['lettuce', '(from upstairs) STEP!'], ['turnip', 'We were going to say “velvet.”']],
+                  options: [
+                    { label: 'What do you do down here?', goto: 'job' },
+                    { label: 'Where did you get the water?', goto: 'water' },
+                    { label: 'What about your threads under the oak?', goto: 'oak' },
+                    { label: 'What’s this blue drop?', goto: 'blue', requires: { nodeVisited: 'canopy_dye.water' } },
+                    { label: 'Couldn’t you go and look for water?', goto: 'go' },
+                  ],
+                },
+                job:    { text: 'Hold on.', follow: [{ label: 'What to?', goto: 'what_to' }] },
+                what_to: { text: 'Cushion.\nShelf.\nTen years of wall.', follow: [{ label: 'What’s at the bottom of the wall?', goto: 'bottom' }] },
+                bottom: { text: [['turnip', 'Your talking boxes.\nYou hang them up at night, and they’re PARCHED.\nSo we give them all a drink.\nSomebody had to.'], ['dot', '...\nI thought they just liked a rest.']], revealsClue: 'drinks' },
+                water:  { text: 'From up there.\nDrip, drip, drip, all down the back.\nWe thought it was YOU.\nWe thought, what kind people.', follow: [{ label: 'It was a hole in the roof.', goto: 'hole' }, { label: 'When did it stop?', goto: 'monday' }] },
+                hole:   { text: '...\nIt was a very kind HOLE.' },
+                monday: { text: 'Monday.\nWe thought you’d got busy.' },
+                oak:    { text: 'Somebody took the sky off.\nThen somebody swept.\nThen it RAINED.\nThey say it’s lovely.' },
+                blue:   { text: [['', 'A blue drop rolls out of the dark, sits beside Turnip for a moment, and rolls away again.'], ['turnip', 'It comes around.\nWe have a look at it, and we send it on.']] },
+                go:     { text: 'We’re ROOTS.\nWe don’t GO.\nWe’re what everybody else comes BACK to.', moodShift: -1 },
+              },
+            },
+            root_probe: {
+              type: 'examination', tool: 'probe', speaker: 'Soil probe', bye: 'Put it away.',
+              nodes: {
+                start: { text: 'The brown stain runs down the wall beside the roots.', options: [{ label: 'Push it into the stain.', goto: 'stain' }] },
+                stain: { text: [['', 'The WATER needle doesn’t move.'], ['dot', 'There’s where the water was.\nIt isn’t there now.']], fx: { color: '#59c8e8', label: 'WATER needle: doesn’t move', gauge: 0 } },
+              },
+            },
+            root_sniffer: {
+              type: 'examination', tool: 'sniffer', speaker: 'Gas sniffer', bye: 'Put it away.',
+              nodes: {
+                start:  { text: 'It’s quiet down here. You could hear a root breathe.', options: [{ label: 'Hold it up to Turnip.', goto: 'turnip' }] },
+                turnip: { text: [['', 'One small, slow puff.'], ['turnip', 'Do you MIND?']], fx: { color: '#e0b040', label: 'Sniffer: one small puff', gauge: 0.14 } },
+              },
+            },
+          },
+        },
+        {
+          id: 'network', parent: 'root', label: 'Network', scale: -5, arrive: 'arrive_network',
+          requires: { nodeVisited: 'canopy_dye.water' }, lockHint: 'There’s a third one in there somewhere.\nPut some Dye in at the top, and see who’s got it.',
+          scene: CH6.network,
+          info: 'Fine threads that join the canopy to the roots. Everything the two of them share goes through here.',
+          leaveGuard: { source: 'names', unlessFlag: 'heard_names', requires: { clueFound: ['drinks', 'in_water'] }, atOnce: true },
+          sources: {
+            peas: {
+              type: 'conversation', who: 'peas', label: 'Talk to the faint voice', temper: 'curious',
+              nodes: {
+                again: { text: 'Do sit down again.\nIt’s Turnip’s turn now.' },
+                done:  { text: 'That’s all we know, dear.\nDo take a cushion.\nWe only have the one.' },
+                start: {
+                  text: [['', 'The voice is so faint that the leaf letters are half gone before the words appear.'], ['peas', 'Do come in.\nDo sit down.\nWe’d offer you a drink, but'], ['', 'The drop goes past.'], ['peas', 'it’s Lettuce’s turn.']],
+                  options: [
+                    { label: 'What do you do?', goto: 'job' },
+                    { label: 'So you’re the voice in the translator?', goto: 'voice' },
+                    { label: 'Why doesn’t one of you drink that?', goto: 'drink' },
+                    { label: 'Why didn’t you SAY you were thirsty?', goto: 'thirsty' },
+                    { label: 'Was that you, inside Gerald?', goto: 'gerald' },
+                    { label: 'Couldn’t you have said something else, just once?', goto: 'speech' },
+                  ],
+                },
+                job:   { text: 'We carry things.\nSugar down, minerals up, and messages both ways.\n“More of this, please.”\n“Less of that.”\n“There’s somebody at the door.”', follow: [{ label: 'What do you carry them in?', goto: 'in_what' }] },
+                in_what: {
+                  text: [['peas', 'Water.\nEverything goes by water.\nIf there isn’t any water, then there aren’t any'], ['', 'Peas stops.'], ['lettuce', '(from upstairs) WORDS!'], ['peas', 'Thank you, dear.']],
+                  revealsClue: 'in_water',
+                },
+                voice: {
+                  text: [['peas', 'Oh, no.\nWe’re the EAR.\nYour leaves and your roots have such a lot to say.\nWe only listen, and pass it on.'], ['dot', 'There’s a memo on the machine that says nobody knows how it works.']],
+                  follow: [{ label: 'It works because it LISTENS.', goto: 'listens' }],
+                },
+                listens: { text: [['', 'A pen starts to write, and stops.'], ['dot', '...\nThat’s more than most of us do.']] },
+                drink:   { text: 'Turnip says Lettuce needs it.\nLettuce says Turnip needs it.', follow: [{ label: 'What about you?', goto: 'you' }] },
+                you:     { text: 'Oh, we couldn’t POSSIBLY.' },
+                thirsty: { text: 'We did wonder.\nBut one doesn’t like to ask for a drink before one’s been asked IN.', follow: [{ label: 'You’ve been here ten years.', goto: 'delivery' }] },
+                delivery: { text: 'On a shelf.\nThat isn’t a visit.\nThat’s a DELIVERY.' },
+                gerald:  { text: 'We’re so sorry.\nThe root said “fourth can,” and it just slipped out.', follow: [{ label: '“We remember the fourth can.”', goto: 'fourth' }] },
+                fourth:  { text: [['peas', 'We could HEAR them, you see.\nEvery day, from upstairs.\nHe had FOUR.'], ['turnip', '(from downstairs) We had a SIGN.']], revealsClue: 'fourth' },
+                speech:  { text: 'We only brought the one speech.\nWe PRACTICED it.', moodShift: -1 },
+              },
+            },
+            network_dye: {
+              type: 'examination', tool: 'dye', speaker: 'Dye', bye: 'Put it away.',
+              nodes: {
+                start:  { text: 'The bottle’s nearly empty, and the drop in here is already blue. What do you do?', options: [{ label: 'Follow the blue drop.', goto: 'follow' }, { label: 'Put some on a dry thread.', goto: 'dry' }] },
+                follow: {
+                  text: [['', 'Up to Lettuce. Down to Turnip. Back to Peas, and up again. You follow it around four times. It never gets any smaller.'], ['dot', 'Nobody’s having it.'], ['you', 'They’re all saving it for each other.']],
+                  revealsClue: 'one_drop', fx: { color: '#3b8cff', label: 'Dye: around, and around again', live: 'drop_followed' },
+                },
+                dry: { text: 'It sits there. It has nothing to go anywhere in.', fx: { color: '#3b8cff', label: 'Dye: stays put' } },
+              },
+            },
+            network_probe: {
+              type: 'examination', tool: 'probe', speaker: 'Soil probe', bye: 'Put it away.',
+              nodes: {
+                start:  { text: 'The threads hum very slightly when you get close.', options: [{ label: 'Touch it to a thread.', goto: 'thread' }] },
+                thread: { text: [['', 'The WATER needle lies flat until the drop goes past. Then it jumps, and lies down again.'], ['dot', 'Don’t hold them up.\nIt’s somebody’s turn.']], fx: { color: '#59c8e8', label: 'WATER needle: jumps, and lies down', gauge: 0, gaugeFrom: 1 } },
+              },
+            },
+          },
+        },
+      ],
+      mapLabel: 'Plant map: moss', mapImage: 'sprites/map/moss.png',
+      hints: {
+        low:  'Everybody got ready for a visitor last week.\nFind out what got done.',
+        mid:  'Something’s been looking after that moss for ten years.\nIt wasn’t any of us.',
+        full: 'You’ve got all of it.\nStart on Monday, and stop at three in the morning.',
+      },
+      chain: {
+        intro: 'Three gaps.\nWhat started it, what that did, and what I saw at three in the morning.\nI’ll be READING this one.',
+        wrongOrder: 'All true.\nNow tell it from the ceiling down.',
+        slots: [
+          { label: 'What started it', accept: ['roof', 'stain'], otherwise: 'That’s true, but it isn’t the start.\nWhat came before?',
+            wrong: {
+              hammer: [
+                { requires: { nodeVisited: 'turnip.oak' }, text: 'Turnip told you how they’re getting on under that tree.\nDid that sound like a complaint?' },
+                { text: 'It was a Tuesday, I’ll give you that.\nHas anybody down there mentioned a hammer?' },
+              ],
+              sign: 'That sign’s been up ten years.\nWhat’s new since Monday?',
+              no_water: 'It wasn’t always.\nWhere did the water use to come from?',
+              rolled: 'Something made it do that.\nWhat stopped first?',
+              breathing: 'One of them is.\nWhat did that one get that the others didn’t?',
+              one_drop: 'That’s them being nice about it.\nBeing nice about WHAT?',
+            } },
+          { label: 'What that did', accept: ['no_water', 'rolled', 'in_water'], otherwise: 'That doesn’t join the two ends up.\nWhat happened in between?',
+            wrong: {
+              sign: 'That’s what we did.\nI’m asking what happened to THEM.',
+              breathing: 'They stop that on purpose.\nWhat makes them do it?',
+              drinks: 'That’s the good bit.\nWhat put a stop to it?',
+              one_drop: 'That’s what they’re doing about it.\nWhat are they short of?',
+            } },
+          { label: 'What Dot saw', accept: ['dark'], otherwise: 'True, but I couldn’t have seen that from the dock.',
+            wrong: {
+              rolled: 'I was downstairs.\nWhat did I see from the dock?',
+              breathing: 'I was getting a biscuit, not sniffing the moss.\nWhat went out?',
+            } },
+        ],
+      },
+      explanation: {
+        title: 'Dry Humor',
+        body: 'Most plants die if they dry out completely. Many mosses don’t. When the water goes, they curl up, shut down almost everything, and wait. When it comes back, their leaves can open within a minute, and their cells start working again within hours. Real mosses have no true roots. They drink straight through their leaves.',
+        funFact: 'One kind of moss was left dry for about 20 years, and grew again after it was watered. The Bureau’s moss isn’t a moss, and has asked us to point that out.',
       },
     },
   ],

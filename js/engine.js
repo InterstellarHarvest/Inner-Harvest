@@ -192,6 +192,8 @@
       updateScene();
     }
   }
+  // What a test tool says about itself; a case can have its own words for one (`toolWords`).
+  const toolOf = id => Object.assign({}, META.tools[id], (CASE.toolWords || {})[id]);
   const caseTag = id => { const c = CASES[caseIndex(id)]; return (c.tag || c.name) + (/^Case/.test(c.tag || '') ? ' of ' + META.caseCount : ''); };
 
   // Clear whatever the right-hand panel was doing before drawing something new in it.
@@ -267,7 +269,8 @@
   function ownerOf(who, src) {
     const c = IH_DATA.cast[who];
     if (c) return Object.assign({ isPerson: true }, c, { name: castName(who) });
-    return { name: src.speaker, role: src.label || '', sprites: src.sprites, portrait: src.portrait };
+    const later = src.sprites && src.sprites.later;       // { step, icon }: the picture changes once that step has been seen
+    return { name: src.speaker, role: src.label || '', sprites: later && meetsRequirements({ nodeVisited: later.step }) ? { icon: later.icon } : src.sprites, portrait: src.portrait };
   }
   const ownerLabel = o => fillName(o.portrait || o.name || o.speaker || (o.who && (IH_DATA.cast[o.who].portrait || IH_DATA.cast[o.who].name)) || '?');
   const hueOf = str => Array.from(str).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7);   // a steady color per name
@@ -738,7 +741,7 @@
     const clue = CASE.requiredClues.find(id => !cs.cluesFound.includes(id) && list.some(s => s.clueIds.includes(id)));
     if (clue) return CASE.clueById[clue].nudge;
     const tool = list.flatMap(s => Object.values(s.nodes)).map(n => n.givesTool).find(t => t && !cs.tools.includes(t));
-    return tool ? META.tools[tool].nudge : '';
+    return tool ? toolOf(tool).nudge : '';
   }
   // Dimmed while the way in is shut, plain once it opens, gold once every clue out here is found.
   const wayClass = loc => !wayOpen(loc) ? ' not-yet' : loc.enter && !extrasOutside() ? ' ready' : '';
@@ -749,8 +752,10 @@
   function updateScene() {
     if (!CASE) return;
     const loc = currentLocation(), live = canAct() && screen !== 'MAP' && !sceneBorrowed, parent = loc.parent && locationById(loc.parent);
-    const outside = CASE.locations.find(l => l.outside);
+    const outside = CASE.locations.find(l => l.outside), at = activeSource && CASE.sources[activeSource];
+    const elsewhere = at && ((at.nodes[activeNode] || {}).place || at.place);
     if (ROUTE.isOpen()) $('location-path').textContent = 'On the road';
+    else if (elsewhere) $('location-path').textContent = elsewhere;
     else $('location-path').innerHTML = [loc.outside ? null : outside, parent, loc].filter(Boolean)
       .map((l, i, all) => i < all.length - 1 ? '<span>' + escHtml(l.label) + ' › </span>' : escHtml(l.label)).join('');
     mapBtn.classList.toggle('off', !!loc.outside || !canUseMap());
@@ -776,7 +781,7 @@
   }
   function useTool(key) {
     if (!canAct()) return;
-    const src = CASE.sources[key], tool = META.tools[src.tool];
+    const src = CASE.sources[key], tool = toolOf(src.tool);
     if (!STATE.caseState.tools.includes(src.tool)) { showHint(escHtml(tool.name), escHtml(tool.locked)); return; }
     enterSource(key);
   }
@@ -1276,7 +1281,7 @@
   // Places already visited can be pointed at (they light up) and clicked (a card about them
   // opens; the same click, the x or Escape closes it), like the areas on a plant map.
   function addPlaceButtons(from) {
-    spotsEl.innerHTML = CASES.slice(0, from + 1).map((c, i) => { const b = ROUTE.box(i);
+    spotsEl.innerHTML = CASES.filter((c, i) => !c.hidden && i <= from).map((c, i) => { const b = ROUTE.box(i);
       return '<button data-act="place" data-arg="' + i + '" style="left:' + b.left + 'px;top:' + b.top + 'px;width:' + b.width + 'px;height:' + b.height + 'px" aria-label="' + escHtml(c.stop.place) + '"></button>'; }).join('');
   }
   ['pointerover', 'focusin'].forEach(e => spotsEl.addEventListener(e, ev => { const b = ev.target.closest('button'); if (b) ROUTE.lit(+b.dataset.arg); }));
@@ -1296,12 +1301,13 @@
   }
   // Every stop on the map. Cases that aren't written yet show as a scrambled name and a "?".
   function routePlaces(from, to) {
-    return CASES.map(c => c.stop.place).concat(META.laterStops).map((name, i) => {
-      const known = i <= from || i === to;
-      return { name: known ? name : scramble(name, i), known: known, done: i <= from };
+    return CASES.filter(c => !c.hidden).map(c => c.stop.place).concat(META.laterStops).map((name, i) => {
+      const known = i <= from || i === to || from === to;       // going nowhere: every case is behind you
+      return { name: known ? name : scramble(name, i), known: known, done: i <= from || from === to };
     });
   }
-  // Zoom out to the map, then drive and talk. scene is what the van arrives at.
+  // Zoom out to the map, then drive and talk. scene is what the van arrives at. When from and to are the
+  // same stop, the van only rolls forward a little and the place is drawn with its lights off.
   function takeTheRoad(from, to, tag, cutscene, ms, scene, onDone) {
     const map = ROUTE.prepare({ from: from, to: to, places: routePlaces(from, to), tag: tag, ms: ms });
     leavePanel();
@@ -1326,7 +1332,7 @@
         });
       });
       ROUTE.show();
-      addPlaceButtons(from);
+      addPlaceButtons(from === to ? CASES.length : from);
       $('location-path').textContent = 'On the road';
     });
   }
@@ -1338,7 +1344,7 @@
   // cutscene) and the final screen follows. With `homeFirst` it has already driven home.
   function goToNextCase() {
     const at = caseIndex(CASE.id), next = CASES[at + 1];
-    if (!next) {
+    if (!next || next.hidden) {
       if (!CASE.cutscenes.home || CASE.homeFirst) showVictory();
       else driveHome(firstScene(CASES[0]), showVictory);
       return;
@@ -1347,6 +1353,43 @@
     $('location-name').textContent = CASE.name;
     $('location-subtitle').textContent = '';
     takeTheRoad(at, at + 1, [caseTag(next.id), next.name], 'cut_drive', 9000, firstScene(next), () => enterCase(next.id));
+  }
+
+  // ── The hidden case ─────────────────────────────────────────────
+  // A case with `hidden: true` comes after the numbered ones and nothing in the game mentions it. The final
+  // screen shows as if the game were over, and then goes dark. The case's `stinger` cutscene plays,
+  // the case counter goes one too far, and the van sets off. The way back to the title leads there too,
+  // so nobody can walk past it.
+  const FALSE_END_MS = 9000;
+  let falseEnd = null;
+  function hiddenNext() {
+    const next = CASES[caseIndex(STATE.caseId) + 1];
+    return next && next.hidden && !STATE.completed.includes(next.id) ? next : null;
+  }
+  function lightsOut() {
+    clearTimeout(falseEnd); falseEnd = null;
+    if (screen !== 'VICTORY' || victoryScreen.classList.contains('going-dark')) return;
+    victoryScreen.classList.add('going-dark');
+    setTimeout(() => {
+      victoryScreen.classList.remove('going-dark');
+      const was = caseTag(STATE.caseId), extra = hiddenNext();
+      enterCase(extra.id, { hold: true });
+      playCutscene('cut_' + extra.stinger, () => {
+        renderInfo(''); speakerBar.innerHTML = '';
+        sceneBorrowed = false;             // stay on the dark dock until the map comes up
+        countTooFar(was, () => takeTheRoad(0, 0, [caseTag(extra.id), extra.name], 'cut_drive', 1200, firstScene(extra), () => enterCase(extra.id)));
+      });
+      menuCase.textContent = was;
+      $('location-name').textContent = 'One week later';
+      $('location-subtitle').textContent = '';
+    }, calm() ? 0 : 1600);
+  }
+  // 5 of 5 flickers and comes back as 6 of 5.
+  function countTooFar(was, onDone) {
+    const now = caseTag(STATE.caseId), gen = renderGen, broken = calm() ? [] : [scramble(was, 1), was, scramble(was, 2), scramble(now, 3)];
+    menuCase.classList.add('glitch');
+    broken.concat(now).forEach((t, i) => setTimeout(() => { if (gen === renderGen) menuCase.textContent = t; if (gen === renderGen && t === now) $('location-name').textContent = CASE.name; }, 700 + i * 240));
+    setTimeout(() => { menuCase.classList.remove('glitch'); if (gen === renderGen) onDone(); }, 700 + broken.length * 240 + 1500);
   }
 
   // ── Ranks ───────────────────────────────────────────────────────
@@ -1399,14 +1442,16 @@
     leavePanel();
     setScreen('VICTORY');
     saveBestScore(STATE.totalScore);
-    const rank = META.ranks[STATE.rank];
+    const rank = META.ranks[STATE.rank], end = CASES[caseIndex(STATE.caseId)].final || META.ending;
+    clearTimeout(falseEnd);
+    falseEnd = hiddenNext() ? setTimeout(lightsOut, FALSE_END_MS) : null;
     victoryScreen.innerHTML =
       '<canvas class="backdrop" width="960" height="640"></canvas>' +
-      '<div class="victory-title">' + escHtml(META.ending.title) + '</div>' +
-      '<div class="victory-note">' + escHtml(META.ending.note) + '</div>' +
+      '<div class="victory-title">' + escHtml(end.title) + '</div>' +
+      '<div class="victory-note">' + escHtml(end.note) + '</div>' +
       '<div class="hb-sprite" style="' + badgeStyle(STATE.rank, 128) + '"></div>' +
       '<div class="victory-rank" style="color:' + rank.color + '">' + escHtml(STATE.playerName) + ' — ' + escHtml(rank.name) + '</div>' +
-      '<div class="rank-up-line"><span>Dot:</span> ' + escHtml(rank.line) + '</div>' +
+      '<div class="rank-up-line"><span>Dot:</span> ' + escHtml(end.line || rank.line) + '</div>' +
       '<div class="final-table">' + CASES.map(c => {
         const r = STATE.results.find(x => x.caseId === c.id);
         return r ? '<div><span>' + escHtml(c.tag) + '</span><span>' + escHtml(c.name) + '</span><b>' + r.score + (r.wrongGuesses ? '' : ' (clean)') + '</b></div>' : '';
@@ -1473,7 +1518,7 @@
       // Solved but not continued: the score is already counted, so just show it again.
       enterCase(STATE.caseId, { resume: true, hold: true });
       showLocation(); playEnding();
-    } else if (next) enterCase(next.id);
+    } else if (next && !next.hidden) enterCase(next.id);
     else showVictory();
   }
 
@@ -1481,6 +1526,7 @@
   function startOver() { resumePrompt.classList.add('hidden'); nameInput.focus(); }
 
   function returnToTitle() {
+    if (hiddenNext()) { lightsOut(); return; }
     const name = STATE.playerName;
     STATE = defaultState();
     STATE.playerName = name;
@@ -1521,6 +1567,7 @@
     const here = caseIndex(STATE.caseId);
     caseMenu.innerHTML = CASES.map((c, i) => {
       const done = STATE.completed.includes(c.id), locked = !devMode && !done && i > here;
+      if (c.hidden && locked) return '';
       const result = STATE.results.find(r => r.caseId === c.id);
       return '<div class="level-option' + (i === here ? ' current' : '') + (locked ? ' locked' : '') + (done ? ' done' : '') + (devMode ? ' dev-click' : '') + '"' +
         (devMode ? ' data-act="jump" data-arg="' + escHtml(c.id) + '"' : '') + '>' +

@@ -37,6 +37,7 @@ window.IH_LIVE = (function () {
     g.addColorStop(1, 'rgba(' + color + ',0)');
     c.fillStyle = g; c.fillRect(Math.floor(x - r), Math.floor(y - r), Math.ceil(r * 2) + 1, Math.ceil(r * 2) + 1);
   }
+  let lastDrop = null;      // where the drop in the network was last seen
   const once = make => { let v = null; return () => v || (v = make()); };
 
   // ── The effects ─────────────────────────────────────────────────
@@ -84,6 +85,115 @@ window.IH_LIVE = (function () {
       return (c, t) => {
         if (t % (on + off) < on) { c.globalCompositeOperation = 'lighter'; pool(c, s.x + s.w / 2, s.y + s.h / 2, s.r || 9, color, 0.55); c.globalCompositeOperation = 'source-over'; }
         else { c.fillStyle = s.dark; c.fillRect(s.x, s.y, s.w, s.h); }
+      };
+    },
+
+    // Rows of small lights: { points: [[x, y]], color, r }. Steady, unless one of these is set:
+    //   blinks   they go dark together this many times, then stay on
+    //   off, on  they go out, or come on, one by one, this many seconds apart, in the order of the points
+    lights(s) {
+      const color = rgb(s.color), f = (c, t) => s.points.forEach(([x, y], i) => {
+        const at = t - 0.4 - i * (s.off || s.on || 0);
+        let lit = 1;
+        if (s.blinks) lit = t % 0.9 > 0.55 && t < s.blinks * 0.9 ? 0 : 1;
+        else if (s.off) lit = at < 0 ? 1 : at < 0.1 ? 0.3 : at < 0.18 ? 0.8 : 0;
+        else if (s.on) lit = at < 0 ? 0 : at < 0.1 ? 0.8 : at < 0.18 ? 0.3 : 1;
+        if (!lit) return;
+        c.globalCompositeOperation = 'lighter'; pool(c, x + 0.5, y + 0.5, s.r || 14, color, steps(lit * (0.5 + 0.12 * wave(t + i * 0.37, 3.2)), 12));
+        c.globalCompositeOperation = 'source-over'; c.globalAlpha = lit; c.fillStyle = s.color; c.fillRect(x - 1, y - 1, 3, 3); c.fillStyle = '#e8fffb'; c.fillRect(x, y, 1, 1); c.globalAlpha = 1;
+      });
+      f.still = 99;
+      return f;
+    },
+
+    // A drop of water handed round a loop, from knot to knot: { path: [[x, y]], hold, go, color, picture, size }. It rests at each
+    // point for `hold` seconds and takes `go` to reach the next. With one point it comes there from wherever it last was, and hangs.
+    // picture is a square in sprites/object/, and size is how wide it is drawn, in scene pixels.
+    carry(s) {
+      const n = s.path.length, each = s.hold + s.go, color = rgb(s.color), drop = picture(s.picture);
+      let from = null;
+      const f = (c, t) => {
+        let x, y, size = s.size;
+        if (n === 1) {
+          from = from || lastDrop || { x: s.path[0][0], y: s.path[0][1], size };
+          const u = clamp(t / s.go, 0, 1), e = u * u * (3 - 2 * u);
+          x = from.x + (s.path[0][0] - from.x) * e; y = from.y + (s.path[0][1] - from.y) * e + (u === 1 ? Math.sin((t - s.go) * 1.6) * 1.4 : 0); size = from.size + (size - from.size) * e;
+        } else {
+          const i = Math.floor(t / each), u = clamp((t - i * each - s.hold) / s.go, 0, 1), e = u * u * (3 - 2 * u), a = s.path[i % n], b = s.path[(i + 1) % n];
+          x = a[0] + (b[0] - a[0]) * e; y = a[1] + (b[1] - a[1]) * e + Math.sin(u * Math.PI) * 3;
+          lastDrop = { x, y, size };
+        }
+        x = Math.round(x); y = Math.round(y); size = Math.round(size / 2) * 2;
+        c.globalCompositeOperation = 'lighter'; pool(c, x, y, size * 1.3, color, 0.34); c.globalCompositeOperation = 'source-over';
+        c.drawImage(drop, x - size / 2, y - size / 2, size, size);
+      };
+      f.still = 0;
+      return f;
+    },
+
+    // Handwriting: { strokes: [[[x, y], ...]], color, speed }. The strokes are drawn one after another, at `speed` pixels a second.
+    ink(s) {
+      const dots = [];
+      s.strokes.forEach((line, k) => {
+        line.slice(1).forEach(([x1, y1], i) => {
+          const [x0, y0] = line[i], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+          for (let d = i ? 1 : 0; d <= n; d++) dots.push([Math.round(x0 + (x1 - x0) * d / n), Math.round(y0 + (y1 - y0) * d / n), rand(dots.length + k)]);
+        });
+        for (let d = 0; d < 5; d++) dots.push(null);          // the pencil lifts
+      });
+      const f = (c, t) => {
+        c.fillStyle = s.color;
+        dots.slice(0, Math.floor(t * s.speed)).forEach(d => { if (d) { c.globalAlpha = 1; c.fillRect(d[0], d[1], 1, 1); c.globalAlpha = 0.35 + 0.6 * d[2]; c.fillRect(d[0] + 1, d[1], 1, 1); } });
+        c.globalAlpha = 1;
+      };
+      f.still = 99;
+      return f;
+    },
+
+    // A leaf that was rolled up opens: { mask, patch, x, flat, secs, tint, also? }. mask is the leaf, patch is what lies behind it, and
+    // x is the line it rolls up against. Below row `flat` is the stem, which keeps its width. While shut it has the color `tint`,
+    // and so has the stencil `also`. shut: true keeps it that way, and back: true rolls it up again.
+    unroll(s, pic) {
+      const [open, shut, also] = [0, 1, 2].map(i => once(() => {
+        if (i === 2 && !s.also) return null;
+        const c = canvas(); c.drawImage(pic, 0, 0, W, H);
+        if (i) { c.globalCompositeOperation = 'color'; c.fillStyle = s.tint; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#c8b4a4'; c.fillRect(0, 0, W, H); }
+        cut(c, i === 2 ? s.also : s.mask); return c.canvas;
+      }));
+      const f = (c, t) => {
+        let u = s.shut ? 0 : clamp(t / s.secs, 0, 1);
+        if (s.back) u = 1 - u;
+        if (u === 1) return;
+        if (also()) { c.globalAlpha = 1 - u; c.drawImage(also(), 0, 0); c.globalAlpha = 1; }
+        c.drawImage(stencil(s.patch), 0, 0);
+        const green = steps(clamp(u * 2.2, 0, 1), 8);
+        for (let y = 0; y < H; y++) {
+          const v = clamp(u * 1.7 - (s.flat - y) / s.flat * 0.7, 0, 1), k0 = 0.13 + 0.87 * v * v * (3 - 2 * v), k = k0 + (1 - k0) * clamp((y - s.flat + 24) / 24, 0, 1);
+          if (k < 0.5) [-1, 1].forEach(d => c.drawImage(shut(), 0, y, W, 1, s.x - s.x * k + d, y, W * k, 1));       // no gaps while it's shut tight
+          [[shut(), 1], [open(), green]].forEach(([img, a]) => { if (a) { c.globalAlpha = a; c.drawImage(img, 0, y, W, 1, s.x - s.x * k, y, W * k, 1); } });
+        }
+        c.globalAlpha = 1;
+      };
+      f.still = s.shut || s.back ? 0 : 99;
+      if (s.back) f.still = 99;
+      return f;
+    },
+
+    // Something that grows out from one point: { patch, at: [x, y], r, secs }. patch is the finished thing on an empty background.
+    grow(s) {
+      const f = (c, t) => { c.beginPath(); c.arc(s.at[0], s.at[1], s.r * clamp(t / s.secs, 0, 1), 0, TAU); c.clip(); c.drawImage(stencil(s.patch), 0, 0); };
+      f.still = 99;
+      return f;
+    },
+
+    // The old picture clears away from one point outward, in ragged clumps: { patch, at: [x, y], r, secs }. patch is what still covers the new one.
+    uncover(s) {
+      const CELL = 4;
+      return (c, t) => {
+        if (t >= s.secs) return;
+        const p = stencil(s.patch), edge = (s.r + 16) * Math.pow(clamp(t / s.secs, 0, 1), 0.8) - 16;
+        for (let y = 0; y < H; y += CELL) for (let x = 0; x < W; x += CELL)
+          if (Math.hypot(x - s.at[0], y - s.at[1]) + rand(x * 7 + y) * 16 > edge) c.drawImage(p, x, y, CELL, CELL, x, y, CELL, CELL);
       };
     },
 
@@ -166,12 +276,16 @@ window.IH_LIVE = (function () {
       };
     },
 
-    // A shape that gets brighter and dimmer: { mask, color, min, max, period }
-    pulse(s) {
-      const tint = once(() => { const c = canvas(); c.fillStyle = s.color; c.fillRect(0, 0, W, H); cut(c, s.mask); return c.canvas; });
+    // A shape that gets brighter and dimmer: { mask, color, min, max, period, rise?, tint? }. With tint the shape first takes on the
+    // color itself, as far as `tint` (0 to 1). rise is how many seconds it takes to come up.
+    pulse(s, pic) {
+      const lit = once(() => { const c = canvas(); c.fillStyle = s.color; c.fillRect(0, 0, W, H); cut(c, s.mask); return c.canvas; });
+      const dyed = once(() => { const c = canvas(); c.drawImage(pic, 0, 0, W, H); c.globalCompositeOperation = 'color'; c.fillStyle = s.color; c.fillRect(0, 0, W, H); cut(c, s.mask); return c.canvas; });
       return (c, t) => {
-        c.globalCompositeOperation = 'lighter'; c.globalAlpha = steps(s.min + (s.max - s.min) * wave(t, s.period), 28);
-        c.drawImage(tint(), 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+        const up = s.rise ? clamp(t / s.rise, 0, 1) : 1;
+        if (s.tint) { c.globalAlpha = steps(up * s.tint, 12); c.drawImage(dyed(), 0, 0); }
+        c.globalCompositeOperation = 'lighter'; c.globalAlpha = steps(up * (s.min + (s.max - s.min) * wave(t, s.period)), 28);
+        c.drawImage(lit(), 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
       };
     },
 
@@ -465,15 +579,15 @@ window.IH_LIVE = (function () {
   // A layer may wait for a cue (`cue: 'name'`) or stop at one (`until: 'name'`). Cues come from story steps.
   function player(el) {
     const ctx = el.getContext('2d');
-    let raf = null, gen = 0, showing = null, layers = [], cues = {}, waiting = [], base = null;
+    let raf = null, gen = 0, showing = null, layers = [], cues = {}, waiting = [], base = null, under = null;
     const moving = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const files = specs => specs.flatMap(s => [s.mask, s.patch, s.clouds].filter(Boolean).map(stencil).concat(s.plain ? [picture(s.plain)] : []));
+    const files = specs => specs.flatMap(s => [s.mask, s.patch, s.clouds, s.also].filter(Boolean).map(stencil).concat([s.plain, s.picture].filter(Boolean).map(picture)));
 
     function paint(c, now, gate) {
       const go = moving();
       if (!go && !layers.some(l => l.draw.still !== undefined)) { wipe(c); return; }
       wipe(c); c.imageSmoothingEnabled = false;
-      c.drawImage(base, 0, 0, W, H);          // the picture itself, so that light adds to it and shade falls on it
+      c.drawImage(under || base, 0, 0, W, H);          // the picture itself, so that light adds to it and shade falls on it
       layers.forEach(l => {
         const s = l.spec;
         if (s.requires && !gate(s.requires)) { l.t0 = null; return; }
@@ -485,7 +599,7 @@ window.IH_LIVE = (function () {
         c.save(); l.draw(c, Math.max(0, t)); c.restore();
       });
     }
-    function stop() { gen++; showing = null; if (raf) cancelAnimationFrame(raf); raf = null; layers = []; cues = {}; waiting = []; wipe(ctx); el.style.display = 'none'; }
+    function stop() { gen++; under = null; showing = null; if (raf) cancelAnimationFrame(raf); raf = null; layers = []; cues = {}; waiting = []; wipe(ctx); el.style.display = 'none'; }
     // opts: cue (one name or several), gate, delay in ms, onFrame
     function play(src, specs, opts) {
       const o = opts || {};
@@ -518,17 +632,22 @@ window.IH_LIVE = (function () {
         else waiting.push(name);
       });
     }
-    return { play, stop, cue };
+    // Lay the effects over this canvas instead of their own picture, while one picture slowly turns into the next.
+    const over = cv => { under = cv; };
+    return { play, stop, cue, over };
   }
+  // Load the pictures firstFrame needs. Nothing to wait for if none of the effects starts by covering something.
+  const covers = s => ['deal', 'uncover'].includes(s.kind) || (s.kind === 'unroll' && s.shut), parts = s => [s.mask, s.patch, s.also].filter(Boolean).map(stencil);
+  const ready = (src, specs) => Promise.all(specs.some(covers) ? [picture(src)].concat(specs.filter(covers).flatMap(parts)).map(i => i.wait) : []);
   // The first moment of a picture's effects, for joining a change of scene without a jump.
-  function firstFrame(c, src, specs, cue) {
+  function firstFrame(c, src, specs, cue, gate) {
     const names = [].concat(cue || []), pic = picture(src);
     if (!pic.complete || !pic.naturalWidth) return;
     specs.forEach(s => {
-      if (s.requires || (s.cue && !names.includes(s.cue)) || s.kind !== 'deal' || (s.patch && !stencil(s.patch).complete)) return;
+      if ((s.requires && !gate(s.requires)) || (s.cue && !names.includes(s.cue)) || !covers(s) || !parts(s).every(i => i.complete)) return;
       const k = canvas(); KINDS[s.kind](s, pic)(k, 0); c.imageSmoothingEnabled = false; c.drawImage(k.canvas, 0, 0, c.canvas.width, c.canvas.height);
     });
   }
 
-  return { player, firstFrame, picture, stencil };
+  return { player, ready, firstFrame, picture, stencil };
 })();

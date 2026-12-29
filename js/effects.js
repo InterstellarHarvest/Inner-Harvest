@@ -15,7 +15,8 @@ window.IH_FX = (function () {
   const LIVE = window.IH_LIVE;
   const live = LIVE.player($('scene-live'));
   let gate = () => true;                    // the engine's answer to a layer's `requires` rule
-  const liveKey = src => (src || '').replace('sprites/scene/', '').replace('.png', '');
+  const named = {};                         // drawn placeholder → the name its picture will have
+  const liveKey = src => named[src] || (src || '').replace('sprites/scene/', '').replace('.png', '');
   // Start what moves in this picture (see data/live.js).
   const playLive = (src, cue) => live.play(src, IH_LIVE_FX[liveKey(src)], { cue, gate: r => gate(r) });
 
@@ -24,8 +25,9 @@ window.IH_FX = (function () {
   const lerp = (a, b, t) => a + (b - a) * t;
 
   // ── Placeholder scenes ──────────────────────────────────────────
-  // A scene is a picture path, or { label, note, color } while there is no art for it yet.
-  // Those are drawn once as a labeled box and used like any other picture.
+  // A scene is a picture path, or { label, note, color, name? } while there is no art for it yet.
+  // Those are drawn once as a labeled box and used like any other picture. `name` is the picture's future
+  // name, such as 'ch6/office', so its effects in data/live.js already play.
   const VIEW_W = 480, VIEW_H = 532;         // the scene window, twice the 240x266 scene art
   const drawn = {};
   function sceneSrc(scene) {
@@ -57,7 +59,9 @@ window.IH_FX = (function () {
     y += 4;
     c.fillStyle = 'rgba(255,255,255,0.88)';
     wrap(scene.note || '', '23px VT323, monospace', W - 100).forEach(l => { c.fillText(l, W / 2, y); y += 26; });
-    return (drawn[key] = cv.toDataURL('image/png'));
+    drawn[key] = cv.toDataURL('image/png');
+    if (scene.name) named[drawn[key]] = scene.name;
+    return drawn[key];
   }
 
   // Load a picture into an <img>. Only the latest request for an element wins
@@ -131,16 +135,17 @@ window.IH_FX = (function () {
     if (moveRAF) cancelAnimationFrame(moveRAF);
     const old = o.from ? copy(o.from) : grab(sceneImg.classList.contains('loaded') ? sceneImg : null, mode === 'slow');
     const pic = new Image();
-    pic.onload = pic.onerror = () => {
+    pic.onload = pic.onerror = () => LIVE.ready(src, IH_LIVE_FX[liveKey(src)] || []).then(() => {
       if (gen !== moveGen) return;
       const next = grab(pic), how = reduceMotion() ? 'cut' : mode;
       stopAmbient(); stopLiving();
       if (how !== 'slow') live.stop();
       $('scene-live').style.zIndex = how === 'slow' ? 13 : '';       // the lantern goes on flickering over the change
-      if (!reduceMotion()) LIVE.firstFrame(next.getContext('2d'), src, IH_LIVE_FX[liveKey(src)] || [], o.cue);
+      if (!reduceMotion()) LIVE.firstFrame(next.getContext('2d'), src, IH_LIVE_FX[liveKey(src)] || [], o.cue, r => gate(r));
+      if (how === 'slow') live.over(moveCvs);
       run(old, next, how, o, gen, () => { $('scene-live').style.zIndex = ''; if (how === 'slow') live.stop(); playLive(src, o.cue); moveCvs.style.display = 'none'; onDone(); });
       setScene(scene);
-    };
+    });
     pic.src = src;
   }
 
