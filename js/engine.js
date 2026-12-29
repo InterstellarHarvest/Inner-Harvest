@@ -13,7 +13,6 @@
   // All three games share browser storage on the same GitHub Pages address,
   // so these names must stay different from the ones SSS and HHH use.
   const SAVE_KEY = 'inner_harvest_save';
-  const BEST_KEY = 'inner_harvest_best';
   const DEV_KEY  = 'inner_harvest_dev';
 
   const $ = id => document.getElementById(id);
@@ -87,23 +86,82 @@
   let STATE = defaultState();
   let CASE = null;              // the active case, prepared by buildCase()
 
-  function saveState() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(STATE)); } catch (e) {}
+  function decodeSave(raw) {
+    const record = x => x && typeof x === 'object' && !Array.isArray(x);
+    const list = x => Array.isArray(x) ? x : [];
+    const unique = x => [...new Set(list(x))];
+    const count = x => Number.isSafeInteger(x) && x >= 0 ? x : 0;
+    const strings = x => unique(x).filter(v => typeof v === 'string');
+    const known = id => caseIndex(id) >= 0;
+    if (!record(raw) || !known(raw.caseId) || !record(raw.caseState) ||
+        !Array.isArray(raw.completed) || (raw.version != null && raw.version !== 1)) return null;
+    const data = buildCase(CASES[caseIndex(raw.caseId)]);
+    const s = defaultState(), cs = s.caseState, old = raw.caseState;
+    s.revision = count(raw.revision);
+    s.caseId = data.id;
+    if (typeof raw.playerName === 'string' && VALID_NAME.test(raw.playerName)) s.playerName = raw.playerName.slice(0, 20);
+    s.currentLocation = data.locations.some(l => l.id === raw.currentLocation) ? raw.currentLocation : null;
+    s.completed = unique(raw.completed).filter(known);
+    s.rank = Math.min(count(raw.rank), META.ranks.length - 1);
+    s.tipsSeen = strings(raw.tipsSeen);
+    if (record(raw.remembered)) s.remembered = raw.remembered;
+    for (const r of list(raw.results)) {
+      if (record(r) && known(r.caseId) && !s.results.some(v => v.caseId === r.caseId)) {
+        const lines = list(r.lines).filter(line => Array.isArray(line) &&
+          typeof line[0] === 'string' && Number.isSafeInteger(line[1]));
+        s.results.push({ caseId: r.caseId, score: count(r.score), wrongGuesses: count(r.wrongGuesses), lines });
+        s.totalScore += count(r.score);
+      }
+    }
+    cs.flags = strings(old.flags);
+    cs.placesSeen = unique(old.placesSeen).filter(id => data.locations.some(l => l.id === id));
+    cs.cluesFound = unique(old.cluesFound).filter(id => data.clues.some(c => c.id === id));
+    cs.tools = [...new Set([...data.startTools || [], ...strings(old.tools).filter(id => Object.hasOwn(META.tools, id))])];
+    cs.hintUsed = old.hintUsed === true;
+    cs.hintText = typeof old.hintText === 'string' ? old.hintText : '';
+    cs.wrongGuesses = count(old.wrongGuesses);
+    cs.diagnosed = old.diagnosed === true && s.results.some(r => r.caseId === data.id);
+    for (const [id, src] of Object.entries(data.sources)) {
+      const st = old.sourceStates?.[id] || {};
+      cs.sourceStates[id] = { mood: Number.isFinite(st.mood) ? st.mood : src.startMood || 0,
+        locked: !!st.locked, cooled: !!st.cooled, wasLocked: !!st.wasLocked };
+      cs.nodesVisited[id] = strings(old.nodesVisited?.[id]).filter(k => Object.hasOwn(src.nodes, k));
+      for (const step of cs.nodesVisited[id]) {
+        const k = id + '.' + step, n = old.textProgress?.[k];
+        if (Number.isSafeInteger(n) && n >= -1) cs.textProgress[k] = n;
+        const tool = src.nodes[step].givesTool;
+        if (tool && !cs.tools.includes(tool)) cs.tools.push(tool);
+      }
+    }
+    function restore(part, cards, placed, locked, missed) {
+      const used = new Set();
+      const valid = i => Number.isInteger(i) && i >= 0 && i < part.slots.length;
+      cs[placed] = list(old[placed]).slice(0, part.slots.length).map(id => {
+        if (!cards.includes(id) || used.has(id)) return null;
+        used.add(id);
+        return id;
+      });
+      cs[locked] = unique(old[locked]).filter(i => valid(i) && part.slots[i].accept.includes(cs[placed][i]));
+      cs[missed] = unique(old[missed]).filter(valid);
+    }
+    restore(data.chain, cs.cluesFound, 'slots', 'slotsLocked', 'slotsMissed');
+    cs.causeFound = !!data.cure && old.causeFound === true && data.chain.slots.every((slot, i) => slot.accept.includes(cs.slots[i]));
+    if (cs.causeFound) restore(data.cure, data.cure.cards.map(c => c.id), 'cureSlots', 'cureLocked', 'cureMissed');
+    return s;
   }
-  // A save whose case no longer exists is ignored.
-  function loadState() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (saved && caseIndex(saved.caseId) >= 0) return saved;
-    } catch (e) {}
-    return null;
+  function saveNotice(message) {
+    $('save-status').textContent = message;
   }
-  function bestScore() {
-    try { return parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { return 0; }
+  let storage;
+  function saveState() { storage.save(STATE); }
+  function loadState() { return storage.load(); }
+  function bestScore() { return storage.best(); }
+  function saveBestScore(score) { storage.record(score); }
+  function checkpoint() {
+    if (activeSource && activeNode && !moving && typing) saveTextProgress();
   }
-  function saveBestScore(score) {
-    try { if (score > bestScore()) localStorage.setItem(BEST_KEY, score); } catch (e) {}
-  }
+  window.addEventListener('pagehide', checkpoint);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) checkpoint(); });
 
   // ── Cases ───────────────────────────────────────────────────────
   const caseIndex = id => CASES.findIndex(c => c.id === id);
@@ -175,9 +233,6 @@
     CASE = buildCase(data);
     STATE.caseId = id;
     STATE.caseState = o.resume ? Object.assign(defaultCaseState(), STATE.caseState) : defaultCaseState();
-    // A save from before a case's gaps changed may hold cards that no longer fit.
-    const kept = STATE.caseState, gaps = CASE.chain.slots;
-    if (!kept.diagnosed && kept.slotsLocked.some(i => !gaps[i] || !gaps[i].accept.includes(kept.slots[i]))) Object.assign(kept, { slots: [], slotsLocked: [], slotsMissed: [] });
     if (!o.resume) STATE.caseState.tools = (CASE.startTools || []).slice();
     if (!o.resume || !locationById(STATE.currentLocation)) STATE.currentLocation = CASE.locations[0].id;
     const cs = STATE.caseState;
@@ -188,6 +243,10 @@
     activeSource = activeNode = cutsceneDone = null;
     moving = false;
     notesScroll = 0;
+    mapPick = pickedCard = boardReply = wanted = null;
+    mapFromBoard = firstClueTeach = sceneBorrowed = false;
+    endDrag();
+    Teach.reset();
     hideHint();
     resumePrompt.classList.add('hidden');
     saveState();
@@ -207,10 +266,12 @@
   const canAct = () => !moving && ['INVESTIGATING', 'DIALOGUE', 'MAP'].includes(screen);
 
   function setScreen(name) {
+    if (name !== 'DIAGNOSING') { pickedCard = null; endDrag(); }
     screen = name;
+    fitViewport();
     const overlay = name === 'TITLE' || name === 'VICTORY';
     menuBar.style.display = overlay ? 'none' : 'flex';
-    $('content').inert = overlay;              // Tab must not reach the Map button behind the title
+    $('content').inert = overlay || !!modal;              // Tab must not reach the Map button behind the title
     // Always at hand while you're free to act, as in SSS and HHH; long talks scroll above them.
     actionArea.style.display = name === 'INVESTIGATING' || name === 'DIALOGUE' ? 'block' : 'none';
     titleScreen.classList.toggle('hidden', name !== 'TITLE');
@@ -239,6 +300,7 @@
   let renderGen = 0;            // delayed dialogue steps check this before touching the panel
   function leavePanel() {
     saveTextProgress();
+    cancelAdvance();
     renderGen++;
     stopTalkAnim();
     stopTypewriter();
@@ -390,7 +452,26 @@
   function pauseTypewriter() { if (typing) { clearInterval(typing.timer); typing.timer = null; } }
   function resumeTypewriter() { if (typing && !typing.timer) typing.timer = setInterval(typing.tick, typing.step); }
   function skipTypewriter() { if (typing) typing.finish(); }
-  function startTyping(step, tick, finish) { typing = { timer: setInterval(tick, step), step: step, tick: tick, finish: finish }; }
+  function startTyping(step, tick, finish) {
+    typing = { timer: null, step, tick, finish };
+    if (!modal) resumeTypewriter();
+  }
+
+  // Automatic dialogue beats keep their remaining delay while a modal is open.
+  let advance = null;
+  function cancelAdvance() {
+    if (advance) clearTimeout(advance.timer);
+    advance = null;
+  }
+  function runAdvance() {
+    if (!advance || modal) return;
+    advance.start = performance.now();
+    advance.timer = setTimeout(() => {
+      const next = advance.next;
+      advance = null;
+      next();
+    }, advance.left);
+  }
 
   const fillName = str => str.replace(/\{name\}/g, STATE.playerName);
   function linesOf(src, node) {
@@ -762,6 +843,7 @@
     const src = CASE.sources[key], node = src.nodes[nodeId];
     if (!node) { console.error('Case ' + CASE.id + ': no step "' + nodeId + '" in source "' + key + '"'); endDialogue(); return; }
     saveTextProgress();
+    cancelAdvance();
     renderGen++;
     stopTalkAnim(); stopTypewriter(); hideTestEffect();
     if (nodeId !== 'start') hideHint();
@@ -826,7 +908,10 @@
       focusFirstOption();
       STATE.caseState.textProgress[pathKey] = -1;
       saveState();
-      if (node.auto) setTimeout(() => { if (gen === renderGen) renderNode(key, node.next); }, node.auto);
+      if (node.auto) {
+        advance = { left: node.auto, next: () => renderNode(key, node.next) };
+        runAdvance();
+      }
       if (node.teach) Teach.request(node.teach);
       if (firstSlight) Teach.request(META.teaches.manners);
       if (firstClueTeach) { firstClueTeach = false; Teach.request(META.teaches.firstClue); }
@@ -890,7 +975,11 @@
 
   const toolSources = loc => Object.values(CASE.sources).filter(s => s.tool && s.locationId === loc.id);
   const visited = s => STATE.caseState.nodesVisited[s.id].length > 0;
-  const testDone = s => s.clueIds.length ? sourceDone(s) : visited(s);
+  function testDone(s) {
+    if (s.clueIds.length) return sourceDone(s);
+    const seen = STATE.caseState.nodesVisited[s.id];
+    return s.resultStep ? seen.includes(s.resultStep) : seen.some(id => s.nodes[id].fx);
+  }
   function toolTray(loc) {
     const list = toolSources(loc);
     if (!list.length) return '';
@@ -898,7 +987,7 @@
       const owned = STATE.caseState.tools.includes(s.tool);
       return '<button class="tool-btn' + (owned ? '' : ' not-yet') + '" data-act="tool" data-arg="' + escHtml(s.id) + '">' +
         (META.tools[s.tool].icon ? '<img src="' + escHtml(META.tools[s.tool].icon) + '" alt="">' : '') +
-        '<span>' + escHtml(META.tools[s.tool].name) + '</span>' + (testDone(s) ? '<span class="check">✓</span>' : '') + '</button>';
+        '<span>' + escHtml(META.tools[s.tool].name) + '</span>' + (testDone(s) ? '<span class="check" aria-label="Completed">✓</span>' : visited(s) ? '<span aria-label="Examined">•</span>' : '') + '</button>';
     }).join('');
   }
   function useTool(key) {
@@ -1147,6 +1236,7 @@
 
   // One hint per case, matched to how much the player has found, and one more for choosing the cure.
   function callForHint() {
+    if (moving || screen !== 'INVESTIGATING' || modal) return;
     const cs = STATE.caseState;
     if (cs.hintUsed) return;
     const need = CASE.requiredClues.length, have = CASE.requiredClues.filter(id => cs.cluesFound.includes(id)).length;
@@ -1284,8 +1374,8 @@
 
   // Dragging. A press that doesn't move is an ordinary click.
   let drag = null, justDragged = false;
-  function dragPoint(e) {       // the game is scaled to the window; convert to its own 960×640 space
-    const g = game.getBoundingClientRect(), s = g.width / 960 || 1;
+  function dragPoint(e) {       // the game is scaled to the window; convert to its own space
+    const g = game.getBoundingClientRect(), s = g.width / game.offsetWidth || 1;
     return { x: (e.clientX - g.left) / s, y: (e.clientY - g.top) / s };
   }
   function slotAt(e) {
@@ -1684,6 +1774,7 @@
   function wakeMenu() {
     clearTimeout(wakeTimer);
     titleScreen.classList.remove('waking');
+    if (calm()) return;
     void titleScreen.offsetWidth;              // so it starts from the beginning if it was still playing
     titleScreen.classList.add('waking');
     wakeTimer = setTimeout(() => titleScreen.classList.remove('waking'), 2100);
@@ -1772,6 +1863,7 @@
     entering = FX.enterGame({ picture: $('title-painting'), bug: $('title-ladybug'), lampOff }, go,
       () => screen === 'VICTORY' || ($('scene-img').classList.contains('loaded') && !moving) || ROUTE.isOpen(), () => {
         entering = null;
+        fitViewport();
         titleScreen.classList.remove('closing');
         const next = onEntered;
         onEntered = null;
@@ -1819,7 +1911,9 @@
   }
 
   function resumeGame() {
-    STATE = Object.assign(defaultState(), loadState());
+    const saved = loadState();
+    if (!saved) { resumePrompt.classList.add('hidden'); showTitle(); return; }
+    STATE = saved;
     resumePrompt.classList.add('hidden');
     // Left on the way to a case: go back to the end of the one before, so the talk on the road isn't lost.
     const here = CASES[caseIndex(STATE.caseId)], before = CASES[caseIndex(STATE.caseId) - 1], cs = STATE.caseState;
@@ -1843,6 +1937,7 @@
   function startOver() { resumePrompt.classList.add('hidden'); nameInput.focus(); }
 
   function returnToTitle() {
+    if (screen !== 'VICTORY') return;
     if (hiddenNext()) { lightsOut(); return; }
     const name = STATE.playerName;
     STATE = defaultState();
@@ -1856,9 +1951,20 @@
   // the name box and click the title icon (the leaf badge) 10 times; one more click switches it off.
   // While it is on, the badge glows and the title's small panel has a key for every case.
   let devMode = (function () { try { return localStorage.getItem(DEV_KEY) === '1'; } catch (e) { return false; } })();
+  function useSlot() {
+    storage?.close();
+    saveNotice('');
+    storage = window.IH_SAVES(devMode ? 'inner_harvest_dev_save' : SAVE_KEY, decodeSave, saveNotice);
+    window.IH = devMode ? { jumpToCase } : {};
+  }
   let devClicks = 0, devTimer = null;
   function setDevMode(on) {
     devMode = on;
+    useSlot();
+    resumePrompt.classList.add('hidden');
+    const saved = loadState();
+    if (hasProgress(saved)) showResumePrompt(saved);
+    nameInput.placeholder = savedName() || META.defaultPlayerName;
     try { localStorage.setItem(DEV_KEY, on ? '1' : '0'); } catch (e) {}
     showCaseKeys();
   }
@@ -1903,7 +2009,12 @@
   }
   function closeCaseMenu() { caseMenu.style.display = 'none'; }
   const caseMenuOpen = () => caseMenu.style.display === 'block';
-  function jumpToCase(id) { closeCaseMenu(); leavePanel(); enterCase(id); }
+  function jumpToCase(id) {
+    if (!devMode || modal || caseIndex(id) < 0) return;
+    closeCaseMenu();
+    leavePanel();
+    enterCase(id);
+  }
   // From the title: a saved game carries on with its name and results, as it does in the case menu.
   function jumpFromTitle(id) {
     const typed = nameInput.value.trim(), saved = loadState();
@@ -1920,12 +2031,39 @@
       '<div class="hb-rank-name">' + escHtml(i > top ? scramble(r.name, i) : r.name) + '</div></div>').join('<div class="hb-rank-arrow">→</div>');
     paintLockedBadges(ladder);
   }
+  let modal = null, restoreFocus = null;
+  function beginModal(layer, button) {
+    restoreFocus = document.activeElement;
+    modal = layer;
+    menuBar.inert = $('content').inert = true;
+    pauseTypewriter();
+    if (advance && advance.timer) {
+      clearTimeout(advance.timer);
+      advance.left = Math.max(0, advance.left - (performance.now() - advance.start));
+      advance.timer = null;
+    }
+    button.focus({ preventScroll: true });
+  }
+  function endModal() {
+    modal = null;
+    menuBar.inert = false;
+    $('content').inert = screen === 'TITLE' || screen === 'VICTORY';
+    if (restoreFocus?.isConnected) restoreFocus.focus({ preventScroll: true });
+    restoreFocus = null;
+    resumeTypewriter();
+    runAdvance();
+  }
   function openHelp() {
+    if (modal) return;
     drawLadder();
     helpOverlay.classList.remove('help-hidden');
-    pauseTypewriter();
+    beginModal(helpOverlay, $('help-close'));
   }
-  function closeHelp() { helpOverlay.classList.add('help-hidden'); resumeTypewriter(); }
+  function closeHelp() {
+    helpOverlay.classList.add('help-hidden');
+    endModal();
+    Teach.flushPending();
+  }
   const helpOpen = () => !helpOverlay.classList.contains('help-hidden');
   function showHelpTab(name) {
     document.querySelectorAll('.help-tab').forEach(t => t.classList.toggle('active', t.dataset.arg === name));
@@ -1937,12 +2075,12 @@
   // time it matters. If the target isn't on screen yet, the tip waits for it.
   const Teach = (function () {
     const layer = $('teach-layer'), spot = $('teach-spotlight'), card = $('teach-card');
-    let queue = [], active = false;
+    let queue = [], active = false, target = null;
     const visible = el => !!el && el.offsetParent !== null;
 
     function position(el) {
-      // The game is scaled to the window, so convert back to its own 960×640 space.
-      const g = game.getBoundingClientRect(), s = g.width / 960 || 1, r = el.getBoundingClientRect(), pad = 2;
+      // The game is scaled to the window, so convert back to its own space.
+      const g = game.getBoundingClientRect(), s = g.width / game.offsetWidth || 1, r = el.getBoundingClientRect(), pad = 2;
       const top = (r.top - g.top) / s - pad, left = (r.left - g.left) / s - pad, w = r.width / s + pad * 2, h = r.height / s + pad * 2;
       const x0 = Math.max(0, left), y0 = Math.max(0, top);
       spot.style.left = x0 + 'px'; spot.style.top = y0 + 'px';
@@ -1950,12 +2088,12 @@
       const cw = 290, ch = card.offsetHeight, gap = 12, m = 10;
       const spots = [[top + h + gap, left + w / 2 - cw / 2], [top - ch - gap, left + w / 2 - cw / 2],
                      [top + h / 2 - ch / 2, left + w + gap], [top + h / 2 - ch / 2, left - cw - gap]];
-      const best = spots.find(([t, l]) => t >= m && t + ch <= 640 - m && l >= m && l + cw <= 960 - m) || spots[0];
-      card.style.top = Math.max(m, Math.min(best[0], 640 - ch - m)) + 'px';
-      card.style.left = Math.max(m, Math.min(best[1], 960 - cw - m)) + 'px';
+      const best = spots.find(([t, l]) => t >= m && t + ch <= game.offsetHeight - m && l >= m && l + cw <= game.offsetWidth - m) || spots[0];
+      card.style.top = Math.max(m, Math.min(best[0], game.offsetHeight - ch - m)) + 'px';
+      card.style.left = Math.max(m, Math.min(best[1], game.offsetWidth - cw - m)) + 'px';
     }
     function flushPending() {
-      if (active) return;
+      if (active || modal) return;
       const i = queue.findIndex(t => visible(document.querySelector(t.target)));
       if (i < 0) return;
       const t = queue.splice(i, 1)[0];
@@ -1963,17 +2101,18 @@
       active = true;
       $('teach-note').innerHTML = t.note;
       layer.classList.remove('teach-hidden');
-      position(document.querySelector(t.target));
-      $('teach-got').focus({ preventScroll: true });
+      target = document.querySelector(t.target);
+      position(target);
+      beginModal(layer, $('teach-got'));
     }
     function request(t) {
       if (!t || STATE.tipsSeen.includes(t.note) || queue.some(q => q.note === t.note)) return;
       queue.push(t);
       flushPending();
     }
-    function dismiss() { active = false; layer.classList.add('teach-hidden'); flushPending(); }
+    function dismiss() { active = false; layer.classList.add('teach-hidden'); endModal(); flushPending(); }
     function reset() { queue = []; active = false; layer.classList.add('teach-hidden'); }
-    return { request, flushPending, dismiss, reset, isActive: () => active };
+    return { request, flushPending, dismiss, reset, reposition: () => { if (active && target?.isConnected) position(target); }, isActive: () => active };
   })();
 
   // ── Input ───────────────────────────────────────────────────────
@@ -1996,7 +2135,7 @@
   }
 
   game.addEventListener('click', e => {
-    if (justDragged) return;
+    if (justDragged || e.target.closest('[inert], .overlay.hidden') || (modal && !modal.contains(e.target))) return;
     if (finishTally) finishTally();
     byKeyboard = e.detail === 0;
     const el = e.target.closest('[data-act]');
@@ -2012,6 +2151,13 @@
       else if (cardFor !== null) closePlace();
       else if (screen === 'MAP') closeMap();
       else closeCaseMenu();
+    } else if (modal) {
+      if (e.key === 'Tab') {
+        const buttons = [...modal.querySelectorAll('button')].filter(b => !b.disabled && b.offsetWidth);
+        const index = buttons.indexOf(document.activeElement);
+        e.preventDefault();
+        buttons[(index + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
+      }
     } else if (e.key === 'Enter' && e.target === nameInput) startGame();
     else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.map-area')) {
       e.preventDefault();
@@ -2027,12 +2173,18 @@
   });
 
   function fitViewport() {
-    $('scale-root').style.visibility = 'visible';
-    $('scale-root').style.transform = 'scale(' + Math.min(window.innerWidth / 960, window.innerHeight / 640) + ')';
+    const root = $('scale-root');
+    const stack = window.innerHeight > window.innerWidth * 1.3 &&
+      !entering && screen !== 'TITLE' && screen !== 'VICTORY';
+    root.classList.toggle('stacked', stack);
+    const scale = Math.min(window.innerWidth / game.offsetWidth, window.innerHeight / game.offsetHeight);
+    root.style.visibility = 'visible';
+    root.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
+    Teach.reposition();
   }
   window.addEventListener('resize', fitViewport);
 
-  window.IH = { jumpToCase: jumpToCase };   // for testing from the browser console
+  useSlot();
 
   fitViewport();
   // Placeholder scenes and the scale strip are drawn as pictures, so their fonts must be ready.

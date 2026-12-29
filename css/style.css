@@ -1307,3 +1307,21 @@ body {
   .tape-text, .scene-spot, #scene-test .counter, #scene-test i, #scene-test img, .map-you, .sign, .speaker-portrait.talking .portrait-box, .speaker-portrait.cell.talking, .speaker-portrait.cell.talking canvas, .speaker-portrait.cell.talking::before { animation: none; }
   .speaker-portrait.cell.talking::before { opacity: 0.4; }
 }
+
+#save-status:not(:empty) {
+  position: absolute; z-index: 300; bottom: 0; left: 0; right: 0;
+  background: #421c17; color: #fff0c9; text-align: center; font-size: 20px;
+  pointer-events: none;
+}
+
+/* Keep the native scene and board coordinates when the panels stack. */
+#scale-root { position: fixed; top: 50%; left: 50%; }
+#scale-root.stacked, .stacked #game { width: 480px; height: 1244px; }
+.stacked #menu-bar { width: 100%; }
+.stacked #menu-rank, .stacked #menu-sep { display: none; }
+.stacked #content { flex-direction: column; }
+.stacked #left-col, .stacked #right-col { height: 604px; flex: none; }
+.stacked #right-col { border-top: 2px solid var(--accent-dim); }
+.stacked #help-panel { width: 460px; height: 800px; }
+.stacked .hb-rank-ladder { flex-wrap: wrap; justify-content: center; }
+.stacked #level-select { max-width: 464px; }

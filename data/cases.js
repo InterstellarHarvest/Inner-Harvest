@@ -2481,6 +2481,7 @@ const IH_DATA = {
               },
             },
             leaf_tag: {
+              resultStep: 'sugar',
               type: 'examination', tool: 'tag', speaker: 'Molecule tag',
               bye: 'Put it away.',
               nodes: {
@@ -2545,6 +2546,7 @@ const IH_DATA = {
                 fx: { color: '#59c8e8', label: 'WATER needle: past halfway', gauge: 0.68 }, exitLabel: 'Put it away.' } },
             },
             root_tag: {
+              resultStep: 'spark',
               type: 'examination', tool: 'tag', speaker: 'Molecule tag',
               bye: 'Put it away.',
               nodes: {
@@ -3990,6 +3992,7 @@ const IH_DATA = {
               },
             },
             canopy_dye: {
+              resultStep: 'water',
               type: 'examination', tool: 'dye', speaker: 'Dye', bye: 'Put it away.',
               nodes: {
                 start:  { text: 'About a spoonful, and most of that is on the outside of the bottle.', options: [{ label: 'Put a drop in the water you came in.', goto: 'water' }, { label: 'Put a drop on your sleeve.', goto: 'sleeve' }] },
