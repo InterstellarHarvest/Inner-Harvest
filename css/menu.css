@@ -1,0 +1,122 @@
+/* The title menu: live text and controls on the painted vending machine in the break room. Its look (lamp-lit
+   cream lettering, brass, enamel push buttons, a typed paper label) is taken from the painting. */
+
+@font-face { font-family: 'Righteous'; src: url(../fonts/righteous-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Oswald'; font-weight: 600; src: url(../fonts/oswald-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Special Elite'; src: url(../fonts/special-elite-latin-400-normal.woff2) format('woff2'); }
+
+#title-screen, #resume-prompt {
+  --amber: #f2b64c;
+  --brass: linear-gradient(170deg, #f3d68f 0%, #b08238 38%, #6d4719 72%, #c79a4c 100%);
+}
+
+/* The painting is 1536x1024, shown at 960x640. The ladybug's canvas has the painting's own size and lies exactly
+   over it. The menu sits on the machine's two dark panels, measured from the painting. */
+#title-room { position: absolute; inset: 0; pointer-events: none; }
+#title-room > * { position: absolute; left: 0; top: 0; width: 960px; height: 640px; }
+#title-screen.postered > #title-room { opacity: 0; }
+#title-screen.arriving > #title-room { opacity: 1; transition: opacity 0.6s ease; }
+
+/* The lamp over the machine slowly dims and brightens: one layer of shade and one of light, each fading in and out.
+   The blend modes keep the dark panel dark. */
+#title-lamp::before, #title-lamp::after {
+  content: ''; position: absolute; left: 20px; top: 0; width: 320px; height: 190px;
+  opacity: 0;
+  animation: lamp-dim 9s ease-in-out infinite;
+}
+#title-lamp::before { background: radial-gradient(ellipse 50% 62% at 50% 32%, #6b5638 0%, #a8987c 45%, #fff 100%); mix-blend-mode: multiply; }
+#title-lamp::after { background: radial-gradient(ellipse 48% 58% at 50% 34%, #6b4a1c 0%, #33220c 50%, #000 100%); mix-blend-mode: color-dodge; animation-name: lamp-bright; }
+@keyframes lamp-dim { 0%, 34%, 72%, 100% { opacity: 0; } 14% { opacity: 0.75; } 22% { opacity: 0.6; } 86% { opacity: 0.4; } }
+@keyframes lamp-bright { 0%, 30%, 78%, 100% { opacity: 0; } 46% { opacity: 0.65; } 56% { opacity: 0.45; } 64% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { #title-lamp { display: none; } }
+
+#title-panel, #resume-prompt > .resume-btns {
+  position: absolute; left: 71px; top: 114px; width: 210px; height: 248px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 9px;
+}
+#resume-prompt > .resume-btns { top: 236px; height: 122px; gap: 9px; }
+#title-status, #resume-prompt > .resume-panel {
+  position: absolute; left: 71px; top: 376px; width: 210px; height: 70px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px;
+  font-family: 'Special Elite', monospace; font-size: 13px; line-height: 1.15; text-align: center;
+  color: #e6cf9c;
+}
+/* The resume question takes the place of the name box and the notice. */
+#game:has(#resume-prompt:not(.hidden)) :is(.title-input-wrap, #begin-btn, #title-status) { visibility: hidden; }
+
+/* ── Lettering ── */
+#title-icon { width: 38px; height: 38px; filter: drop-shadow(0 2px 3px #000); }
+#title-icon.dev { filter: hue-rotate(180deg) drop-shadow(0 0 8px #7fd0ff); }
+#title-logo {
+  font-family: 'Righteous', sans-serif;
+  text-align: center; text-transform: uppercase; line-height: 0.98;
+  margin-top: -3px;
+  filter: drop-shadow(0 1px 0 #3a1f06) drop-shadow(0 0 9px rgba(255,176,64,0.42));
+}
+#title-logo .word {
+  display: block;
+  font-size: 37px; letter-spacing: 1px;
+  background: linear-gradient(180deg, #fff6d9 12%, #ffdf96 48%, #e79a33 88%);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+.title-label, #title-status b, .resume-panel h2 {
+  font-family: 'Oswald', sans-serif; font-weight: 600;
+  font-size: 12px; line-height: 1.2; letter-spacing: 2.2px; text-indent: 2.2px; text-transform: uppercase;
+  color: var(--amber);
+  text-shadow: 0 0 8px rgba(255,170,60,0.45);
+}
+.resume-panel h2 { color: #f2b64c; }
+.resume-panel b { font-weight: normal; color: #fff0c9; }
+
+/* ── Name label: a typed card in a brass holder ── */
+.title-input-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#name-input {
+  width: 182px; height: 34px;
+  padding: 3px 2px 0;
+  border: 3px solid; border-image: var(--brass) 1;
+  background: linear-gradient(180deg, #cdb98a 0%, #efdfb4 22%, #e6d3a2 100%);
+  box-shadow: 0 2px 4px #000, inset 0 2px 4px rgba(60,35,8,0.55);
+  color: #33210d;
+  font-family: 'Special Elite', monospace; font-size: 14.5px; text-align: center;
+  outline: none;
+}
+#name-input::placeholder { color: #86704a; opacity: 1; }
+#name-input:focus { box-shadow: 0 2px 4px #000, 0 0 10px rgba(255,190,80,0.6), inset 0 2px 4px rgba(60,35,8,0.4); }
+#name-input.invalid { border-image: none; border-color: #c8321e; }
+#name-input.invalid::placeholder { color: #a32512; }
+
+/* ── Enamel push buttons in a brass surround, each with its own lamp ── */
+#begin-btn, .resume-btns .retro-btn {
+  position: relative;
+  width: 160px; height: 40px; margin: 0; padding: 0 0 0 16px;
+  border: 0; border-radius: 9px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.04) 42%, rgba(0,0,0,0.26) 100%) padding-box,
+    linear-gradient(#5d7f52, #5d7f52) padding-box,
+    var(--brass) border-box;
+  border: 4px solid transparent;
+  box-shadow: 0 0 0 1px #1d1105, 0 4px 5px rgba(0,0,0,0.8), inset 0 0 0 1px rgba(20,30,18,0.7);
+  color: #fff3d2;
+  font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 17px; line-height: 1; letter-spacing: 2.5px;
+  text-shadow: 0 1px 1px #16281c, 0 0 1px #16281c;
+}
+#begin-btn::before, .resume-btns .retro-btn::before {
+  content: ''; position: absolute; left: 11px; top: 50%; width: 10px; height: 10px; margin-top: -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fffbe4 0%, #ffce5c 45%, #c9791c 100%);
+  box-shadow: 0 0 0 1.5px #3b2409, 0 0 8px rgba(255,190,70,0.9);
+}
+.resume-btns .retro-btn:not(.accent) {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.05) 42%, rgba(70,40,10,0.3) 100%) padding-box,
+    linear-gradient(#d8c594, #d8c594) padding-box,
+    var(--brass) border-box;
+  color: #4a2c10; text-shadow: 0 1px 0 rgba(255,250,225,0.6);
+}
+.resume-btns .retro-btn:not(.accent)::before { background: radial-gradient(circle at 40% 35%, #b08a5a 0%, #6b4317 60%, #3b2409 100%); box-shadow: 0 0 0 1.5px #3b2409; }
+#begin-btn:hover, .resume-btns .retro-btn:hover { filter: brightness(1.13); }
+#begin-btn:active, .resume-btns .retro-btn:active { transform: translateY(2px); box-shadow: 0 0 0 1px #1d1105, 0 1px 2px rgba(0,0,0,0.8), inset 0 2px 5px rgba(0,0,0,0.55); }
+#begin-btn:focus-visible, .resume-btns .retro-btn:focus-visible { outline: 2px solid #ffe9b8; outline-offset: 2px; }

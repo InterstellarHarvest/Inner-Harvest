@@ -213,6 +213,7 @@
     // Always at hand while you're free to act, as in SSS and HHH; long talks scroll above them.
     actionArea.style.display = name === 'INVESTIGATING' || name === 'DIALOGUE' ? 'block' : 'none';
     titleScreen.classList.toggle('hidden', name !== 'TITLE');
+    if (name !== 'TITLE') LADYBUG.stop();
     victoryScreen.classList.toggle('hidden', name !== 'VICTORY');
     mapView.classList.toggle('hidden', name !== 'MAP');
     areaInfo.classList.toggle('hidden', name !== 'MAP');
@@ -1630,7 +1631,8 @@
 
   function showTitle() {
     setScreen('TITLE');
-    FX.startBackdrop($('title-backdrop'));
+    FX.stopBackdrop();                         // the painted room covers it
+    LADYBUG.start();
     nameInput.value = '';
     nameInput.placeholder = savedName() || META.defaultPlayerName;
     titleIcon.classList.toggle('dev', devMode);
@@ -1638,8 +1640,8 @@
     if (hasProgress(saved)) showResumePrompt(saved);
   }
 
-  // The opening poster, once per page load. Any key or click fades it out, and only then
-  // does the title appear, with the resume question if there is a save.
+  // The opening poster, once per page load. Any key or click fades it out into the painted room, and only then
+  // does the menu appear on the machine, with the resume question if there is a save.
   function showPoster() {
     const poster = $('poster'), img = $('poster-img');
     let leaving = false;
@@ -1648,7 +1650,7 @@
     titleScreen.classList.add('postered');
     function finish() {
       window.removeEventListener('keydown', onKey, true);
-      titleScreen.classList.remove('postered');
+      titleScreen.classList.remove('postered', 'arriving');
       poster.classList.remove('leaving');
       if (screen === 'TITLE') showTitle();     // not if IH.jumpToCase has started a case meanwhile
     }
@@ -1656,6 +1658,8 @@
       if (leaving) return;
       leaving = true;
       poster.classList.add('leaving');
+      titleScreen.classList.add('arriving');   // the room fades in as the poster fades out
+      LADYBUG.start();
       setTimeout(finish, 600);
     }
     function onKey(e) {
@@ -1694,11 +1698,12 @@
   function showResumePrompt(saved) {
     // Finished means Resume leads to a final screen. That includes the false one, so nothing hints at the hidden case.
     const next = CASES[caseIndex(saved.caseId) + 1], over = saved.completed.includes(saved.caseId) && (!next || next.hidden);
-    resumePrompt.innerHTML = '<div class="resume-panel"><h2>' + (over ? 'Case Closed' : 'Case In Progress') + '</h2>' +
-      '<p><b>' + escHtml(saved.playerName) + '</b> — ' + escHtml(caseTag(saved.caseId)) + '</p>' +
-      '<p>Score: ' + saved.totalScore + '</p>' +
-      '<div class="resume-btns"><button class="retro-btn accent" data-act="resume">Resume</button>' +
-      '<button class="retro-btn" data-act="start-over">Start Over</button></div></div>';
+    // Laid over the machine's two panels, in place of the name box and the notice (css/style.css).
+    resumePrompt.innerHTML = '<div class="resume-btns"><button class="retro-btn accent" data-act="resume">Resume</button>' +
+      '<button class="retro-btn" data-act="start-over">Start Over</button></div>' +
+      '<div class="resume-panel"><h2>' + (over ? 'Case Closed' : 'Case In Progress') + '</h2>' +
+      '<p><b>' + escHtml(saved.playerName) + '</b></p>' +
+      '<p>' + escHtml(caseTag(saved.caseId)) + ' · Score: ' + saved.totalScore + '</p></div>';
     resumePrompt.classList.remove('hidden');
   }
 

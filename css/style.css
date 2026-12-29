@@ -765,12 +765,8 @@ body {
 }
 #title-screen {
   background: var(--panel-dark);
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 22px;
 }
-/* Opening poster, shown once per page load. See showPoster in js/engine.js. */
+/* Its menu is in css/menu.css. Opening poster, shown once per page load. See showPoster in js/engine.js. */
 #poster {
   position: absolute; inset: 0; z-index: 2;
   display: none; flex-direction: column; align-items: center; justify-content: center;
@@ -779,7 +775,7 @@ body {
   transition: opacity 0.6s ease;
 }
 #title-screen.postered > #poster { display: flex; }
-#title-screen.postered > :not(#poster, .backdrop) { visibility: hidden; }
+#title-screen.postered > :not(#poster, .backdrop, #title-room) { visibility: hidden; }
 #poster.leaving { opacity: 0; }
 #poster-img {
   width: 432px; height: 576px;
@@ -795,58 +791,6 @@ body {
   animation: poster-pulse 2s infinite ease-in-out;
 }
 @keyframes poster-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
-#title-icon {
-  width: 84px; height: 86px;
-  image-rendering: pixelated;
-  z-index: 1;
-  filter: drop-shadow(0 0 14px rgba(var(--accent-rgb),0.55));
-  cursor: default;
-}
-#title-logo {
-  font-family: 'Press Start 2P', cursive;
-  font-size: 30px;
-  line-height: 1.45;
-  color: var(--accent);
-  letter-spacing: 5px;
-  text-transform: uppercase;
-  text-align: center;
-  text-shadow: 0 0 16px rgba(var(--accent-rgb),0.55), 0 0 42px rgba(var(--accent-rgb),0.25);
-  z-index: 1;
-}
-#title-logo .word { display: block; }
-.title-input-wrap {
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-.title-label {
-  font-family: 'Press Start 2P', cursive;
-  font-size: 8px;
-  color: #98a8b8;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-}
-#name-input {
-  background: rgba(8,20,22,0.8);
-  border: 3px solid #333;
-  border-color: #222 #444 #444 #222;
-  color: var(--accent);
-  font-family: 'VT323', monospace;
-  font-size: 24px;
-  letter-spacing: 2px;
-  text-align: center;
-  padding: 8px 16px;
-  width: 280px;
-  outline: none;
-}
-#name-input:focus {
-  border-color: rgba(var(--accent-rgb),0.55);
-  box-shadow: 0 0 10px rgba(var(--accent-rgb),0.2);
-}
-#name-input::placeholder { color: var(--accent-dim); }
-#begin-btn { position: relative; z-index: 1; }
 #victory-screen {
   background: radial-gradient(ellipse at center, var(--panel) 0%, var(--panel-dark) 70%);
   flex-direction: column;
@@ -869,39 +813,6 @@ body {
   text-shadow: 0 0 10px rgba(var(--info-rgb),0.5);
   text-transform: uppercase;
   z-index: 1;
-}
-#resume-prompt {
-  background: rgba(0,0,0,0.85);
-  flex-direction: column;
-  gap: 16px;
-}
-.resume-panel {
-  background: linear-gradient(180deg, var(--panel) 0%, var(--panel-dark) 100%);
-  border: 4px solid;
-  border-color: #444 #222 #222 #444;
-  box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 4px 16px rgba(0,0,0,0.6);
-  padding: 24px 30px;
-  text-align: center;
-  z-index: 1;
-}
-.resume-panel h2 {
-  font-family: 'Press Start 2P', cursive;
-  font-size: 10px;
-  color: var(--info);
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  margin-bottom: 16px;
-  text-shadow: 0 0 8px rgba(var(--info-rgb),0.4);
-}
-.resume-panel p {
-  font-size: 22px;
-  color: #b0b8c8;
-  margin-bottom: 16px;
-}
-.resume-btns {
-  display: flex;
-  gap: 14px;
-  justify-content: center;
 }
 
 /* ── Case menu ── */
@@ -1176,9 +1087,6 @@ body {
 .scene-spot.not-yet span { color: #a8a184; }
 .backdrop { position: absolute; inset: 0; pointer-events: none; }
 .overlay > :not(.backdrop) { position: relative; z-index: 1; }
-.resume-panel b { color: var(--accent); font-weight: normal; }
-#name-input.invalid { border-color: #ff4444; }
-#title-icon.dev { filter: hue-rotate(180deg) drop-shadow(0 0 14px rgba(var(--accent-rgb),0.55)); }
 
 /* Buttons that look like text or list rows */
 .back-link, .dialogue-option, #menu-case, #game-logo { font-family: 'VT323', monospace; text-align: left; }
