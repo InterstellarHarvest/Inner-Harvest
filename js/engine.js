@@ -1629,10 +1629,29 @@
       Object.values(s.caseState.nodesVisited).some(v => v.length > 0));
   }
 
+  // The lamp comes on, then the machine's panels. The class goes again afterwards, so nothing replays by itself.
+  let wakeTimer = null;
+  function wakeMenu() {
+    clearTimeout(wakeTimer);
+    titleScreen.classList.remove('waking');
+    void titleScreen.offsetWidth;              // so it starts from the beginning if it was still playing
+    titleScreen.classList.add('waking');
+    wakeTimer = setTimeout(() => titleScreen.classList.remove('waking'), 2100);
+  }
+  // A click meanwhile only ends the animation; it doesn't also press what is under it.
+  window.addEventListener('click', e => {
+    if (screen !== 'TITLE' || !titleScreen.classList.contains('waking')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    clearTimeout(wakeTimer);
+    titleScreen.classList.remove('waking');
+  }, true);
+
   function showTitle() {
     setScreen('TITLE');
     FX.stopBackdrop();                         // the painted room covers it
     LADYBUG.start();
+    wakeMenu();
     nameInput.value = '';
     nameInput.placeholder = savedName() || META.defaultPlayerName;
     titleIcon.classList.toggle('dev', devMode);
