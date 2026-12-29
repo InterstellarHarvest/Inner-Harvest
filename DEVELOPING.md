@@ -12,6 +12,7 @@ published to [the public game](https://interstellarharvest.github.io/Inner-Harve
 | `data/cases.js` | Cases, ranks, tips and other wording. The comments list every setting a case can use. |
 | `data/manners.js` | Rudeness: each character's comebacks, what they say when annoyed or not talking, and the apology. Every character needs an entry. |
 | `js/engine.js` | Game rules, dialogue, saving and screens |
+| `js/saves.js` | Save snapshots, conflict detection, backup and storage warnings |
 | `js/effects.js` | Placeholder scenes, travel and shrinking animations, the scale strip, and scene effects such as glow and water |
 | `data/live.js` | What moves in each picture |
 | `js/live.js` | The moving effects themselves: lamps, bubbles, swaying crops, drips, steam and so on |
@@ -91,3 +92,40 @@ that drive plays before the epilogue, for a case that ends back at the Bureau.
   and click the title icon (the leaf badge over the title) 10 times within a few seconds. The badge then glows and
   the small panel shows a key for every case. Click the badge once more to turn it off.
 - Clicking the ladybug on the title menu shows the credits (`#title-credits` in `index.html`).
+
+## Saves and tool results
+
+The game reads unversioned saves and writes version 1. Each successful write
+checks the previously loaded snapshot and increments its revision. A stale tab
+pauses writes until a reload. The previous valid snapshot is kept in
+`inner_harvest_save_backup` when storage permits. Developer mode uses the
+separate `inner_harvest_dev_save` slot and best score. Only developer mode
+exposes `IH.jumpToCase(id)`.
+
+A tool with clues gets its checkmark when all its clues have been found.
+A tool without clues gets it on a result with an effect. Set `resultStep` on
+that source when only one specific step counts, such as tagging sugar.
+
+## Regression tests
+
+From the repository root, run the rules suite with Node.js and the browser
+suite with Python 3.10 or later in a virtual environment.
+
+```sh
+node tests/rules.js
+python -m pip install playwright
+python -m playwright install chromium firefox webkit
+python tests/run.py
+```
+
+The browser suite serves a temporary loopback site with fresh browser profiles.
+It never reads a player's saves. Pass browser names to select engines, for
+example `python tests/run.py firefox`. Set `IH_TEST=storage,keyboard` to run
+only those checks. Other groups are `portrait`, `transitions` and `campaign`.
+The runner also accepts local browser paths in `IH_CHROMIUM`, `IH_FIREFOX`
+and `IH_WEBKIT` for compatible Playwright builds.
+
+The campaign shortens cinematic timers and uses the controls to collect all
+clues and check both score screens. The transitions test keeps normal motion
+and deliberately fails the poster and training picture requests. Network
+errors for these two assets are expected in that test.
