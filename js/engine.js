@@ -64,6 +64,8 @@
       slots: [],                // clue id in each gap of the diagnosis board
       slotsLocked: [],          // gaps already answered correctly
       slotsMissed: [],          // gaps answered wrong at least once; each costs points only once
+      causeFound: false,        // the diagnosis is right, and the cure is still to be chosen (only cases with a `cure`)
+      cureSlots: [], cureLocked: [], cureMissed: [],   // the same three lists for the cure
       diagnosed: false
     };
   }
@@ -173,6 +175,9 @@
     CASE = buildCase(data);
     STATE.caseId = id;
     STATE.caseState = o.resume ? Object.assign(defaultCaseState(), STATE.caseState) : defaultCaseState();
+    // A save from before a case's gaps changed may hold cards that no longer fit.
+    const kept = STATE.caseState, gaps = CASE.chain.slots;
+    if (!kept.diagnosed && kept.slotsLocked.some(i => !gaps[i] || !gaps[i].accept.includes(kept.slots[i]))) Object.assign(kept, { slots: [], slotsLocked: [], slotsMissed: [] });
     if (!o.resume) STATE.caseState.tools = (CASE.startTools || []).slice();
     if (!o.resume || !locationById(STATE.currentLocation)) STATE.currentLocation = CASE.locations[0].id;
     const cs = STATE.caseState;
@@ -931,8 +936,9 @@
     drawSheets(actionGrid);
     // Same three looks as the way in: dimmed until there are enough cards to fill the gaps, gold once
     // every clue is found. Dimmed, it still opens the board.
+    diagnoseBtn.textContent = curing() ? 'Choose the cure' : 'Build the diagnosis';
     diagnoseBtn.classList.toggle('not-yet', STATE.caseState.cluesFound.length < CASE.chain.slots.length);
-    diagnoseBtn.classList.toggle('ready', allRequiredFound() && !cluesLeft());
+    diagnoseBtn.classList.toggle('ready', curing() || (allRequiredFound() && !cluesLeft()));
   }
 
   let hintTimer = null;
@@ -966,7 +972,7 @@
     // Once the diagnosis board is open, the player stays where they are.
     if (!canAct() || id === STATE.currentLocation) return;
     const loc = locationById(id);
-    if (stayInside(loc)) { dotSays('You’re staying small until we know what’s wrong. Build the diagnosis and I’ll bring you back up.'); return; }
+    if (stayInside(loc)) { dotSays(curing() ? 'We know what’s wrong. Choose the cure and I’ll bring you back up.' : 'You’re staying small until we know what’s wrong. Build the diagnosis and I’ll bring you back up.'); return; }
     if (!meetsRequirements(loc.requires)) { dotSays(loc.lockHint || 'You need to find out more before this opens.'); return; }
     beforeLeaving(() => {
       const from = currentLocation();
@@ -1133,13 +1139,13 @@
   const clueHtml = clue => escHtml(clue.text) +
     (clue.extra && meetsRequirements(clue.extra.requires) ? '<span class="field-note-extra">' + escHtml(clue.extra.text) + '</span>' : '');
 
-  // One hint per case, matched to how much the player has found.
+  // One hint per case, matched to how much the player has found, and one more for choosing the cure.
   function callForHint() {
     const cs = STATE.caseState;
     if (cs.hintUsed) return;
     const need = CASE.requiredClues.length, have = CASE.requiredClues.filter(id => cs.cluesFound.includes(id)).length;
     cs.hintUsed = true;
-    cs.hintText = have >= need ? CASE.hints.full : have >= Math.ceil(need / 2) ? CASE.hints.mid : CASE.hints.low;
+    cs.hintText = curing() ? CASE.cure.hint : have >= need ? CASE.hints.full : have >= Math.ceil(need / 2) ? CASE.hints.mid : CASE.hints.low;
     saveState();
     leavePanel();
     const who = META.handler.who;
@@ -1160,29 +1166,44 @@
     beforeLeaving(() => { boardReply = null; showBoard(); Teach.request(META.teaches.board); });
   }
 
+  // Some cases have a second board once the diagnosis is right: choosing the cure. It works the same way, with
+  // treatments in place of clues. Everything below asks boardNow() which of the two is up.
+  const curing = () => !!CASE.cure && STATE.caseState.causeFound;
+  function boardNow() {
+    const cs = STATE.caseState;
+    return curing() ? { part: CASE.cure, cards: CASE.cure.cards, placed: cs.cureSlots, locked: cs.cureLocked, missed: cs.cureMissed } :
+      { part: CASE.chain, cards: cs.cluesFound.map(id => CASE.clueById[id]).filter(Boolean), placed: cs.slots, locked: cs.slotsLocked, missed: cs.slotsMissed };
+  }
+  const cardById = id => curing() ? CASE.cure.cards.find(c => c.id === id) : CASE.clueById[id];
+
   function showBoard() {
     if (screen !== 'DIAGNOSING') { leavePanel(); setScreen('DIAGNOSING'); }
-    const cs = STATE.caseState, chain = CASE.chain, scroll = infoArea.querySelector('.clue-card') ? infoArea.scrollTop : 0;
+    const cs = STATE.caseState, b = boardNow(), cure = curing(), scroll = infoArea.querySelector('.clue-card') ? infoArea.scrollTop : 0;
     board.classList.toggle('placing', !!pickedCard);
-    $('board-slots').innerHTML = chain.slots.map((s, i) => {
-      const id = cs.slots[i], locked = cs.slotsLocked.includes(i);
-      return '<div class="slot-label">' + escHtml(s.label) + '</div>' +
-        '<button class="slot' + (locked ? ' locked' : id ? ' filled' : '') + '" data-act="slot" data-arg="' + i + '"' + (id && !locked ? ' data-card="' + escHtml(id) + '"' : '') + '>' +
-        (id ? (locked ? '✓ ' : '') + escHtml(CASE.clueById[id].text) : 'Put a clue card here') + '</button>';
-    }).join('<div class="slot-arrow">▼</div>');
+    board.classList.toggle('board-cure', cure);
+    board.classList.toggle('board-four', b.part.slots.length > 3);
+    // While choosing the cure, the finished diagnosis stays in view.
+    $('board-slots').innerHTML = (cure ? '<div class="slot-label">Your diagnosis</div><div class="board-solved">' + cs.slots.map(id => '<p>✓ ' + escHtml(CASE.clueById[id].text) + '</p>').join('') + '</div>' : '') +
+      b.part.slots.map((s, i) => {
+        const id = b.placed[i], locked = b.locked.includes(i);
+        return '<div class="slot-label">' + escHtml(s.label) + '</div>' +
+          '<button class="slot' + (locked ? ' locked' : id ? ' filled' : '') + '" data-act="slot" data-arg="' + i + '"' + (id && !locked ? ' data-card="' + escHtml(id) + '"' : '') + '>' +
+          (id ? (locked ? '✓ ' : '') + escHtml(cardById(id).text) : cure ? 'Put a treatment here' : 'Put a clue card here') + '</button>';
+      }).join('<div class="slot-arrow">▼</div>');
     const wrong = boardReply && boardReply.wrong;
-    $('board-dot').className = wrong ? 'wrong' : '';
-    $('board-dot').innerHTML = portraitHtml(ownerOf(META.handler.who, {})) + '<p>' + escHtml(boardReply ? boardReply.text : chain.intro) +
-      (wrong ? ' <span class="score-penalty' + (boardReply.lost ? '' : ' none') + '">' + (boardReply.lost ? '−' + boardReply.lost + ' points' : 'No more points lost') + '</span>' : '') + '</p>';
+    $('board-dot').className = wrong ? 'wrong' : boardReply && boardReply.right ? 'right' : '';
+    const cost = !wrong ? '' : cure ? (boardReply.lost ? 'No bonus for that one' : '') : boardReply.lost ? '−' + boardReply.lost + ' points' : 'No more points lost';
+    $('board-dot').innerHTML = portraitHtml(ownerOf(META.handler.who, {})) + '<p>' + escHtml(boardReply ? boardReply.text : b.part.intro) +
+      (cost ? ' <span class="score-penalty' + (boardReply.lost && !cure ? '' : ' none') + '">' + cost + '</span>' : '') + '</p>';
     drawSheets($('board-dot'));
 
-    const missing = CASE.requiredClues.filter(id => !cs.cluesFound.includes(id)), full = chain.slots.every((s, i) => cs.slots[i]);
+    const missing = cure ? [] : CASE.requiredClues.filter(id => !cs.cluesFound.includes(id)), full = b.part.slots.every((s, i) => b.placed[i]);
     renderInfo('<button class="back-link" data-act="notes">← ' + FIELD_NOTES_ICON + ' Field Notes</button>' +
-      '<div class="info-header cyan">Clue cards</div>' +
-      cs.cluesFound.filter(id => CASE.clueById[id] && !cs.slots.includes(id)).map(id =>
-        '<button class="clue-card' + (pickedCard === id ? ' picked' : '') + '" data-act="card" data-arg="' + escHtml(id) + '" data-card="' + escHtml(id) + '">' + clueHtml(CASE.clueById[id]) + '</button>').join('') +
+      '<div class="info-header cyan">' + (cure ? 'Treatments' : 'Clue cards') + '</div>' +
+      b.cards.filter(c => !b.placed.includes(c.id)).map(c =>
+        '<button class="clue-card' + (pickedCard === c.id ? ' picked' : '') + '" data-act="card" data-arg="' + escHtml(c.id) + '" data-card="' + escHtml(c.id) + '">' + (cure ? escHtml(c.text) : clueHtml(c)) + '</button>').join('') +
       missing.map(id => '<button class="clue-card unknown" data-act="unknown" data-arg="' + escHtml(id) + '"><b>?</b>Not found yet</button>').join('') +
-      '<div class="board-foot"><span class="board-need">' + (full ? '' : 'Fill all three gaps') + '</span>' +
+      '<div class="board-foot"><span class="board-need">' + (full ? '' : 'Fill ' + ['', 'the', 'both', 'all three', 'all four'][b.part.slots.length] + ' gaps') + '</span>' +
       '<button id="submit-btn" class="retro-btn accent' + (!full ? ' disabled" disabled' : '"') + ' data-act="submit">Submit</button></div>');
     infoArea.classList.remove('fade-in');
     infoArea.scrollTop = scroll;
@@ -1190,11 +1211,11 @@
 
   function pickCard(id) { pickedCard = pickedCard === id ? null : id; showBoard(); }
   function placeCard(id, i) {
-    const cs = STATE.caseState;
-    if (cs.slotsLocked.includes(i)) return;
-    const from = cs.slots.indexOf(id);
-    if (from >= 0) cs.slots[from] = null;
-    cs.slots[i] = id;
+    const b = boardNow();
+    if (b.locked.includes(i)) return;
+    const from = b.placed.indexOf(id);
+    if (from >= 0) b.placed[from] = null;
+    b.placed[i] = id;
     pickedCard = null;
     saveState();
     showBoard();
@@ -1202,11 +1223,12 @@
   function clickSlot(arg) {
     const i = +arg;
     if (pickedCard) placeCard(pickedCard, i);
-    else if (STATE.caseState.slots[i]) removeCard(i);
+    else if (boardNow().placed[i]) removeCard(i);
   }
   function removeCard(i) {
-    if (STATE.caseState.slotsLocked.includes(i)) return;
-    STATE.caseState.slots[i] = null;
+    const b = boardNow();
+    if (b.locked.includes(i)) return;
+    b.placed[i] = null;
     saveState();
     showBoard();
   }
@@ -1216,31 +1238,42 @@
   }
 
   const MISS_COST = 20;         // points lost the first time a gap is wrong
+  const CURE_POINTS = 15;       // points for each gap of the cure that is right first time
 
   // A reply to a wrong card is one line, or a list where the first entry whose `requires` pass is used,
   // so Dot only points at evidence the player has already seen.
   const replyText = reply => Array.isArray(reply) ? reply.find(r => !r.requires || meetsRequirements(r.requires)).text : reply;
 
-  function submitDiagnosis() {
-    const cs = STATE.caseState, slots = CASE.chain.slots;
-    if (!slots.every((s, i) => cs.slots[i])) return;
-    const bad = slots.map((s, i) => i).filter(i => !slots[i].accept.includes(cs.slots[i]));
-    if (!bad.length) { solveCase(); return; }
-    // Dot answers the first wrong card that has its own reply, then a right set in the wrong order.
-    const own = bad.find(i => (slots[i].wrong || {})[cs.slots[i]]);
-    const allBelong = slots.every(s => s.accept.some(id => cs.slots.includes(id)));
-    const newlyMissed = bad.filter(i => !cs.slotsMissed.includes(i));
-    cs.slotsMissed.push(...newlyMissed);
-    boardReply = { wrong: true, lost: newlyMissed.length * MISS_COST, text: own !== undefined ? replyText(slots[own].wrong[cs.slots[own]]) : allBelong ? CASE.chain.wrongOrder : slots[bad[0]].otherwise };
-    cs.wrongGuesses++;
-    slots.forEach((s, i) => {
-      if (bad.includes(i)) cs.slots[i] = null;
-      else if (!cs.slotsLocked.includes(i)) cs.slotsLocked.push(i);
-    });
+  function submitBoard() {
+    const b = boardNow(), slots = b.part.slots;
+    if (!slots.every((s, i) => b.placed[i])) return;
+    const bad = slots.map((s, i) => i).filter(i => !slots[i].accept.includes(b.placed[i]));
+    slots.forEach((s, i) => { if (!bad.includes(i) && !b.locked.includes(i)) b.locked.push(i); });
     pickedCard = null;
+    if (!bad.length) {
+      if (CASE.cure && !curing()) startCure(); else solveCase();
+      return;
+    }
+    // Dot answers the first wrong card that has its own reply, then a right set in the wrong order.
+    const own = bad.find(i => (slots[i].wrong || {})[b.placed[i]]);
+    const allBelong = slots.every(s => s.accept.some(id => b.placed.includes(id)));
+    const newlyMissed = bad.filter(i => !b.missed.includes(i));
+    b.missed.push(...newlyMissed);
+    boardReply = { wrong: true, lost: newlyMissed.length * MISS_COST, text: allBelong && curing() ? b.part.wrongOrder : own !== undefined ? replyText(slots[own].wrong[b.placed[own]]) : allBelong ? b.part.wrongOrder : slots[bad[0]].otherwise };
+    STATE.caseState.wrongGuesses++;
+    bad.forEach(i => { b.placed[i] = null; });
     saveState();
     showBoard();
     shake();
+  }
+  // The diagnosis is right. Dot can be called once more, for the cure.
+  function startCure() {
+    Object.assign(STATE.caseState, { causeFound: true, hintUsed: false, hintText: '' });
+    boardReply = { right: true, text: CASE.cure.intro };
+    saveState();
+    updateActionButtons();
+    showBoard();
+    Teach.request(META.teaches.cure);
   }
 
   // Dragging. A press that doesn't move is an ordinary click.
@@ -1271,7 +1304,7 @@
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
       drag.ghost = document.createElement('div');
       drag.ghost.className = 'clue-card drag-ghost';
-      drag.ghost.textContent = CASE.clueById[drag.id].text;
+      drag.ghost.textContent = cardById(drag.id).text;
       game.appendChild(drag.ghost);
       drag.el.classList.add('dragging');
     }
@@ -1294,7 +1327,7 @@
   const CLUE_POINTS = 25, EXTRA_POINTS = 5, CALM_POINTS = 10;
   // Each line of the score as [what for, points], shown on the solved screen.
   function scoreLines() {
-    const cs = STATE.caseState, missed = cs.slotsMissed.length;
+    const cs = STATE.caseState, missed = cs.slotsMissed.length, cured = cs.cureLocked.filter(i => !cs.cureMissed.includes(i)).length;
     const found = list => list.filter(c => cs.cluesFound.includes(c.id)).length;
     const needed = CASE.clues.filter(c => !c.bonus), extras = CASE.clues.filter(c => c.bonus);
     const people = Object.keys(CASE.sources).filter(k => CASE.sources[k].type === 'conversation');
@@ -1303,12 +1336,13 @@
     return [
       ['Case solved', 100],
       missed && ['Gaps you got wrong: ' + missed, -missed * MISS_COST],
+      CASE.cure && ['Cure, right first time: ' + cured + ' of ' + CASE.cure.slots.length, cured * CURE_POINTS],
       ['Main clues: ' + found(needed) + ' of ' + needed.length, found(needed) === needed.length ? CLUE_POINTS : 0],
       extras.length && ['Extra clues: ' + found(extras) + ' of ' + extras.length, found(extras) * EXTRA_POINTS],
       thrownOut ? ['Somebody stopped talking to you', 0] : [calm ? 'Nobody left annoyed' : 'Somebody left annoyed', calm ? CALM_POINTS : 0],
     ].filter(Boolean);
   }
-  const bestPossible = c => 100 + CLUE_POINTS + CALM_POINTS + EXTRA_POINTS * c.clues.filter(x => x.bonus).length;
+  const bestPossible = c => 100 + CLUE_POINTS + CALM_POINTS + (c.cure ? CURE_POINTS * c.cure.slots.length : 0) + EXTRA_POINTS * c.clues.filter(x => x.bonus).length;
   const caseScore = () => scoreLines().reduce((sum, line) => sum + line[1], 0);
 
   function solveCase() {
@@ -1760,7 +1794,7 @@
     'notes': () => { if (!moving) showFieldNotes(); }, 'source': enterSource, 'end-talk': endDialogue,
     'goto': choose, 'hint': callForHint, 'hide-hint': hideHint,
     'map': toggleMap, 'area': pickArea, 'location': goToLocation, 'enter': enterPlant, 'tool': useTool,
-    'diagnose': clickDiagnose, 'card': pickCard, 'slot': clickSlot, 'unknown': askAboutUnknown, 'submit': submitDiagnosis,
+    'diagnose': clickDiagnose, 'card': pickCard, 'slot': clickSlot, 'unknown': askAboutUnknown, 'submit': submitBoard,
     'place': openPlace, 'place-close': closePlace, 'complete': finishCase, 'next': goToNextCase,
     'menu': () => caseMenuOpen() ? closeCaseMenu() : openCaseMenu(), 'jump': jumpToCase,
     'help': openHelp, 'help-close': closeHelp, 'help-tab': showHelpTab, 'teach-got': Teach.dismiss,
