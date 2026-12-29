@@ -34,7 +34,7 @@ Every case is a real puzzle in plant biology.
 Your suit translates what living cells are saying. This is a leaf pore. It takes the job seriously.
 
 <p align="center">
-  <img src="docs/readme/garda.gif" width="720" alt="Garda, a leaf pore guard cell, speaks in leaf-shaped letters that translate into: Pore's closed. No water in, no water out. I don't make the rules. I AM the rules.">
+  <img src="docs/readme/garda.gif" width="720" alt="Garda, a leaf pore guard cell, speaks in leaf-shaped letters that translate into: Pore's closed. No air in, no water out. I don't make the rules. I AM the rules.">
 </p>
 
 ### Build the diagnosis. Defend it to Dot.

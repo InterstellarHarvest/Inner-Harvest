@@ -219,7 +219,7 @@ const IH_DATA = {
       board:     { target: '#board-slots', note: '<b>Drag</b> clue cards into the gaps, or tap a card and then tap a gap. A <b>?</b> is a clue you haven\u2019t found. You can submit as soon as every gap is full.' },
       cure:      { target: '#board-slots', note: 'This case needs a <b>cure</b>, too. Put a treatment in each gap. Your clues can tell you which ones will work, and your <b>Field Notes</b> are still open. Right first time earns a bonus. A wrong try costs nothing else.' },
     },
-    ending: { title: 'Lettuce Rejoice', note: 'Five cases, five cures. The Bureau has run out of plants.' },
+    ending: { title: 'Lettuce Rejoice', note: 'Five cases, all closed. The Bureau has run out of plants.' },
     caseCount: 5,                          // numbered cases planned, for "Case 1 of 5"
     laterStops: [],          // map stops of cases not written yet; take one out when its case is added
   },
@@ -355,7 +355,7 @@ const IH_DATA = {
       id: 'prologue',
       tag: 'Prologue',
       name: 'The Office Plant',
-      stop: { place: 'The Bureau', after: 'Gerald is growing new roots. One person waters him. It is not the Director.' },
+      stop: { place: 'The Bureau', after: '“Gerald” is growing new roots. One person waters him. It is not the Director.' },
       ranksUp: false,
       intro: 'orientation', ending: 'ending', epilogue: 'phone',
       beforeEnding: { cutscene: 'missed_can', unlessFlag: 'heard_we' },   // for a player who solves it without talking to the root cell
@@ -398,7 +398,7 @@ const IH_DATA = {
             ring:    { text: [['dot', 'Nobody knows.\nWe’ve been photocopying that one for nine years.']], options: [{ label: 'What happened to the last trainee?', goto: 'trainee' }, { label: 'Sign it.', goto: 'sign' }] },
             trainee: { text: [['dot', 'Fine now.']], options: [{ label: 'What’s under the coffee ring?', goto: 'ring' }, { label: 'Sign it.', goto: 'sign' }] },
             sign:    { text: [['dot', 'Good. Most people read it first.\nSlows everything down.']], next: 'dot', exitLabel: 'And you are?' },
-            dot:     { text: [['dot', 'I’m Dot. I run the machine. You go in, I stay out here and keep an eye on you.\nUsually the left one.\nYour first patient’s in the lobby.']], exitLabel: 'Go to the lobby.' },
+            dot:     { text: [['dot', 'I’m Dot.\nI run the machine.\nYou go in, I stay out here and keep an eye on you.\nUsually the left one.\nYour first patient’s in the lobby.']], exitLabel: 'Go to the lobby.' },
           },
         },
         dock: {
@@ -412,7 +412,7 @@ const IH_DATA = {
               next: 'pallet', exitLabel: 'Walk up to the machine.',
             },
             pallet: {
-              text: [['dot', 'Stand on the pallet. Between the crates. Elbows in.']],
+              text: [['dot', 'Stand on the pallet.\nBetween the crates.\nElbows in.']],
               options: [
                 { label: 'Is there a setting for people?', goto: 'people' },
                 { label: 'How long does it last?', goto: 'long' },
@@ -452,8 +452,8 @@ const IH_DATA = {
           nodes: {
             start: {
               text: [['', 'You stop at a forest of pale threads. Fine root hairs stretch into the soil, and every gap between the grains is full of still water. Some root tips are brown.'],
-                     ['dot', 'You’re at the root hairs. That’s the drinking end. There’s a map on your left now, if you’d like to know where you are. I always do.'],
-                     ['dot', 'And that’s the Gas sniffer. Big button. Point it at a gap in the soil. It tells you what’s in the air, if there is any.']],
+                     ['dot', 'You’re at the root hairs.\nThat’s the drinking end.\nThere’s a map on your left now, if you’d like to know where you are.\nI always do.'],
+                     ['dot', 'And that’s the Gas sniffer.\nBig button.\nPoint it at a gap in the soil.\nIt tells you what’s in the air, if there is any.']],
               givesTool: 'sniffer', exitLabel: 'Look around.',
             },
           },
@@ -552,10 +552,10 @@ const IH_DATA = {
             len: {
               type: 'conversation', who: 'len', label: 'Talk to Len', temper: 'patient',
               nodes: {
-                again: { text: 'Any news? I’ve been watching him. He hasn’t moved.' },
+                again: { text: 'Any news?\nI’ve been watching him.\nHe hasn’t moved.' },
                 done:  { text: 'That’s all I’ve got, doctor. I’ll just stand here and worry.' },
                 start: {
-                  text: 'You’re the new doctor! Please help him. I do everything I can. I water him every Monday, and when he droops I give him a little extra.',
+                  text: 'You’re the new doctor!\nPlease help him.\nI do everything I can.\nI water him every Monday, and when he droops I give him a little extra.',
                   options: [
                     { label: 'Does anyone else water him?', goto: 'anyone' },
                     { label: 'Have you thought about watering him less?', goto: 'less' },
@@ -570,10 +570,10 @@ const IH_DATA = {
             halloway: {
               type: 'conversation', who: 'halloway', label: 'Talk to Halloway', temper: 'patient',
               nodes: {
-                again: { text: 'Back already? Splendid. Ask me anything.' },
+                again: { text: 'Back already?\nSplendid.\nAsk me anything.' },
                 done:  { text: 'That’s everything I know about plants.\nIt’s quite a lot, considering.' },
                 start: {
-                  text: 'Dr. {name}! Welcome to the finest plant interior agency on Earth.\nThere may be only one.\nWe’ve stopped checking.',
+                  text: 'Dr. {name}!\nWelcome to the finest plant interior agency on Earth.\nThere may be only one.\nWe’ve stopped checking.',
                   options: [
                     { label: 'What happened to Gerald?', goto: 'gerald' },
                     { label: 'How does the shrinking machine work?', goto: 'machine' },
@@ -581,7 +581,7 @@ const IH_DATA = {
                   ],
                 },
                 gerald:  { text: 'A mystery.\nI water him myself, every Wednesday. Leadership is about the small things.' },
-                machine: { text: [['halloway', 'Beautifully! We built it to mail cabbages. Shrink a truckload, post it in an envelope.\nRevolutionary.'],
+                machine: { text: [['halloway', 'Beautifully!\nWe built it to mail cabbages.\nShrink a truckload, post it in an envelope.\nRevolutionary.'],
                                   ['dot', 'Then they grew back.\nIn the envelopes.'],
                                   ['halloway', 'We learned a great deal about envelopes.']] },
                 translator: { text: [['halloway', 'Our proudest invention.'], ['dot', 'We found it in a field.'], ['halloway', 'Our proudest finding.']] },
@@ -609,7 +609,7 @@ const IH_DATA = {
                   ],
                 },
                 wrong: { text: 'I can’t breathe.', follow: [{ label: 'Roots need to breathe?', goto: 'air' }] },
-                air:   { text: 'Of course I do. I need air to make energy, and I need energy to work. The water never drains long enough for the air to come back.', revealsClue: 'roots_weak' },
+                air:   { text: 'Of course I do.\nI need air to make energy, and I need energy to work.\nThe water never drains long enough for the air to come back.', revealsClue: 'roots_weak' },
                 drink: { text: 'Have you ever tried to drink while holding your breath for a month?', follow: [{ label: 'Why are you holding your breath?', goto: 'air' }] },
                 long: {
                   text: [['root_cell', 'Since the fourth can.\nWe remember the fourth can.'],
@@ -653,7 +653,7 @@ const IH_DATA = {
                 },
                 thirsty: { text: 'I’m empty.\nI used to be round.', follow: [{ label: 'What happened to your water?', goto: 'water' }] },
                 water:   { text: 'It used to come up all day long. Hardly any comes up now, so I’ve gone limp.', revealsClue: 'leaf_limp' },
-                light:   { text: 'The lamp? It’s gloomy, but I’ve lived with it for years. Light was never the trouble.' },
+                light:   { text: 'The lamp?\nIt’s gloomy, but I’ve lived with it for years.\nLight was never the trouble.' },
                 plenty:  { text: 'Then somebody downstairs has stopped sending it.' },
               },
             },
@@ -686,6 +686,7 @@ const IH_DATA = {
       explanation: {
         title: 'Drowning in Kindness',
         body: 'Roots need oxygen as well as water. When soil stays soaked, the air is pushed out and the fine roots are damaged. They can’t take up water, so the plant wilts while standing in it. That’s why a droopy plant isn’t always a thirsty one.',
+        funFact: 'Rice can stand in water for months. It grows air channels from its leaves down to its roots, like snorkels.',
       },
     },
 
@@ -714,7 +715,7 @@ const IH_DATA = {
           nodes: {
             start: {
               text: [['', 'An old delivery van. The map in the glove box is older. On the side, CABBAGES BY POST is painted over, badly.'],
-                     ['dot', 'Tomato grower. One plant’s failing and she’s got forty more in the same greenhouse. The SAA told her six weeks.']],
+                     ['dot', 'Tomato grower.\nOne plant’s failing and she’s got forty more in the same greenhouse.\nThe SAA told her six weeks.']],
               options: [
                 { label: 'And us?', goto: 'us' },
                 { label: 'Are we allowed to compete with the SAA?', goto: 'saa' },
@@ -761,7 +762,7 @@ const IH_DATA = {
             home: {
               scene: 'sprites/scene/ch1/greenhouse.png', move: 'grow', scale: 0,
               text: [['', 'You ride a droplet off a leaf on the healthy side and land in the greenhouse at full size.'],
-                     ['you', 'It wasn’t the watering. A fungus was living in the old soil. It got into the roots and blocked the pipes.'],
+                     ['you', 'It wasn’t the watering.\nA fungus was living in the old soil.\nIt got into the roots and blocked the pipes.'],
                      ['ines', 'So it wasn’t me.']],
               options: [
                 { label: 'You watered it just fine.', goto: 'not_you' },
@@ -797,7 +798,7 @@ const IH_DATA = {
               options: [{ label: 'Leave it blank.', goto: 'blank' }, { label: 'Write “It said hello.”', goto: 'hello' }],
             },
             blank: { text: [['dot', 'You missed a box.\nI’ll put the hello in. The form does ask.']], next: 'drawer', exitLabel: 'Good night, Dot.' },
-            hello: { text: [['dot', 'Good. Most people leave that box empty. I’ll file it with the others.']], next: 'drawer', exitLabel: 'Good night, Dot.' },
+            hello: { text: [['dot', 'Good.\nMost people leave that box empty.\nI’ll file it with the others.']], next: 'drawer', exitLabel: 'Good night, Dot.' },
             drawer: {
               scene: 'sprites/scene/ch1/drawer.png',
               text: 'Back at the Bureau, after you’ve gone. Dot opens a drawer labeled ODD THINGS, MISC. It’s full of paper slips, years of them, in date order. She adds one more, closes the drawer, and goes to put the kettle on.',
@@ -826,7 +827,7 @@ const IH_DATA = {
                 },
                 leaves: { text: 'Yellow and limp.\nSome of them, anyway.', follow: [{ label: 'Compare the two sides.', goto: 'around' }] },
                 around: { text: 'The left side is yellow and limp. The right side still looks almost normal.', revealsClue: 'one_sided' },
-                soil: { text: [['', 'Damp, dark, and crumbly. The pot has a drain hole.'], ['dot', 'Droopy. Yellow. Wet soil.\nWell, that was quick.']] },
+                soil: { text: [['', 'Damp, dark, and crumbly. The pot has a drain hole.'], ['dot', 'Droopy.\nYellow.\nWet soil.\nWell, that was quick.']] },
                 cut:  { text: [['', 'A fresh, wet cut where the side shoot was.'], ['dot', 'That’s a front door.']] },
               },
             },
@@ -850,7 +851,7 @@ const IH_DATA = {
                 rude:  { text: 'You’ve been here ONE minute.', moodShift: -1 },
                 refuse: { text: 'You’re the expert.\nYOU tell me where it goes.', options: [{ label: 'Please. I’d like to be sure before I say anything else.', goto: 'dye' }, { label: 'Never mind.', goto: '__exit__' }] },
                 dye: {
-                  text: [['ines', 'Take my blue dye. I use it on white carnations. Stand them in it overnight and they come up blue.\nPays the heating bill.'],
+                  text: [['ines', 'Take my blue dye.\nI use it on white carnations.\nStand them in it overnight and they come up blue.\nPays the heating bill.'],
                          ['', 'Dot shrinks a drop of it to match.']],
                   givesTool: 'dye', moodShift: 1,
                 },
@@ -1012,7 +1013,7 @@ const IH_DATA = {
                 again: { text: 'Back again?\nPore’s still closed.' },
                 done:  { text: 'That’s my full statement.\nMove along.' },
                 start: {
-                  text: 'Pore’s closed. No water in, no water out. I don’t make the rules.\nI AM the rules.',
+                  text: 'Pore’s closed.\nNo air in, no water out.\nI don’t make the rules.\nI AM the rules.',
                   options: [
                     { label: 'Why did you close it?', goto: 'why' },
                     { label: 'Doesn’t the plant need air?', goto: 'air' },
@@ -1020,7 +1021,7 @@ const IH_DATA = {
                   ],
                 },
                 why:   { text: 'Standard procedure.', follow: [{ label: 'Procedure for what?', goto: 'shut' }] },
-                shut:  { text: 'Water leaves through me. When nothing’s coming up, I shut. So does every pore on this side.', revealsClue: 'pores' },
+                shut:  { text: 'Water leaves through me.\nThat’s what pulls the next lot up.\nWhen nothing’s coming, I shut.\nSo does every pore on this side.', revealsClue: 'pores' },
                 air:   { text: 'It does. No air, no sugar.\nSo I’d like this fixed before lunch.' },
                 other: { text: 'The other side is open for business.\nI hear about it CONSTANTLY.' },
               },
@@ -1279,7 +1280,7 @@ const IH_DATA = {
                     { label: 'Can I find out what they’re short of?', goto: 'refuse', requires: { not: { moodIsNot: 'annoyed' } } },
                   ],
                 },
-                before: { text: 'Clover!\nSix years of it.\nLovely stuff. It looks after itself.', follow: [{ label: 'Did you add anything when you changed to beans?', goto: 'added' }] },
+                before: { text: 'Clover!\nSix years of it.\nLovely stuff.\nI cut it every week, and a man with rabbits takes it all away.', follow: [{ label: 'Did you add anything when you changed to beans?', goto: 'added' }] },
                 added:  { text: 'No need!\nBeans like bacteria in the soil, and clover leaves plenty.\nI read half a book about it.', revealsClue: 'clover' },
                 used:   { text: 'Nothing!\nWell.\nSanitizer.', follow: [{ label: 'Sanitizer?', goto: 'sanitizer' }] },
                 sanitizer: {
@@ -1517,7 +1518,7 @@ const IH_DATA = {
       },
       explanation: {
         title: 'Wrong Number',
-        body: 'Beans can’t use the nitrogen in air, so they team up with bacteria that can. The root sends out chemical signals, and only the right kind of bacteria responds. Clover’s partners and soybean’s partners are different, so soil full of one can still leave the other hungry. Without partners, a soybean usually grows no nodules at all. At best, it grows empty ones.',
+        body: 'Beans can’t use the nitrogen in air, so they team up with bacteria that can. The root sends out chemical signals, and only the right kind of bacteria responds. Clover’s partners and soybean’s partners are different, so soil full of one can still leave the other hungry. Without partners, a soybean usually grows no nodules at all. The empty one here is borrowed from clover and alfalfa, which do sometimes build a room before anyone moves in.',
         funFact: 'Working nodules are pink because of a protein related to the one that makes your blood red.',
       },
     },
@@ -2041,7 +2042,7 @@ const IH_DATA = {
       explanation: {
         title: 'Passing Gas',
         body: 'Plants use a gas called ethylene as a signal. In ripening fruit it means “ripen,” and the fruit then gives off even more. In a carnation it switches on the genes that age the petals, so they curl inward and wilt. Growers call this “sleepiness.” In a closed room, a few crates of ripe fruit can reach every flower at once. Keeping flowers very cold, and keeping fruit out, slows it down.',
-        funFact: 'In 1908, two scientists showed that ethylene in the gas used for lamps was making carnations age too soon.',
+        funFact: 'Carnations in homes with gas lamps often closed within hours. In 1908, two scientists worked out why: there was ethylene in the gas.',
       },
     },
 
@@ -2701,7 +2702,7 @@ const IH_DATA = {
       explanation: {
         title: 'Wiretap Root',
         body: 'Many plants, corn included, send chemical signals into the soil to attract friendly fungi, which trade minerals for sugar. Witchweed seeds can lie asleep for ten years or more, waiting for the same signals. When they sense them, they sprout, grow into the root and join their own pipes to it. The crop is robbed of water and food underground, so it can wilt in damp soil weeks before the weed can be seen.',
-        funFact: 'When witchweed first turned up in American corn in the 1950s, experts looked for a disease and found nothing. A graduate student from India spotted the weed on the roots, because they had seen it at home.',
+        funFact: 'When witchweed first turned up in American corn in the 1950s, experts looked for a disease and found nothing. A graduate student from India spotted the weed on the roots, because they had seen it at home. To clear it out, crews pumped ethylene into the soil, the same gas that folded Ines’s carnations. The seeds woke up, found nothing to eat, and died.',
       },
     },
     // ════════════════════════════════════════════════════════════════
@@ -2787,7 +2788,7 @@ const IH_DATA = {
             sampler: {
               givesTool: 'sampler',
               text: [['dot', 'I’ve put the Sampler on your belt.\nEda’s lent it to us, so it smells of soy milk.'],
-                     ['dot', 'One dial finds IRON, and the other finds ACID.\nDon’t mix them up.\nI’ve got a lunchbox with no bottom.']],
+                     ['dot', 'It’s got two more dials around the back.\nOne finds IRON, and the other finds ACID.\nDon’t mix them up.\nI’ve got a lunchbox with no bottom.']],
               exitLabel: 'Look around.',
             },
           },
@@ -2863,7 +2864,7 @@ const IH_DATA = {
             },
             end: {
               setsFlag: 'heard_visit',
-              text: [['dot', '(writing) “visit.”\nWith a question mark.\nThat’s the first one that’s had an END on it.']],
+              text: [['dot', '(writing) “visit.”\nWith a question mark.\nSo it DOES have an end.']],
               options: [{ label: 'An end to what?', goto: 'what' }, { label: 'Can I see the other slips?', goto: 'others' }],
             },
             what:   { text: [['dot', 'I don’t know.\nI only do the slips.']], options: [{ label: 'Can I see the other slips?', goto: 'others' }, { label: 'Carry on.', goto: '__exit__' }] },
@@ -2961,7 +2962,7 @@ const IH_DATA = {
           nodes: {
             start: {
               scene: 'sprites/scene/ch5/front_desk.png',
-              text: [['', 'Back at the Bureau, the evening after the case. The lobby is empty except for “Gerald” and his one can.'],
+              text: [['', 'Back at the Bureau, that same evening. The lobby is empty except for “Gerald” and his one can.'],
                      ['', 'The form is on the front desk: ANYTHING UNUSUAL? The box is the whole form now. Somebody has changed ANYTHING to EVERYTHING.']],
               options: [{ label: 'Write “It asked a question.”', goto: 'question' }, { label: 'Write “It could have, and it didn’t.”', goto: 'could' }],
             },
@@ -3068,7 +3069,7 @@ const IH_DATA = {
             trophy: {
               scene: 'sprites/scene/ch5/trophy_case.png',
               sceneFx: { ambientFx: { motes: { color: '#d8b48a', count: 16, speed: 5, drift: 5, size: 1.2, opacity: 0.55, twinkle: 0.9, area: [14, 22, 62, 58] } } },
-              text: 'Upstairs, in the Director’s trophy case, a brown and crispy clump of something sits on a velvet cushion. The sign says PROPRIETARY. DO NOT WATER. Nobody has looked at it in years.',
+              text: 'Upstairs, in the Director’s trophy case, a brown, shaggy clump of something sits on a velvet cushion. The sign says PROPRIETARY. DO NOT WATER. Nobody has looked at it in years.',
               next: 'dark',
             },
             dark: {
@@ -3078,7 +3079,7 @@ const IH_DATA = {
                 glow: { color: '#0fcfa4', x: 50, y: 61.7, size: 46, min: 0.3, max: 0.68 },
                 relight: { size: 62, min: 0.45, max: 1, filter: 'brightness(2.5) saturate(1.15)' },
               } },
-              text: 'Down in the dark lobby, your translator is hanging on its hook. The little light is still on.\nIt’s teal.',
+              text: 'Down in the dark lobby, your translator is on the hook by the front desk. Nobody has put it away yet. The little light is still on.\nIt’s teal.',
               exitLabel: 'Continue',
             },
           },
@@ -3222,7 +3223,7 @@ const IH_DATA = {
                 location: { text: 'Location, darling.\nThe iron comes up the pipe, and I live next to the pipe.\nI take what I need for my LOOK, and I pass on the rest.', follow: [{ label: 'How much is the rest?', goto: 'rest' }] },
                 rest:     { text: '...There hasn’t been any rest.\nNot since spring.\nThere’s barely enough for my look.', revealsClue: 'leftovers' },
                 pipe:     { text: 'The pipe is FLAWLESS.\nThe water comes up beautifully.\nIt’s just that there’s nothing IN it.' },
-                newest:   { text: 'The old leaves got their iron years ago, when there was some.\nThey’re keeping it.\nNobody LENDS in this business.' },
+                newest:   { text: 'The old leaves got their iron in spring, when there was some.\nThey’re keeping it.\nNobody LENDS in this business.' },
                 yellow:   { text: [['', 'A terrible silence.'], ['vayne', 'I have thought about it at NIGHT.']], moodShift: -1 },
               },
             },
@@ -3464,7 +3465,7 @@ const IH_DATA = {
       },
       explanation: {
         title: 'Irony',
-        body: 'Plants need iron to make chlorophyll, the green substance that catches light. Most soils have plenty of iron, but roots can only take it up once it dissolves. In alkaline soil it stays locked in solid form, and the soil uses up the acid that roots release to loosen it. The new leaves then come in yellow between green veins, even with iron all around the roots. Lime washing out of concrete is one way for soil to turn alkaline.',
+        body: 'Plants need iron to make chlorophyll, the green substance that catches light. Most soils have plenty of iron, but roots can only take it up once it dissolves. In alkaline soil it stays locked in solid form, and the soil uses up the acid that roots release to loosen it. The new leaves then come in yellow between green veins, even with iron all around the roots. A plant can move nitrogen out of its old leaves, but it can’t move iron. That’s why Eda’s beans went pale from the bottom, and the oak from the tips. Lime washing out of concrete is one way for soil to turn alkaline.',
         funFact: 'Clora’s family story is true. Chloroplasts come from a bacterium that ended up inside another cell more than a billion years ago, and stayed.',
       },
     },
@@ -3799,7 +3800,7 @@ const IH_DATA = {
             start: {
               scene: CH6.front_desk, scale: 0,
               text: [['', 'Late. The lobby. The moss sits on the front desk beside “Gerald,” under the one lamp, in a cabbage crate with the lid off. There’s a plate of soft biscuits.'],
-                     ['', 'The sign from Gerald’s pot has been moved so that they can share it. It still says ONE PERSON. WHEN DRY. NOT YOU, DIRECTOR. Somebody has crossed out NOT YOU.']],
+                     ['', 'The sign from “Gerald’s” pot has been moved so that they can share it. It still says ONE PERSON. WHEN DRY. NOT YOU, DIRECTOR. Somebody has crossed out NOT YOU.']],
               next: 'tray',
             },
             tray: { text: 'Dot takes the letter out of the tray marked PENDING and puts it in a tray marked ANSWERED. She has just made the tray. Then she opens the drawer labeled ODD THINGS, MISC., and takes out the oldest slip of all.', next: 'slip' },
@@ -4171,16 +4172,16 @@ const IH_DATA = {
               hole: 'And when it doesn’t rain?\nWe can do better than a hole.',
               sun: 'It’s as dry as toast already.\nYou’d only be browning it.',
             } },
-          { label: 'Who looks after it', accept: ['one'], otherwise: 'That’s not a who.\nHow did we get “Gerald” right, in the end?',
+          { label: 'Who looks after it', accept: ['one'], otherwise: 'That’s not a who.\nHow did we get Gerald right, in the end?',
             wrong: {
-              everyone: 'We tried that on “Gerald.”\nHe had FOUR cans, and he nearly drowned.',
+              everyone: 'We tried that on Gerald.\nHe had FOUR cans, and he nearly drowned.',
               nobody: 'That’s how we got here.',
             } },
         ],
       },
       explanation: {
         title: 'Dry Humor',
-        body: 'Most plants die if they dry out completely. Many mosses don’t. When the water goes, they curl up, shut down almost everything, and wait. When it comes back, their leaves can open within a minute, and their cells start working again within hours. Real mosses have no true roots. They drink straight through their leaves.',
+        body: 'Most plants die if they dry out completely. Many mosses don’t. When the water goes, they curl up, shut down almost everything, and wait. When it comes back, their leaves can open within a minute. Their cells start working again within minutes, and are back to normal in about a day. Real mosses have no true roots. They drink straight through their leaves.',
         funFact: 'One kind of moss was left dry for about 20 years, and grew again after it was watered. The Bureau’s moss isn’t a moss, and has asked us to point that out.',
       },
     },
