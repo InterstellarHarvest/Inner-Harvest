@@ -214,6 +214,7 @@
     actionArea.style.display = name === 'INVESTIGATING' || name === 'DIALOGUE' ? 'block' : 'none';
     titleScreen.classList.toggle('hidden', name !== 'TITLE');
     if (name !== 'TITLE') LADYBUG.stop();
+    hideCredits();
     victoryScreen.classList.toggle('hidden', name !== 'VICTORY');
     mapView.classList.toggle('hidden', name !== 'MAP');
     areaInfo.classList.toggle('hidden', name !== 'MAP');
@@ -1666,6 +1667,16 @@
       Object.values(s.caseState.nodesVisited).some(v => v.length > 0));
   }
 
+  // Clicking the ladybug puts the credits on the big panel. They go away by themselves, or at another click.
+  const CREDITS_MS = 12000;
+  let creditsTimer = null;
+  function hideCredits() { clearTimeout(creditsTimer); titleScreen.classList.remove('credits'); }
+  function toggleCredits() {
+    if (titleScreen.classList.contains('credits')) { hideCredits(); return; }
+    titleScreen.classList.add('credits');
+    creditsTimer = setTimeout(hideCredits, CREDITS_MS);
+  }
+
   // The lamp comes on, then the machine's panels. The class goes again afterwards, so nothing replays by itself.
   let wakeTimer = null;
   function wakeMenu() {
@@ -1691,7 +1702,7 @@
     wakeMenu();
     nameInput.value = '';
     nameInput.placeholder = savedName() || META.defaultPlayerName;
-    titleIcon.classList.toggle('dev', devMode);
+    showCaseKeys();
     const saved = loadState();
     if (hasProgress(saved)) showResumePrompt(saved);
   }
@@ -1804,13 +1815,20 @@
 
   // ── Case menu and developer mode ────────────────────────────────
   // Developer mode makes every case in the menu clickable. To switch it on, type "god" in
-  // the name box and click the title icon 10 times; one more click switches it off.
+  // the name box and click the title icon (the leaf badge) 10 times; one more click switches it off.
+  // While it is on, the badge glows and the title's small panel has a key for every case.
   let devMode = (function () { try { return localStorage.getItem(DEV_KEY) === '1'; } catch (e) { return false; } })();
   let devClicks = 0, devTimer = null;
   function setDevMode(on) {
     devMode = on;
     try { localStorage.setItem(DEV_KEY, on ? '1' : '0'); } catch (e) {}
-    titleIcon.classList.toggle('dev', on);
+    showCaseKeys();
+  }
+  function showCaseKeys() {
+    titleScreen.classList.toggle('dev', devMode);
+    $('title-keys').innerHTML = !devMode ? '' : '<b>All-access parsley</b><div>' + CASES.map((c, i) =>
+      '<button data-act="title-jump" data-arg="' + escHtml(c.id) + '" aria-label="' + escHtml(c.name) + '">' + (i || 'P') + '</button>' +
+      '<span>' + escHtml(c.name) + '</span>').join('') + '<i>Pick a case, any case.</i></div>';
   }
   titleIcon.addEventListener('click', () => {
     if (devMode) { setDevMode(false); return; }
@@ -1848,6 +1866,13 @@
   function closeCaseMenu() { caseMenu.style.display = 'none'; }
   const caseMenuOpen = () => caseMenu.style.display === 'block';
   function jumpToCase(id) { closeCaseMenu(); leavePanel(); enterCase(id); }
+  // From the title: a saved game carries on with its name and results, as it does in the case menu.
+  function jumpFromTitle(id) {
+    const typed = nameInput.value.trim(), saved = loadState();
+    STATE = Object.assign(defaultState(), hasProgress(saved) ? saved : { playerName: savedName() || META.defaultPlayerName });
+    if (VALID_NAME.test(typed)) STATE.playerName = typed;
+    jumpToCase(id);
+  }
 
   // ── Handbook ────────────────────────────────────────────────────
   function drawLadder() {
@@ -1922,7 +1947,7 @@
     'map': toggleMap, 'area': pickArea, 'location': goToLocation, 'enter': enterPlant, 'tool': useTool,
     'diagnose': clickDiagnose, 'card': pickCard, 'slot': clickSlot, 'unknown': askAboutUnknown, 'submit': submitBoard,
     'place': openPlace, 'place-close': closePlace, 'complete': finishCase, 'next': goToNextCase,
-    'menu': () => caseMenuOpen() ? closeCaseMenu() : openCaseMenu(), 'jump': jumpToCase,
+    'menu': () => caseMenuOpen() ? closeCaseMenu() : openCaseMenu(), 'jump': jumpToCase, 'title-jump': jumpFromTitle, 'credits': toggleCredits,
     'help': openHelp, 'help-close': closeHelp, 'help-tab': showHelpTab, 'teach-got': Teach.dismiss,
     'more': () => infoArea.scrollBy({ top: infoArea.clientHeight * 0.7, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   };

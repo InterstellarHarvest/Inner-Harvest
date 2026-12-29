@@ -62,7 +62,10 @@
 .waking > #title-status::before, .waking ~ #resume-prompt > .resume-panel::before { animation-delay: 1.2s; }
 @keyframes crt-glow { 0%, 26% { opacity: 1; } 48% { opacity: 0.42; } 100% { opacity: 0; } }
 
+.waking > #title-keys { animation-delay: 1.2s !important; }
+
 @media (prefers-reduced-motion: reduce) {
+  #title-keys { animation: none !important; }
   #title-lamp, #title-lamp-off { display: none; }
   .waking > *, .waking ~ #resume-prompt > * { animation: none !important; }
   .waking > *::before, .waking ~ #resume-prompt > *::before { display: none; }
@@ -86,7 +89,6 @@
 
 /* ── Lettering ── */
 #title-icon { width: 38px; height: 38px; filter: drop-shadow(0 2px 3px #000); }
-#title-icon.dev { filter: hue-rotate(180deg) drop-shadow(0 0 8px #7fd0ff); }
 #title-logo {
   font-family: 'Righteous', sans-serif;
   text-align: center; text-transform: uppercase; line-height: 0.98;
@@ -108,6 +110,51 @@
 }
 .resume-panel h2 { color: #f2b64c; }
 .resume-panel b { font-weight: normal; color: #fff0c9; }
+
+/* ── Developer mode: the badge glows and the small panel becomes the machine's keypad ── */
+#title-screen.dev #title-icon { filter: brightness(1.45) saturate(1.3) drop-shadow(0 0 4px #ffe08a) drop-shadow(0 0 12px #ffb52e); }
+#title-screen.dev #title-status, #title-screen.dev ~ #resume-prompt > .resume-panel { visibility: hidden; }
+#title-screen:not(.dev) #title-keys { display: none; }
+#title-keys, #title-credits {
+  position: absolute; left: 71px; width: 210px;
+  text-align: center; font-family: 'Special Elite', monospace; color: #e6cf9c;
+}
+#title-keys { top: 376px; height: 70px; padding-top: 6px; animation: crt-on 0.6s cubic-bezier(.2,.7,.2,1) both; }
+#title-keys b, #title-credits b {
+  display: block; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 12px; line-height: 1.2;
+  letter-spacing: 1.8px; text-indent: 1.8px; text-transform: uppercase; color: var(--amber); text-shadow: 0 0 8px rgba(255,170,60,0.45);
+}
+#title-keys div { position: relative; display: flex; justify-content: center; gap: 4px; margin-top: 5px; }
+#title-keys button {
+  width: 24px; height: 22px; padding: 0; border: 2px solid transparent; border-radius: 5px; cursor: pointer;
+  background: linear-gradient(180deg, #fff2cc, #cdb682) padding-box, var(--brass) border-box;
+  box-shadow: 0 0 0 1px #1d1105, 0 2px 3px rgba(0,0,0,0.8);
+  color: #4a2c10; font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 13px; line-height: 1;
+}
+#title-keys button:is(:hover, :focus-visible) { filter: brightness(1.12); }
+#title-keys button:active { transform: translateY(1px); }
+/* The name of the case under the pointer takes the place of the line below the keys. */
+#title-keys :is(span, i) { position: absolute; left: 0; right: 0; top: 28px; font-size: 12px; font-style: normal; line-height: 1.1; white-space: nowrap; }
+#title-keys span { visibility: hidden; color: #fff0c9; }
+#title-keys button:is(:hover, :focus-visible) + span { visibility: visible; }
+#title-keys button:is(:hover, :focus-visible) ~ i { visibility: hidden; }
+
+/* ── Credits, on the big panel ── */
+#title-bug { position: absolute; left: 24px; top: 24px; width: 134px; height: 62px; border: 0; background: none; cursor: pointer; }
+#title-bug:focus { outline: none; }
+#title-credits {
+  top: 114px; height: 248px; padding: 0 6px;
+  display: flex; flex-direction: column; justify-content: center; gap: 11px;
+  font-size: 13px; line-height: 1.3; cursor: pointer;
+}
+#title-credits b { font-size: 16px; letter-spacing: 2.5px; }
+#title-credits strong { font-family: 'Righteous', sans-serif; font-weight: normal; font-size: 19px; color: #ffe3a3; text-shadow: 0 0 9px rgba(255,176,64,0.4); }
+#title-credits, #title-panel, #resume-prompt > .resume-btns { transition: opacity 0.5s ease, visibility 0.5s; }
+#title-screen:not(.credits) > #title-credits, #title-screen.credits > #title-panel, #title-screen.credits ~ #resume-prompt > .resume-btns { opacity: 0; visibility: hidden; }
+#title-screen.credits .title-input-wrap, #title-screen.credits #begin-btn { visibility: inherit; }
+/* The resume question lies over the whole menu; only its own parts take clicks. */
+#resume-prompt { pointer-events: none; }
+#resume-prompt:not(.hidden) > * { pointer-events: auto; }
 
 /* ── Name label: a typed card in a brass holder ── */
 .title-input-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
