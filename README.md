@@ -1,93 +1,97 @@
-# Inner Harvest
+# <img src="sprites/ui/icon_title.png" width="42" height="43" alt=""> Inner Harvest
 
-A retro-pixel detective game played inside living plants, from the makers of
-[Space Sprout Sleuth](https://github.com/InterstellarHarvest/Space-Sprout-Sleuth) and
-[Hunger, Harvest, & History](https://github.com/InterstellarHarvest/Hunger-Harvest-History).
+▶ **[Play it in your browser](https://interstellarharvest.github.io/Inner-Harvest/)**
 
-**Status: playable test build.** The prologue and Cases 1 to 5 run from start to finish.
-All of them have their artwork.
+*The plant is sick. You're going in.*
 
-To play, open `index.html` in a browser. There is nothing to install or build.
+<p align="center">
+  <a href="https://interstellarharvest.github.io/Inner-Harvest/"><img src="docs/readme/title.gif" width="720" alt="The opening safety poster fades into the title menu: a break room inside a leaf, with a ladybug walking along the window sill."></a>
+</p>
 
-## What is where
+A retro-pixel detective game played inside living plants, from the maker of [Space Sprout Sleuth](https://github.com/InterstellarHarvest/Space-Sprout-Sleuth) and [Hunger, Harvest, & History](https://github.com/InterstellarHarvest/Hunger-Harvest-History).
 
-| Path | What it holds |
-|---|---|
-| `data/cases.js` | Cases, ranks, tips and other wording. The comments list every setting a case can use. |
-| `data/manners.js` | Rudeness: each character's comebacks, what they say when annoyed or not talking, and the apology. Every character needs an entry. |
-| `js/engine.js` | Game rules, dialogue, saving and screens |
-| `js/effects.js` | Placeholder scenes, travel and shrinking animations, the scale strip, and scene effects such as glow and water |
-| `data/live.js` | What moves in each picture |
-| `js/live.js` | The moving effects themselves: lamps, bubbles, swaying crops, drips, steam and so on |
-| `js/ladybug.js`, `data/ladybug.js` | The ladybug on the title menu's window sill, and its frame-by-frame timing |
-| `js/route.js` | The delivery map between cases: the road, the stops, the places and the van |
-| `css/transitions.css` | Looks of the score, rank up, delivery map and final screens |
-| `css/style.css` | Layout and looks. The color palette is at the top. |
-| `index.html` | Page layout and handbook text |
-| `sprites/` | All pictures. See "Adding art" below. |
-| `css/menu.css` | Looks of the title menu on the painted vending machine |
-| `fonts/` | Press Start 2P, VT323 and Workbench (the orientation tape), and for the title menu Righteous, Oswald and Special Elite. All under the SIL Open Font License, except Special Elite (Apache License 2.0). |
+You are the newest hire at the **Cellular Investigation Bureau (CIB)**. It is not a government bureau. They just liked the word. What they do have is a shrinking machine built for mailing cabbages, an operator named Dot who keeps an eye on you (usually the left one), and plants that nobody else can explain.
 
-## Adding art
+So you get small. You climb into the stem, interview the cells, run the tests, and work out what went wrong before you're big enough to be blamed for it.
 
-| Folder | What goes in it | Size (px) |
-|---|---|---|
-| `sprites/scene/<chapter>/` | Scenes, one folder per chapter: `prologue`, `ch1`, `ch2` and so on | 240×266 |
-| `sprites/object/<chapter>/` | Pictures of things and places shown beside the text, in the same chapter folders | 96×96 |
-| `sprites/npc/` | Everyone who speaks, people and cells | 96×96, or a 384×288 talking sheet |
-| `sprites/tool/` | Test tools | 96×96 |
-| `sprites/map/` | Plant maps, plus a `_lit` layer for each part that lights up | 238×278 |
-| `sprites/map/route.png` | The paper delivery map between cases | 240×266 |
-| `sprites/map/van.png` | The van on that map, shown at 1x | 80×48 |
-| `sprites/map/` | The places on it (`bureau`, `greenhouse`, `rooftop`, `florist`, `cornfield`, `plaza`), before and after side by side, 16 px apart | See `PLACES` in `js/route.js` |
-| `sprites/fx/` | Stencils that keep an effect inside one part of a picture, and a few patches of bare background | 240×266 |
-| `sprites/ui/` | Icons, badges and the opening poster (`poster.jpg`, shown at 432×576) | |
-| `sprites/ui/menu/` | The title menu: the painted break room (1536×1024, shown at 960×640), the leaf badge and the ladybug's two sheets of 272×176 cells. WebP, because the PNGs were seven times the size | |
+Every case is a real puzzle in plant biology.
 
-File names are lowercase with underscores, no spaces, and use the names from the game: `gerald.png`,
-not `Peace-Lily.png`.
+## Get small. Get answers.
 
-In `data/cases.js`, replace a scene's `{ label, note, color }` with a picture path, and give a
-character `sprites: { sheet: 'sprites/npc/name.png' }`. A sheet is one 96×96 portrait, or a 384×288
-sheet laid out as in HHH: nine talking frames in the left three columns and the resting portrait
-at the top right. The engine reads the layout from the size, so no JSON file is needed.
-Anything without art keeps its labeled box.
-A placeholder can also carry a `name`, such as `'ch6/office'`: the name its picture will have. Its effects in
-`data/live.js` then play over the box before the art exists.
+<table>
+<tr>
+<td width="50%"><img src="docs/readme/shrink.gif" alt="A drooping tomato plant in a greenhouse. The picture shrinks to a drop in an eyedropper, then to the inside of the stem, while the scale strip drops from 1 meter to 100 micrometers."></td>
+<td width="50%"><img src="docs/readme/dye-test.gif" alt="Inside the stem, blue dye climbs a dull water pipe, slows down and stops partway."></td>
+</tr>
+<tr>
+<td><b>Shrink from a meter to a few micrometers.</b> Go from the whole plant to a single cell. The tape measure along the top keeps track of how small you've become.</td>
+<td><b>Run a test and watch the plant answer.</b> Dyes, stains, sniffers, probes and a gene reader. Pick a tool, pick a spot, and see what happens.</td>
+</tr>
+</table>
 
-## Adding live effects
+### Everyone in here has an opinion
 
-Light and movement are drawn over the art while the game runs, not painted into copies of it.
+Your suit translates what living cells are saying. This is a leaf pore. It takes the job seriously.
 
-**For a picture.** Add its path to `data/live.js` with a list of effects, and it moves that way wherever it is
-shown: as a place, in a cutscene or as a test result. The effects and their settings are listed in `js/live.js`.
-To keep an effect inside one part of a picture, add a stencil to `sprites/fx/`: white where the effect may show,
-see-through elsewhere.
+<p align="center">
+  <img src="docs/readme/garda.gif" width="720" alt="Garda, a leaf pore guard cell, speaks in leaf-shaped letters that translate into: Pore's closed. No water in, no water out. I don't make the rules. I AM the rules.">
+</p>
 
-**For a story moment.** A step can send a `cue` (or `cueAfter`, once its words are out), and an effect can wait for
-that cue or stop at it. Dot's slips on the rug and the lights going out are examples. `windup` plays a cue in the
-old picture before the scene changes, and `move: 'slow'` turns one picture into the next.
+### Build the diagnosis. Defend it to Dot.
 
-**For the translator's light.** Give a place `livingBg` (breathing glow, light falling on the picture) or `ambientFx`
-(motes, drips, rippling water, a flickering lamp). A cutscene step takes the same settings in `sceneFx`; they last
-until the next picture or the next `sceneFx`, and `sceneFx: {}` switches them off. `sceneFxAfter` waits until the
-step's words are out. These are listed in `js/effects.js`. They lie under the effects from `data/live.js`, so use one
-or the other for a picture.
+No multiple choice. Link your clues from cause to symptom, and expect questions if the story doesn't hold up.
 
-Some pictures are still on purpose, because the stillness is a clue. The top of `data/live.js` lists them. Players who
-turn motion off in their system settings get still pictures.
+<p align="center">
+  <img src="docs/readme/diagnosis.gif" width="720" alt="Clue cards are dragged into three gaps: what started it, what that did, and what Ines sees. The answer is wrong, and Dot replies: Then why did the dye stop halfway? Look again.">
+</p>
 
-## Adding a case to the delivery map
+## How to play
 
-Give the case a `stop` (the place's name, and a line about how things turned out there) and a
-`drive` cutscene, which plays while the van is on the way. Take its place out of `laterStops`.
-After the newest case the van drives home, using that case's `home` cutscene. With `homeFirst: true`
-that drive plays before the epilogue, for a case that ends back at the Bureau.
+- **Take the case.** Each one is a new plant, a new place, and somebody who swears they did nothing wrong.
+- **Look, talk, test.** Start at full size, then shrink and go inside. Examine what you find, question whoever lives there, and try your tools.
+- **Find your way around.** Open the plant map to travel between leaf, stem and root. Some places go deeper.
+- **Mind your manners.** Everyone has a temper, cells included. Be rude and they'll stop helping until you apologize.
+- **Build the diagnosis.** Put your clues in order: what started it, what that did, and what you see. Later cases have longer chains and ask you to choose the cure.
+- **Climb the ladder.** Solve cases to rise from *Probationary Produce* to *Supreme Bean*.
 
-## Notes
+<p align="center">
+  <img src="docs/readme/map.png" width="720" alt="The plant map: a blueprint of a tomato plant with its leaf, stem, water pipe and roots marked, and a Travel button.">
+</p>
 
-- The engine comes from Hunger, Harvest, & History at commit `de81fad`.
-- Saves use `inner_harvest_*` names in browser storage. The three games share storage on
-  GitHub Pages, so keep these names different from the other games.
-- Developer mode makes every case in the case menu clickable. Type `god` in the name box
-  and click the title icon 10 times. Click the icon once more to turn it off.
+## The cases
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="sprites/scene/prologue/lobby.png" width="240" alt="The Bureau's lobby, with a drooping plant"><br><b>Prologue: The Office Plant</b><br><i>The Bureau's lobby</i><br>Gerald is drooping. Everyone has been so kind to him.<br><br><b>The science:</b> what roots do all day.</td>
+<td width="33%" valign="top"><img src="sprites/scene/ch1/greenhouse.png" width="240" alt="A greenhouse with a half-yellow tomato plant"><br><b>1. The Thirsty Tomato</b><br><i>A greenhouse</i><br>One plant is wilting. The other forty are fine.<br><br><b>The science:</b> how water climbs a plant.</td>
+<td width="33%" valign="top"><img src="sprites/scene/ch2/roof.png" width="240" alt="A rooftop planter of pale soybeans at sunset"><br><b>2. Bean There, Done Nothing</b><br><i>A city rooftop</i><br>The soybeans have gone pale, from the bottom up.<br><br><b>The science:</b> how plants get their nutrients.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="sprites/scene/ch3/cold_room.png" width="240" alt="A cold room full of blue carnations"><br><b>3. The Carnation Resignation</b><br><i>A florist's cold room</i><br>Every carnation quit on the same day.<br><br><b>The science:</b> how plants send and read signals.</td>
+<td width="33%" valign="top"><img src="sprites/scene/ch4/field.png" width="240" alt="Stunted corn at night"><br><b>4. An Ear for Trouble</b><br><i>A cornfield at night</i><br>It's August, and the corn is knee high.<br><br><b>The science:</b> what goes on between roots and soil.</td>
+<td width="33%" valign="top"><img src="sprites/scene/ch5/plaza.png" width="240" alt="A yellow oak in a concrete plaza"><br><b>5. The Oak's on Us</b><br><i>The Bureau's own plaza</i><br>The Director's oak is turning yellow, newest leaves first.<br><br><b>The science:</b> what makes a leaf green.</td>
+</tr>
+</table>
+
+## The science is real
+
+The shrinking machine is nonsense. The plant biology isn't.
+
+Inner Harvest is built to teach how plants work by letting you do the detective work yourself. The clues are the kind a plant scientist would look for: which leaves turned first, how far the water gets, what's in the soil, who's living on the roots. Nobody hands you the answer. A wrong diagnosis costs a few points and earns a nudge back to the evidence, so you can always try again.
+
+Solve a case and the game explains the biology behind it, along with a true story or fact to take with you. By the end you'll have followed water, sugar, nutrients and chemical signals through a living plant, and you may never look at a droopy houseplant the same way.
+
+## About
+
+<img src="sprites/ui/poster.jpg" align="right" width="230" alt="The Bureau's safety poster. Mind your size. It has been 0 days since we shrank someone on purpose.">
+
+Inner Harvest is a retro-pixel edutainment game about what goes on inside plants, wrapped in a very silly detective story. Made with plain HTML, CSS, and Canvas. There is nothing to install.
+
+Set in the same universe:
+
+- **[Space Sprout Sleuth](https://github.com/InterstellarHarvest/Space-Sprout-Sleuth)**: a rookie agent solves crop failures across the solar system. [Play it](https://interstellarharvest.github.io/Space-Sprout-Sleuth/)
+- **[Hunger, Harvest, & History](https://github.com/InterstellarHarvest/Hunger-Harvest-History)**: a Temporal Agricultural Archive agent threads back through the history of agriculture. [Play it](https://interstellarharvest.github.io/Hunger-Harvest-History/)
+
+Want to look under the leaves? How the game is built, and how to add art and cases, is in [DEVELOPING.md](DEVELOPING.md).
+
+**[▶ Now hiring. Small positions available.](https://interstellarharvest.github.io/Inner-Harvest/)**
