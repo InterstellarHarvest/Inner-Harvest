@@ -13,7 +13,6 @@
   // All three games share browser storage on the same GitHub Pages address,
   // so these names must stay different from the ones SSS and HHH use.
   const SAVE_KEY = 'inner_harvest_save';
-  const BEST_KEY = 'inner_harvest_best';
   const DEV_KEY  = 'inner_harvest_dev';
 
   const $ = id => document.getElementById(id);
@@ -87,23 +86,80 @@
   let STATE = defaultState();
   let CASE = null;              // the active case, prepared by buildCase()
 
-  function saveState() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(STATE)); } catch (e) {}
+  function decodeSave(raw) {
+    const record = x => x && typeof x === 'object' && !Array.isArray(x);
+    const list = x => Array.isArray(x) ? x : [];
+    const unique = x => [...new Set(list(x))];
+    const count = x => Number.isSafeInteger(x) && x >= 0 ? x : 0;
+    const strings = x => unique(x).filter(v => typeof v === 'string');
+    const known = id => caseIndex(id) >= 0;
+    if (!record(raw) || !known(raw.caseId) || !record(raw.caseState) ||
+        !Array.isArray(raw.completed) || (raw.version != null && raw.version !== 1)) return null;
+    const data = buildCase(CASES[caseIndex(raw.caseId)]);
+    const s = defaultState(), cs = s.caseState, old = raw.caseState;
+    s.revision = count(raw.revision);
+    s.caseId = data.id;
+    if (typeof raw.playerName === 'string' && VALID_NAME.test(raw.playerName)) s.playerName = raw.playerName.slice(0, 20);
+    s.currentLocation = data.locations.some(l => l.id === raw.currentLocation) ? raw.currentLocation : null;
+    s.completed = unique(raw.completed).filter(known);
+    s.rank = Math.min(count(raw.rank), META.ranks.length - 1);
+    s.tipsSeen = strings(raw.tipsSeen);
+    if (record(raw.remembered)) s.remembered = raw.remembered;
+    for (const r of list(raw.results)) {
+      if (record(r) && known(r.caseId) && !s.results.some(v => v.caseId === r.caseId)) {
+        s.results.push({ caseId: r.caseId, score: count(r.score), wrongGuesses: count(r.wrongGuesses), lines: list(r.lines) });
+        s.totalScore += count(r.score);
+      }
+    }
+    cs.flags = strings(old.flags);
+    cs.placesSeen = unique(old.placesSeen).filter(id => data.locations.some(l => l.id === id));
+    cs.cluesFound = unique(old.cluesFound).filter(id => data.clues.some(c => c.id === id));
+    cs.tools = [...new Set([...data.startTools || [], ...strings(old.tools).filter(id => Object.hasOwn(META.tools, id))])];
+    cs.hintUsed = old.hintUsed === true;
+    cs.hintText = typeof old.hintText === 'string' ? old.hintText : '';
+    cs.wrongGuesses = count(old.wrongGuesses);
+    cs.diagnosed = old.diagnosed === true && s.results.some(r => r.caseId === data.id);
+    for (const [id, src] of Object.entries(data.sources)) {
+      const st = old.sourceStates?.[id] || {};
+      cs.sourceStates[id] = { mood: Number.isFinite(st.mood) ? st.mood : src.startMood || 0,
+        locked: !!st.locked, cooled: !!st.cooled, wasLocked: !!st.wasLocked };
+      cs.nodesVisited[id] = strings(old.nodesVisited?.[id]).filter(k => Object.hasOwn(src.nodes, k));
+      for (const step of cs.nodesVisited[id]) {
+        const k = id + '.' + step, n = old.textProgress?.[k];
+        if (Number.isSafeInteger(n) && n >= -1) cs.textProgress[k] = n;
+        const tool = src.nodes[step].givesTool;
+        if (tool && !cs.tools.includes(tool)) cs.tools.push(tool);
+      }
+    }
+    function restore(part, cards, placed, locked, missed) {
+      const used = new Set();
+      const valid = i => Number.isInteger(i) && i >= 0 && i < part.slots.length;
+      cs[placed] = list(old[placed]).slice(0, part.slots.length).map(id => {
+        if (!cards.includes(id) || used.has(id)) return null;
+        used.add(id);
+        return id;
+      });
+      cs[locked] = unique(old[locked]).filter(i => valid(i) && part.slots[i].accept.includes(cs[placed][i]));
+      cs[missed] = unique(old[missed]).filter(valid);
+    }
+    restore(data.chain, cs.cluesFound, 'slots', 'slotsLocked', 'slotsMissed');
+    cs.causeFound = !!data.cure && old.causeFound === true && data.chain.slots.every((slot, i) => slot.accept.includes(cs.slots[i]));
+    if (cs.causeFound) restore(data.cure, data.cure.cards.map(c => c.id), 'cureSlots', 'cureLocked', 'cureMissed');
+    return s;
   }
-  // A save whose case no longer exists is ignored.
-  function loadState() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-      if (saved && caseIndex(saved.caseId) >= 0) return saved;
-    } catch (e) {}
-    return null;
+  function saveNotice(message) {
+    $('save-status').textContent = message;
   }
-  function bestScore() {
-    try { return parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) { return 0; }
+  let storage = window.IH_SAVES(SAVE_KEY, decodeSave, saveNotice);
+  function saveState() { storage.save(STATE); }
+  function loadState() { return storage.load(); }
+  function bestScore() { return storage.best(); }
+  function saveBestScore(score) { storage.record(score); }
+  function checkpoint() {
+    if (activeSource && activeNode && !moving && typing) saveTextProgress();
   }
-  function saveBestScore(score) {
-    try { if (score > bestScore()) localStorage.setItem(BEST_KEY, score); } catch (e) {}
-  }
+  window.addEventListener('pagehide', checkpoint);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) checkpoint(); });
 
   // ── Cases ───────────────────────────────────────────────────────
   const caseIndex = id => CASES.findIndex(c => c.id === id);
@@ -175,9 +231,6 @@
     CASE = buildCase(data);
     STATE.caseId = id;
     STATE.caseState = o.resume ? Object.assign(defaultCaseState(), STATE.caseState) : defaultCaseState();
-    // A save from before a case's gaps changed may hold cards that no longer fit.
-    const kept = STATE.caseState, gaps = CASE.chain.slots;
-    if (!kept.diagnosed && kept.slotsLocked.some(i => !gaps[i] || !gaps[i].accept.includes(kept.slots[i]))) Object.assign(kept, { slots: [], slotsLocked: [], slotsMissed: [] });
     if (!o.resume) STATE.caseState.tools = (CASE.startTools || []).slice();
     if (!o.resume || !locationById(STATE.currentLocation)) STATE.currentLocation = CASE.locations[0].id;
     const cs = STATE.caseState;
@@ -1819,7 +1872,9 @@
   }
 
   function resumeGame() {
-    STATE = Object.assign(defaultState(), loadState());
+    const saved = loadState();
+    if (!saved) { resumePrompt.classList.add('hidden'); showTitle(); return; }
+    STATE = saved;
     resumePrompt.classList.add('hidden');
     // Left on the way to a case: go back to the end of the one before, so the talk on the road isn't lost.
     const here = CASES[caseIndex(STATE.caseId)], before = CASES[caseIndex(STATE.caseId) - 1], cs = STATE.caseState;
