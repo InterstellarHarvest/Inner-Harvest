@@ -1951,10 +1951,19 @@
   // the name box and click the title icon (the leaf badge) 10 times; one more click switches it off.
   // While it is on, the badge glows and the title's small panel has a key for every case.
   let devMode = (function () { try { return localStorage.getItem(DEV_KEY) === '1'; } catch (e) { return false; } })();
+  // Another tab saved while this one sits on the title screen: offer that save instead of the old one.
+  function refreshTitle() {
+    if (screen !== 'TITLE' || entering) return false;
+    const saved = loadState();
+    if (titleScreen.classList.contains('postered')) return true;     // showTitle asks once the poster is gone
+    nameInput.placeholder = savedName() || META.defaultPlayerName;
+    if (hasProgress(saved)) showResumePrompt(saved); else resumePrompt.classList.add('hidden');
+    return true;
+  }
   function useSlot() {
     storage?.close();
     saveNotice('');
-    storage = window.IH_SAVES(devMode ? 'inner_harvest_dev_save' : SAVE_KEY, decodeSave, saveNotice);
+    storage = window.IH_SAVES(devMode ? 'inner_harvest_dev_save' : SAVE_KEY, decodeSave, saveNotice, refreshTitle);
     window.IH = devMode ? { jumpToCase } : {};
   }
   let devClicks = 0, devTimer = null;
