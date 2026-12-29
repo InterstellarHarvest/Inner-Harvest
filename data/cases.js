@@ -301,7 +301,7 @@ const IH_DATA = {
   //                Nobody is waiting on you (a tape, time passing, a scene you only watch): Continue.
   //                A reply must fit the next line, and must not sound like a choice that changes things.
   //              a node with no options, next or exitLabel offers the start node's options again
-  //              fx: { color, label, picture?, rise?, across?, labelHigh?, gauge?, needle?, count?, live? } plays over the scene. With a picture, a version of the
+  //              fx: { color, label, wash?, picture?, rise?, across?, labelHigh?, gauge?, needle?, count?, live? } plays over the scene. With a picture, a version of the
   //              scene showing the result rises into view. rise: [from, to] limits that
   //              to where the change is, in % down the scene, so it doesn't rush by (the label hides everything below 76;
   //              labelHigh: true moves the label to the top). across: 'right' or 'left' brings it in that way instead. With a gauge, a dial
@@ -309,7 +309,7 @@ const IH_DATA = {
   //              what the needle does when it gets there. With a needle, a
   //              compass appears and points that way, in degrees: 0 is right, 90 is up. With a count, a
   //              counter runs up to that number. With none of these, the
-  //              scene gets a wash of color
+  //              scene gets a wash of color; wash: false shows only the label
   //              scene/move/scale change the picture: move is cut, wobble, shrink or grow
   //              signal: 'slow' puts a long silence and one big vine before the first line
   //              glitch: once typed, the text breaks up and this many characters of static follow it
@@ -3739,7 +3739,7 @@ const IH_DATA = {
               type: 'examination', tool: 'probe', speaker: 'Soil probe', bye: 'Put it away.',
               nodes: {
                 start:   { text: 'Husk hasn’t asked for it back. The label still says not to raise your voice near it. Where do you point it?', options: [{ label: 'Push it into the cushion.', goto: 'cushion' }, { label: 'Hold it up to the white patch in the ceiling.', goto: 'patch' }] },
-                cushion: { text: [['halloway', 'That’s VELVET.']], fx: { color: '#59c8e8', label: 'Soil probe: refused' } },
+                cushion: { text: [['halloway', 'That’s VELVET.']], fx: { color: '#59c8e8', label: 'Soil probe: refused', wash: false } },
                 patch:   { text: [['', 'The WATER needle doesn’t move.'], ['dot', 'Dry as a bone.\nThey did a lovely job.']], fx: { color: '#59c8e8', label: 'WATER needle: doesn’t move', gauge: 0 } },
               },
             },
@@ -3747,7 +3747,7 @@ const IH_DATA = {
               type: 'examination', tool: 'dye', speaker: 'Dye', bye: 'Put it away.',
               nodes: {
                 start: { text: 'There’s about a spoonful left.', options: [{ label: 'Pour it on the moss.', goto: 'pour' }] },
-                pour:  { text: [['halloway', '(without turning around) Can you READ, Dr. {name}?']], fx: { color: '#3b8cff', label: 'Dye: refused' } },
+                pour:  { text: [['halloway', '(without turning around) Can you READ, Dr. {name}?']], fx: { color: '#3b8cff', label: 'Dye: refused', wash: false } },
               },
             },
           },
@@ -3804,8 +3804,8 @@ const IH_DATA = {
               type: 'examination', tool: 'dye', speaker: 'Dye', bye: 'Put it away.',
               nodes: {
                 start:  { text: 'About a spoonful, and most of that is on the outside of the bottle.', options: [{ label: 'Put a drop in the water you came in.', goto: 'water' }, { label: 'Put a drop on your sleeve.', goto: 'sleeve' }] },
-                water:  { text: [['', 'The water turns blue. Then it slides off the frond, down the stem and out of sight, as if somebody had been waiting for it.'], ['dot', 'Somebody’s passing that along.\nI’d like to know who to.']], fx: { color: '#3b8cff', label: 'Dye: down the stem, and gone' } },
-                sleeve: { text: [['dot', 'Now you match Len.']], fx: { color: '#3b8cff', label: 'Dye: on you' } },
+                water:  { text: [['', 'The water turns blue. Then it slides off the frond, down the stem and out of sight, as if somebody had been waiting for it.'], ['dot', 'Somebody’s passing that along.\nI’d like to know who to.']], fx: { color: '#3b8cff', label: 'Dye: down the stem, and gone', live: 'dye_passed_on', labelHigh: true } },
+                sleeve: { text: [['dot', 'Now you match Len.']], fx: { color: '#3b8cff', label: 'Dye: on you', wash: false } },
               },
             },
           },
@@ -3908,7 +3908,7 @@ const IH_DATA = {
                   text: [['', 'Up to Lettuce. Down to Turnip. Back to Peas, and up again. You follow it around four times. It never gets any smaller.'], ['dot', 'Nobody’s having it.'], ['you', 'They’re all saving it for each other.']],
                   revealsClue: 'one_drop', fx: { color: '#3b8cff', label: 'Dye: around, and around again', live: 'drop_followed' },
                 },
-                dry: { text: 'It sits there. It has nothing to go anywhere in.', fx: { color: '#3b8cff', label: 'Dye: stays put' } },
+                dry: { text: 'It sits there. It has nothing to go anywhere in.', fx: { color: '#3b8cff', label: 'Dye: stays put', live: 'dye_stays' } },
               },
             },
             network_probe: {

@@ -198,6 +198,11 @@ const IH_LIVE_FX = {
     Object.assign({ path: [[120, 131]], hold: 1, go: 0.9, size: 48, cue: 'hold' }, DROP_ART),
   ],
   drop_followed: [Object.assign({ path: ROUND, hold: 0.2, go: 0.35, size: 24 }, DROP_ART)],
+  dye_passed_on: [
+    { kind: 'ripple', mask: 'canopy_puddle', amp: 1.5, wave: 1.6, speed: 2 },
+    { kind: 'dye', mask: 'frond', pool: 'canopy_puddle', color: '#3b8cff', from: 26, to: 211, secs: 3.4, rest: 2.2 },
+  ],
+  dye_stays: [Object.assign({ path: ROUND, hold: 0.7, go: 0.6, size: 24 }, DROP_ART), { kind: 'dye', mask: 'net_threads', color: '#3b8cff', at: [138, 24], r: 9, secs: 1.6 }],
   'ch6/can': [
     { kind: 'motes', area: [4, 58, 58, 128], count: 12, color: '#ffc080', vy: 3, vx: 1, drift: 3, max: 0.6 },
     { kind: 'shine', mask: 'can_stream', color: '#ffffff', dx: 0.25, dy: 1, gap: 15, width: 8, speed: 60, max: 0.7 },
