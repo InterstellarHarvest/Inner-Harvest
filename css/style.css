@@ -770,6 +770,31 @@ body {
   justify-content: center;
   gap: 22px;
 }
+/* Opening poster, shown once per page load. See showPoster in js/engine.js. */
+#poster {
+  position: absolute; inset: 0; z-index: 2;
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: opacity 0.6s ease;
+}
+#title-screen.postered > #poster { display: flex; }
+#title-screen.postered > :not(#poster, .backdrop) { visibility: hidden; }
+#poster.leaving { opacity: 0; }
+#poster-img {
+  width: 432px; height: 576px;
+  border-radius: 5px;
+  box-shadow: 0 0 34px rgba(var(--accent-rgb),0.2), 0 10px 26px rgba(0,0,0,0.75);
+}
+#poster-prompt {
+  font-family: 'Press Start 2P', cursive;
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--accent-light);
+  text-shadow: 0 0 8px rgba(var(--accent-rgb),0.5), 1px 1px 0 #000;
+  animation: poster-pulse 2s infinite ease-in-out;
+}
+@keyframes poster-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 #title-icon {
   width: 84px; height: 86px;
   image-rendering: pixelated;
@@ -1165,7 +1190,7 @@ body {
 /* ── Keyboard and motion ── */
 :focus-visible { outline: 2px solid var(--accent-light); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  #game.shake, .fade-in, #diagnose-btn.ready, .action-btn.ready, #teach-spotlight, .translating-label .dot, .speaker-portrait.blinking > * { animation: none; }
+  #game.shake, .fade-in, #diagnose-btn.ready, .action-btn.ready, #teach-spotlight, #poster-prompt, .translating-label .dot, .speaker-portrait.blinking > * { animation: none; }
 }
 
 /* ── Map button, path and scale strip ── */
