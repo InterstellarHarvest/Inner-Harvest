@@ -260,10 +260,11 @@
   const canAct = () => !moving && ['INVESTIGATING', 'DIALOGUE', 'MAP'].includes(screen);
 
   function setScreen(name) {
+    if (name !== 'DIAGNOSING') { pickedCard = null; endDrag(); }
     screen = name;
     const overlay = name === 'TITLE' || name === 'VICTORY';
     menuBar.style.display = overlay ? 'none' : 'flex';
-    $('content').inert = overlay;              // Tab must not reach the Map button behind the title
+    $('content').inert = overlay || !!modal;              // Tab must not reach the Map button behind the title
     // Always at hand while you're free to act, as in SSS and HHH; long talks scroll above them.
     actionArea.style.display = name === 'INVESTIGATING' || name === 'DIALOGUE' ? 'block' : 'none';
     titleScreen.classList.toggle('hidden', name !== 'TITLE');
@@ -292,6 +293,7 @@
   let renderGen = 0;            // delayed dialogue steps check this before touching the panel
   function leavePanel() {
     saveTextProgress();
+    cancelAdvance();
     renderGen++;
     stopTalkAnim();
     stopTypewriter();
@@ -443,7 +445,26 @@
   function pauseTypewriter() { if (typing) { clearInterval(typing.timer); typing.timer = null; } }
   function resumeTypewriter() { if (typing && !typing.timer) typing.timer = setInterval(typing.tick, typing.step); }
   function skipTypewriter() { if (typing) typing.finish(); }
-  function startTyping(step, tick, finish) { typing = { timer: setInterval(tick, step), step: step, tick: tick, finish: finish }; }
+  function startTyping(step, tick, finish) {
+    typing = { timer: null, step, tick, finish };
+    if (!modal) resumeTypewriter();
+  }
+
+  // Automatic dialogue beats keep their remaining delay while a modal is open.
+  let advance = null;
+  function cancelAdvance() {
+    if (advance) clearTimeout(advance.timer);
+    advance = null;
+  }
+  function runAdvance() {
+    if (!advance || modal) return;
+    advance.start = performance.now();
+    advance.timer = setTimeout(() => {
+      const next = advance.next;
+      advance = null;
+      next();
+    }, advance.left);
+  }
 
   const fillName = str => str.replace(/\{name\}/g, STATE.playerName);
   function linesOf(src, node) {
@@ -815,6 +836,7 @@
     const src = CASE.sources[key], node = src.nodes[nodeId];
     if (!node) { console.error('Case ' + CASE.id + ': no step "' + nodeId + '" in source "' + key + '"'); endDialogue(); return; }
     saveTextProgress();
+    cancelAdvance();
     renderGen++;
     stopTalkAnim(); stopTypewriter(); hideTestEffect();
     if (nodeId !== 'start') hideHint();
@@ -879,7 +901,10 @@
       focusFirstOption();
       STATE.caseState.textProgress[pathKey] = -1;
       saveState();
-      if (node.auto) setTimeout(() => { if (gen === renderGen) renderNode(key, node.next); }, node.auto);
+      if (node.auto) {
+        advance = { left: node.auto, next: () => renderNode(key, node.next) };
+        runAdvance();
+      }
       if (node.teach) Teach.request(node.teach);
       if (firstSlight) Teach.request(META.teaches.manners);
       if (firstClueTeach) { firstClueTeach = false; Teach.request(META.teaches.firstClue); }
@@ -1200,6 +1225,7 @@
 
   // One hint per case, matched to how much the player has found, and one more for choosing the cure.
   function callForHint() {
+    if (moving || screen !== 'INVESTIGATING' || modal) return;
     const cs = STATE.caseState;
     if (cs.hintUsed) return;
     const need = CASE.requiredClues.length, have = CASE.requiredClues.filter(id => cs.cluesFound.includes(id)).length;
@@ -1737,6 +1763,7 @@
   function wakeMenu() {
     clearTimeout(wakeTimer);
     titleScreen.classList.remove('waking');
+    if (calm()) return;
     void titleScreen.offsetWidth;              // so it starts from the beginning if it was still playing
     titleScreen.classList.add('waking');
     wakeTimer = setTimeout(() => titleScreen.classList.remove('waking'), 2100);
@@ -1975,12 +2002,39 @@
       '<div class="hb-rank-name">' + escHtml(i > top ? scramble(r.name, i) : r.name) + '</div></div>').join('<div class="hb-rank-arrow">→</div>');
     paintLockedBadges(ladder);
   }
+  let modal = null, restoreFocus = null;
+  function beginModal(layer, button) {
+    restoreFocus = document.activeElement;
+    modal = layer;
+    menuBar.inert = $('content').inert = true;
+    pauseTypewriter();
+    if (advance && advance.timer) {
+      clearTimeout(advance.timer);
+      advance.left = Math.max(0, advance.left - (performance.now() - advance.start));
+      advance.timer = null;
+    }
+    button.focus({ preventScroll: true });
+  }
+  function endModal() {
+    modal = null;
+    menuBar.inert = false;
+    $('content').inert = screen === 'TITLE' || screen === 'VICTORY';
+    if (restoreFocus?.isConnected) restoreFocus.focus({ preventScroll: true });
+    restoreFocus = null;
+    resumeTypewriter();
+    runAdvance();
+  }
   function openHelp() {
+    if (modal) return;
     drawLadder();
     helpOverlay.classList.remove('help-hidden');
-    pauseTypewriter();
+    beginModal(helpOverlay, $('help-close'));
   }
-  function closeHelp() { helpOverlay.classList.add('help-hidden'); resumeTypewriter(); }
+  function closeHelp() {
+    helpOverlay.classList.add('help-hidden');
+    endModal();
+    Teach.flushPending();
+  }
   const helpOpen = () => !helpOverlay.classList.contains('help-hidden');
   function showHelpTab(name) {
     document.querySelectorAll('.help-tab').forEach(t => t.classList.toggle('active', t.dataset.arg === name));
@@ -2010,7 +2064,7 @@
       card.style.left = Math.max(m, Math.min(best[1], 960 - cw - m)) + 'px';
     }
     function flushPending() {
-      if (active) return;
+      if (active || modal) return;
       const i = queue.findIndex(t => visible(document.querySelector(t.target)));
       if (i < 0) return;
       const t = queue.splice(i, 1)[0];
@@ -2019,14 +2073,14 @@
       $('teach-note').innerHTML = t.note;
       layer.classList.remove('teach-hidden');
       position(document.querySelector(t.target));
-      $('teach-got').focus({ preventScroll: true });
+      beginModal(layer, $('teach-got'));
     }
     function request(t) {
       if (!t || STATE.tipsSeen.includes(t.note) || queue.some(q => q.note === t.note)) return;
       queue.push(t);
       flushPending();
     }
-    function dismiss() { active = false; layer.classList.add('teach-hidden'); flushPending(); }
+    function dismiss() { active = false; layer.classList.add('teach-hidden'); endModal(); flushPending(); }
     function reset() { queue = []; active = false; layer.classList.add('teach-hidden'); }
     return { request, flushPending, dismiss, reset, isActive: () => active };
   })();
@@ -2051,7 +2105,7 @@
   }
 
   game.addEventListener('click', e => {
-    if (justDragged) return;
+    if (justDragged || (modal && !modal.contains(e.target))) return;
     if (finishTally) finishTally();
     byKeyboard = e.detail === 0;
     const el = e.target.closest('[data-act]');
@@ -2067,6 +2121,13 @@
       else if (cardFor !== null) closePlace();
       else if (screen === 'MAP') closeMap();
       else closeCaseMenu();
+    } else if (modal) {
+      if (e.key === 'Tab') {
+        const buttons = [...modal.querySelectorAll('button')].filter(b => !b.disabled && b.offsetWidth);
+        const index = buttons.indexOf(document.activeElement);
+        e.preventDefault();
+        buttons[(index + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
+      }
     } else if (e.key === 'Enter' && e.target === nameInput) startGame();
     else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.map-area')) {
       e.preventDefault();
