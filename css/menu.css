@@ -62,6 +62,22 @@
 .waking > #title-status::before, .waking ~ #resume-prompt > .resume-panel::before { animation-delay: 1.2s; }
 @keyframes crt-glow { 0%, 26% { opacity: 1; } 48% { opacity: 0.42; } 100% { opacity: 0; } }
 
+/* ── Switching off ──
+   On the way into the game (`closing`, from leaveMenu in js/engine.js): the panels shut like a CRT and the lamp goes
+   out. Then the canvas takes over (enterGame in js/effects.js). It lies under the game's scanlines, over all else. */
+.closing > #title-panel, .closing ~ #resume-prompt > .resume-btns { animation: crt-off 0.3s linear both; }
+.closing > #title-status, .closing ~ #resume-prompt > .resume-panel { animation: crt-off 0.3s linear 0.08s both; }
+@keyframes crt-off {
+  0%   { transform: none; filter: none; opacity: 1; }
+  50%  { transform: scale(1, 0.008); filter: brightness(2.4); opacity: 1; }
+  85%  { transform: scale(0.05, 0.008); filter: brightness(2.6); opacity: 1; }
+  100% { transform: scale(0, 0.008); opacity: 0; }
+}
+.closing #title-lamp { display: none; }
+.closing #title-lamp-off { animation: lamp-out 0.5s linear both; }
+@keyframes lamp-out { 0%, 58% { opacity: 0; } 60% { opacity: 0.85; } 68% { opacity: 0.3; } 78%, 100% { opacity: 1; } }
+#title-exit { position: absolute; inset: 0; width: 960px; height: 640px; display: none; z-index: 155; image-rendering: pixelated; }
+
 @media (prefers-reduced-motion: reduce) {
   #title-lamp, #title-lamp-off { display: none; }
   .waking > *, .waking ~ #resume-prompt > * { animation: none !important; }
