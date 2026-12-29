@@ -1534,6 +1534,7 @@ const IH_DATA = {
         { id: 'fruit',    text: 'Eileen says ripening fruit gives off the same signal that tells a flower to fold.', nudge: 'Whoever’s on those switches got a memo.\nAsk what it says at the top.' },
         { id: 'white',    text: 'The white carnations were never dyed, and they have folded too.', bonus: true },
         { id: 'dial',     text: 'Ines turned the cold room up, because cold spoils the taste of tomatoes.', bonus: true },
+        { id: 'stops',    text: 'Eileen says that if the memos stopped coming in, she would stop switching.', bonus: true },
       ],
       cutscenes: {
         drive: {
@@ -1898,7 +1899,8 @@ const IH_DATA = {
                   ],
                 },
                 switching: { text: 'TIME TO GO.\nIt’s a long row.\nThere’s curling, there’s softening, there’s wilting.\nThere’s a LOT of wilting.', follow: [{ label: 'Who told you to?', goto: 'told' }] },
-                told:      { text: 'I got the memo.\nI don’t read them.\nI file them.' },
+                told:      { text: 'I got the memo.\nI don’t read them.\nI file them.', follow: [{ label: 'What if the memos stopped?', goto: 'stopped' }] },
+                stopped:   { text: 'Then so would I.\nWhat’s on stays on.\nBut I don’t start a new row without a memo.\nI’m not a MONSTER.', revealsClue: 'stops' },
                 off:       { text: [['eileen', 'Off?'], ['', 'She looks at the switch for the first time.'], ['eileen', 'It doesn’t have an off.']] },
                 memo:      { text: 'ETHYLENE.\nThey all do.\nEveryone gets that one.', follow: [{ label: 'Everyone?', goto: 'everyone' }] },
                 everyone:  { text: 'Flowers get it, and it means FOLD.\nFruit gets it, and it means RIPEN.\nThen the fruit sends out more of it.\nTerrible gossip, fruit.', revealsClue: 'fruit' },
@@ -2057,6 +2059,8 @@ const IH_DATA = {
         { id: 'overheard',  text: 'The corn called for Rhizo. Dusty seeds in the soil heard it first, and sprouted.', nudge: 'There’s an old friend waiting by the roots.\nAsk what for.' },
         { id: 'tagged',     text: 'The tagged sugar from the leaf has ended up inside Nick.', nudge: 'Tag one in the leaf.\nThen go and see who’s got it.' },
         { id: 'purple',     text: 'The bottom leaves have purple edges.', bonus: true },
+        { id: 'flowers',    text: 'Nick is looking forward to flowering, and then to dropping thousands of seeds.', bonus: true },
+        { id: 'beans',      text: 'Rhizo says the seeds wake up for beans, too, but can’t get into a bean’s roots.', bonus: true },
       ],
       cutscenes: {
         drive: {
@@ -2505,7 +2509,8 @@ const IH_DATA = {
                 },
                 waiting:  { text: 'Waiting.\nI was CALLED.', follow: [{ label: 'Who called you?', goto: 'called' }] },
                 called:   { text: 'The corn.\nShe was short of minerals, so she called.\n“Come and find me.”\nI set out at once.\nI am not quick.', follow: [{ label: 'And when you got here?', goto: 'got_here' }] },
-                got_here: { text: 'There was somebody in my place.\nThere are seeds in this soil, small as dust.\nI had passed them, and they were asleep.\nThen she called again, LOUDER.\nThey were nearer.', revealsClue: 'overheard' },
+                got_here: { text: 'There was somebody in my place.\nThere are seeds in this soil, small as dust.\nI had passed them, and they were asleep.\nThen she called again, LOUDER.\nThey were nearer.', revealsClue: 'overheard', follow: [{ label: 'Do they wake up for anyone else?', goto: 'anyone' }] },
+                anyone:   { text: 'For beans.\nBeans call, and up they jump.\nBut they do not fit a bean’s door.\nThey knock, and they knock, and they run out of lunch.', revealsClue: 'beans' },
                 stranger: { text: 'No.\nThat one cares only for tomatoes.\nIt is asleep over there.\nIt has not so much as looked at the corn.' },
                 accuse:   { text: [['rhizo', 'I TRADE.'], ['', 'The threads fold themselves tighter.'], ['rhizo', 'I have not been offered so much as a chair.']], moodShift: -1 },
                 go_in:    { text: 'One waits to be let in.\nShe is busy being robbed.' },
@@ -2569,7 +2574,8 @@ const IH_DATA = {
                 moved:   { text: 'Oh, no.\nI’m from another field altogether.\nNine years I was asleep in that dirt.\nThen the dirt went for a RIDE.\nVery bumpy.\nI slept through most of it.' },
                 not_you: { text: 'She didn’t SAY.\nShe said it to the whole soil.' },
                 sugar:   { text: 'That?\nIt keeps turning up.\nFirst class, too.' },
-                fungus:  { text: 'A FUNGUS?\nI’m a PLANT!\nI’ll have leaves, when I get up there.\nI’ll have FLOWERS.\nRed ones!' },
+                fungus:  { text: 'A FUNGUS?\nI’m a PLANT!\nI’ll have leaves, when I get up there.\nI’ll have FLOWERS.\nRed ones!', follow: [{ label: 'And after the flowers?', goto: 'after' }] },
+                after:   { text: 'SEEDS!\nThousands and thousands, small as dust.\nThere’ll be a Nick for everybody!', revealsClue: 'flowers' },
                 ask:     { text: [['', 'He has honestly never thought about it.'], ['nick', 'Was I meant to ask?']] },
                 accuse:  { text: 'I am a GUEST.\nI brought a STRAW.', moodShift: -1 },
               },
@@ -2713,6 +2719,7 @@ const IH_DATA = {
         { id: 'locked_out', text: 'Rusty is surrounded by iron and can’t pick up any of it. The soil uses up his acid.', nudge: 'There’s a locksmith down there.\nAsk to watch him work.' },
         { id: 'seedlings',  text: 'The oak’s own seedlings, out on the grass, are green.', bonus: true },
         { id: 'leftovers',  text: 'The vein gets the first iron that comes up. Vayne says there’s none left to pass on.', bonus: true },
+        { id: 'sour',       text: 'Rusty says the iron came loose easily when the soil was sour.', bonus: true },
       ],
       cutscenes: {
         drive: {
@@ -3325,7 +3332,8 @@ const IH_DATA = {
                 more:     { text: 'MORE?\nSome maniac sends me a bucket of it every SPRING!', follow: [{ label: 'That’s the Director.', goto: 'director' }] },
                 director: { text: 'Tell her I’ve got plenty of locks.\nI’m short of KEYS.' },
                 always:   { text: 'No.\nIt used to be lovely and sour down here.\nThen the sky went hard.', follow: [{ label: 'The sky went hard?', goto: 'sky' }] },
-                sky:      { text: 'All in one day.\nIt’s been dripping on me ever since.' },
+                sky:      { text: 'All in one day.\nIt’s been dripping on me ever since.', follow: [{ label: 'What was it like when it was sour?', goto: 'sour' }] },
+                sour:     { text: 'EASY.\nOne drop, and every lock in the street fell open.\nI can’t sour a whole tree’s worth of dirt by myself.\nI’ve only got the one bottle.', revealsClue: 'sour' },
                 pushing:  { text: [['', 'He puts his tools down, one at a time.'], ['rusty', 'Have I tried PUSHING.']], moodShift: -1 },
               },
             },
