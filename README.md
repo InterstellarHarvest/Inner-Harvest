@@ -39,7 +39,7 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | `sprites/map/van.png` | The van on that map, shown at 1x | 80×48 |
 | `sprites/map/` | The places on it (`bureau`, `greenhouse`, `rooftop`, `florist`, `cornfield`, `plaza`), before and after side by side, 16 px apart | See `PLACES` in `js/route.js` |
 | `sprites/fx/` | Stencils that keep an effect inside one part of a picture, and a few patches of bare background | 240×266 |
-| `sprites/ui/` | Icons and badges | |
+| `sprites/ui/` | Icons, badges and the opening poster (`poster.jpg`, shown at 432×576) | |
 
 File names are lowercase with underscores, no spaces, and use the names from the game: `gerald.png`,
 not `Peace-Lily.png`.

@@ -1638,6 +1638,40 @@
     if (hasProgress(saved)) showResumePrompt(saved);
   }
 
+  // The opening poster, once per page load. Any key or click fades it out, and only then
+  // does the title appear, with the resume question if there is a save.
+  function showPoster() {
+    const poster = $('poster'), img = $('poster-img');
+    let leaving = false;
+    setScreen('TITLE');
+    FX.startBackdrop($('title-backdrop'));
+    titleScreen.classList.add('postered');
+    function finish() {
+      window.removeEventListener('keydown', onKey, true);
+      titleScreen.classList.remove('postered');
+      poster.classList.remove('leaving');
+      if (screen === 'TITLE') showTitle();     // not if IH.jumpToCase has started a case meanwhile
+    }
+    function dismiss() {
+      if (leaving) return;
+      leaving = true;
+      poster.classList.add('leaving');
+      setTimeout(finish, 600);
+    }
+    function onKey(e) {
+      if (screen !== 'TITLE') { finish(); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey || /^(Shift|Control|Alt|Meta|CapsLock|F\d+)$/.test(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();                     // the key only closes the poster
+      dismiss();
+    }
+    window.addEventListener('keydown', onKey, true);
+    poster.addEventListener('click', dismiss);
+    // A missing picture must never block the game.
+    if (img.complete && !img.naturalWidth) finish();
+    else img.addEventListener('error', () => { if (!leaving) { leaving = true; finish(); } });
+  }
+
   function startGame() {
     // Starting replaces the save, so never while playing or while the resume question is up.
     if (screen !== 'TITLE' || !resumePrompt.classList.contains('hidden')) return;
@@ -1867,5 +1901,5 @@
   fitViewport();
   // Placeholder scenes and the scale strip are drawn as pictures, so their fonts must be ready.
   const fonts = document.fonts ? Promise.all(['20px "Press Start 2P"', '20px VT323'].map(f => document.fonts.load(f))) : Promise.resolve();
-  fonts.catch(() => {}).then(showTitle);
+  fonts.catch(() => {}).then(showPoster);
 })();
