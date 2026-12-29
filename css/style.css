@@ -474,6 +474,11 @@ body {
 .mood-dot.friendly { background: #4ade80; }
 .mood-dot.annoyed { background: #f59e0b; }
 .mood-dot.angry { background: #ef4444; }
+.mood-word { margin-left: 6px; font-size: 8px; vertical-align: middle; text-shadow: none; }
+.mood-word.annoyed, .mood-note.annoyed { color: #f59e0b; }
+.mood-word.angry, .mood-note.angry { color: #f87171; }
+.mood-note { margin-top: 8px; font-size: 19px; line-height: 1.15; }
+.mood-note.calm { color: #4ade80; }
 .terminal-text {
   font-family: 'VT323', monospace;
   font-size: 20px;
@@ -646,6 +651,7 @@ body {
 .action-btn.locked {
   border-color: rgba(239,68,68,0.5);
 }
+.action-btn .locked-icon { color: #f87171; text-shadow: none; }
 #diagnose-btn {
   background: linear-gradient(180deg, var(--panel) 0%, var(--panel-dark) 100%);
   border: 3px outset #444;
@@ -1130,7 +1136,7 @@ body {
 /* ── Plant signals (suit translator) ── */
 
 /* ── Small pieces the engine adds ── */
-.action-btn.found, .action-btn.visited { padding-right: 28px; }   /* room for the mark */
+.action-btn.found, .action-btn.visited, .action-btn.locked { padding-right: 28px; }   /* room for the mark */
 .info-header.accent { color: var(--accent); text-shadow: 0 0 6px rgba(var(--accent-rgb),0.4); }
 #dialogue-text { white-space: pre-wrap; transition: opacity 0.5s; }
 .info-body .explanation-title { font-family: 'Press Start 2P', cursive; font-size: 9px; letter-spacing: 1px; line-height: 1.6; color: var(--info); margin-top: 14px; }

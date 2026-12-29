@@ -14,6 +14,7 @@ To play, open `index.html` in a browser. There is nothing to install or build.
 | Path | What it holds |
 |---|---|
 | `data/cases.js` | Cases, ranks, tips and other wording. The comments list every setting a case can use. |
+| `data/manners.js` | Rudeness: each character's comebacks, what they say when annoyed or not talking, and the apology. Every character needs an entry. |
 | `js/engine.js` | Game rules, dialogue, saving and screens |
 | `js/effects.js` | Placeholder scenes, travel and shrinking animations, the scale strip, and scene effects such as glow and water |
 | `data/live.js` | What moves in each picture |
