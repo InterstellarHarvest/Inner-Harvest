@@ -97,7 +97,7 @@ that drive plays before the epilogue, for a case that ends back at the Bureau.
 
 The game reads unversioned saves and writes version 1. Each successful write
 checks the previously loaded snapshot and increments its revision. A stale tab
-pauses writes until a reload. The previous valid snapshot is kept in
+pauses writes until a reload, except on the title screen, which loads the newer save. The previous valid snapshot is kept in
 `inner_harvest_save_backup` when storage permits. Developer mode uses the
 separate `inner_harvest_dev_save` slot and best score. Only developer mode
 exposes `IH.jumpToCase(id)`.
@@ -121,7 +121,7 @@ python tests/run.py
 The browser suite serves a temporary loopback site with fresh browser profiles.
 It never reads a player's saves. Pass browser names to select engines, for
 example `python tests/run.py firefox`. Set `IH_TEST=storage,keyboard` to run
-only those checks. Other groups are `portrait`, `transitions` and `campaign`.
+only those checks. Other groups are `tabs`, `portrait`, `transitions` and `campaign`.
 The runner also accepts local browser paths in `IH_CHROMIUM`, `IH_FIREFOX`
 and `IH_WEBKIT` for compatible Playwright builds.
 

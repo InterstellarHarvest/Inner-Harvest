@@ -100,6 +100,23 @@ def storage(page):
     assert page.evaluate("JSON.parse(localStorage.inner_harvest_dev_save).caseId") == 'oak'
 
 
+def tabs(page):
+    # A tab left on the title screen picks up what another tab saved, and can still save.
+    title(page)
+    other = page.context.new_page()
+    title(other)
+    other.click('#begin-btn')
+    other.wait_for_selector('#dialogue-text')
+    other.keyboard.press('Space')
+    other.close()
+    page.click('[data-act=resume]')
+    page.wait_for_selector('#dialogue-text')
+    page.keyboard.press('Space')
+    page.click('[data-arg=press]')
+    page.wait_for_function("JSON.parse(localStorage.inner_harvest_save).caseState.nodesVisited.cut_orientation.includes('press')")
+    assert not page.inner_text('#save-status')
+
+
 def keyboard(page):
     title(page)
     assert not page.evaluate('!!window.IH.jumpToCase')
@@ -212,7 +229,7 @@ def campaign(page):
 def run(pw, name):
     browser = getattr(pw, name).launch(executable_path=os.getenv('IH_' + name.upper()))
     print(name, browser.version)
-    for test in [storage, keyboard, portrait, transitions, campaign]:
+    for test in [storage, tabs, keyboard, portrait, transitions, campaign]:
         if os.getenv("IH_TEST") and test.__name__ not in os.environ["IH_TEST"].split(","):
             continue
         print(test.__name__)

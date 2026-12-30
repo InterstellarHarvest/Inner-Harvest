@@ -1,7 +1,9 @@
 // Browser storage for one game slot. Compare the exact snapshot, including legacy
 // saves without revisions, before every write. Never adopt a different tab's
 // snapshot as our own baseline until it has actually been loaded.
-window.IH_SAVES = function (key, decode, warn) {
+// `refresh` handles another tab's save without a conflict, and says whether it did:
+// on the title screen there is nothing to lose, so the newer save is simply loaded.
+window.IH_SAVES = function (key, decode, warn, refresh) {
   const backup = key + '_backup';
   let baseline, blocked = false, recovered = false, pendingBest = 0;
   const unavailable = 'Saving unavailable. Keep this tab open. The next save will retry.';
@@ -25,7 +27,7 @@ window.IH_SAVES = function (key, decode, warn) {
   }
   function changed(e) {
     if ((e.key === key || e.key === null) && baseline !== undefined) {
-      try { if (localStorage.getItem(key) !== baseline) conflict(); }
+      try { if (localStorage.getItem(key) !== baseline && !refresh()) conflict(); }
       catch (_) { warn(unavailable); }
     }
   }
