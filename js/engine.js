@@ -500,11 +500,14 @@
       partCaps: [[], [], [[3, 5, 1], [3, 6, 1], [3, 7, 1], [3, 8, 1], [3, 9, 1]], [], []]
     }
   };
+  // These letters do not decompose under NFD. Use one leaf sign per letter.
+  const signFallback = { Æ: 'A', Ð: 'D', Ø: 'O', Þ: 'T', Œ: 'O' };
   const signs = {};             // drawn once, then reused
   function sign(ch, voice) {
     const key = voice + ch;
     if (signs[key]) return signs[key];
-    const n = ch.normalize('NFD').toUpperCase().charCodeAt(0) - 64, look = SIGNS[voice];
+    const letter = ch.normalize('NFD').toUpperCase()[0];
+    const n = (signFallback[letter] || letter).charCodeAt(0) - 64, look = SIGNS[voice];
     if (!(n >= 1 && n <= 26)) return signs[key] = '<span class="sign"></span>';
     const path = (base, parts, cls) => {
       const runs = (parts || []).reduce((all, part, i) => n >> i & 1 ? all.concat(part) : all, base || []);
