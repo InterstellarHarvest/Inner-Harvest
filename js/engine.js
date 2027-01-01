@@ -581,11 +581,14 @@
       partCaps: [[], [], [[3, 5, 1], [3, 6, 1], [3, 7, 1], [3, 8, 1], [3, 9, 1]], [], []]
     }
   };
+  // These letters do not decompose under NFD. Use one leaf sign per letter.
+  const signFallback = { Æ: 'A', Ð: 'D', Ø: 'O', Þ: 'T', Œ: 'O' };
   const signs = {};             // drawn once, then reused
   function sign(ch, voice) {
     const key = voice + ch;
     if (signs[key]) return signs[key];
-    const n = ch.toUpperCase().charCodeAt(0) - 64, look = SIGNS[voice];
+    const letter = ch.normalize('NFD').toUpperCase()[0];
+    const n = (signFallback[letter] || letter).charCodeAt(0) - 64, look = SIGNS[voice];
     if (!(n >= 1 && n <= 26)) return signs[key] = '<span class="sign"></span>';
     const path = (base, parts, cls) => {
       const runs = (parts || []).reduce((all, part, i) => n >> i & 1 ? all.concat(part) : all, base || []);
@@ -1748,7 +1751,9 @@
   }
 
   // ── Title, new game and resume ──────────────────────────────────
-  const VALID_NAME = /^[A-Za-z][A-Za-z .'\-]*$/;
+  // The accented letters are the ones every font in the game has.
+  const VALID_NAME = /^[A-Za-zÀ-ÖØ-öø-ÿŒœ][A-Za-zÀ-ÖØ-öø-ÿŒœ .'’\-]*$/;
+  const typedName = () => nameInput.value.normalize('NFC').trim();     // é as one letter, however it was typed
 
   function savedName() {
     const s = loadState();
@@ -1880,7 +1885,7 @@
   function startGame() {
     // Starting replaces the save, so never while playing or while the resume question is up.
     if (screen !== 'TITLE' || !resumePrompt.classList.contains('hidden')) return;
-    const typed = nameInput.value.trim();
+    const typed = typedName();
     if (typed && !VALID_NAME.test(typed)) {
       nameInput.value = '';
       nameInput.placeholder = 'Letters only, please';
@@ -2026,7 +2031,7 @@
   }
   // From the title: a saved game carries on with its name and results, as it does in the case menu.
   function jumpFromTitle(id) {
-    const typed = nameInput.value.trim(), saved = loadState();
+    const typed = typedName(), saved = loadState();
     STATE = Object.assign(defaultState(), hasProgress(saved) ? saved : { playerName: savedName() || META.defaultPlayerName });
     if (VALID_NAME.test(typed)) STATE.playerName = typed;
     jumpToCase(id);
